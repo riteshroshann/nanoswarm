@@ -1,0 +1,30 @@
+# Notebook
+
+Every number in this repository comes from a run listed here, with its command, commit, model, seeds and log. A run that has not happened says `not run`.
+
+## Words
+
+- **Home pass**: a demo prints the right answer inside the copy of the agent who wrote it.
+- **Splice**: take several programs that one model wrote alone for the same plan, cut each along the lines a team would be split, and build one project from the parts.
+- **Splice rate** S(N): how often a project spliced from N different programs passes all its demos, given that every part passed at home.
+- **Blind forks**: N agents who each write their share of the plan without talking. Survival is how often their merge passes all its demos, given that every part passed at home.
+
+## Predictions
+
+Written on 23 December 2026 at 09:04 IST, before any scored run on the final plans.
+
+Seen by then: a 7B model on an early version of `shop` (halves that shared a class never fit), and eight frontier runs on `shop` (all passed at home; the four Opus programs fit each other in every one of 216 splices, drawn from only those four programs).
+
+1. **Capability helps both numbers, unevenly.** Home pass per demo is above 0.95 for frontier models. Their splice rate over all plans is lower: S(8) near 0.65 for Opus, 0.55 for Sonnet and 0.45 for Haiku. Local models from 3B to 8B stay under 0.25.
+2. **Solo runs forecast blind forks.** For each model and width, the splice rate is within 0.10 of the survival of real blind forks. The forecast errs on the optimistic side, because an agent who writes both sides of an interface sees both.
+3. **Damage flattens with width.** In balanced splits of eight modules, the mean log survival at N = 2, 4 and 8 follows 4/7 : 6/7 : 1, within 0.1.
+4. **Damage is concentrated.** In a typical plan the two worst interfaces hold more than 60 percent of the total log loss.
+5. **A few pins go far.** Writing down the two interfaces that solo runs rank worst recovers more than half of the log loss. Two random ones recover less than a third.
+6. **Stronger models fail more quietly.** Among failed demos, a wrong answer without an exception is under 25 percent for local models and over 50 percent for frontier models.
+7. **Temperature zero is no cure.** Blind forks at temperature 0 survive within 0.10 of the rate at 0.7.
+
+A prediction that fails stays on this page, marked as failed.
+
+## Runs
+
+None yet.
