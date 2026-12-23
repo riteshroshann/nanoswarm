@@ -1,8 +1,8 @@
 """
 Merge the work of agents who never talked, and see whether it still runs.
 
-A run is one agent's reply: the modules it owns, their demos, and maybe stand-ins for modules it does not own. A merge
-takes every module from its owner and drops the stand-ins. It works when each demo prints what the plan expects.
+A run is one agent's reply: the modules it owns, their demos, and maybe stand-ins for modules it does not own. A team
+takes every module from its owner and drops the stand-ins. It is alive when each demo prints what the plan expects.
 """
 
 import ast
@@ -124,35 +124,61 @@ def load(path: str | Path, plans: dict[str, Plan], sandbox: Sandbox) -> list[Run
             )
     jobs = [(r, m) for r in runs for m in r.mine]
     for (r, m), answer in zip(jobs, sandbox([(r.files, f"demo_{m}") for r, m in jobs]), strict=True):
-        r.home[m] = works(plans[r.plan], m, answer)
+        r.home[m] = works(plans[r.plan], m, answer) and m in imports(r.files[f"demo_{m}"])  # no answers by hand
     return runs
 
 
-def merge(shares: list[tuple[list[str], Run]]) -> dict[str, str]:
-    """each owner's modules and demos, and nobody's stand-ins"""
-    return {
-        name: run.files[name] for mine, run in shares for m in mine for name in (m, f"demo_{m}") if name in run.files
-    }
+@dataclass(eq=False)
+class Team:
+    """one run per share, merged into one project"""
+
+    plan: Plan
+    shares: list[tuple[list[str], Run]]
+    answers: dict[str, dict] = field(default_factory=dict)  # what every demo printed after the merge
+
+    @property
+    def files(self) -> dict[str, str]:
+        """each owner's modules and demos, and nobody's stand-ins"""
+        return {
+            name: run.files[name]
+            for mine, run in self.shares
+            for m in mine
+            for name in (m, f"demo_{m}")
+            if name in run.files
+        }
+
+    @property
+    def passed(self) -> dict[str, bool]:
+        return {m: works(self.plan, m, a) for m, a in self.answers.items()}
+
+    @property
+    def alive(self) -> bool:
+        return all(self.passed.values())
 
 
-def survivors(
-    plan: Plan, pools: list[tuple[list[str], list[Run]]], draws: int, sandbox: Sandbox, seed: int = 0
-) -> list[dict[str, bool]]:
+def draw(plan: Plan, pools: list[tuple[list[str], list[Run]]], draws: int, seed: int = 0) -> list[Team]:
     """
-    Draw virtual swarms: for each share pick one run whose part passes at home, never the same run twice, merge, and
-    report which demos still pass. Blind forks are independent, so this is what a real swarm would have done.
+    Random teams: for each share one run whose part passes at home, never the same run twice. With every pool set to the
+    same solo runs this splices programs. With one pool per share it replays blind forks, who are independent anyway.
     """
     rng = random.Random(seed)
-    pools = [(mine, [r for r in runs if all(r.home.get(m) for m in mine)]) for mine, runs in pools]
+    fit = [(mine, [r for r in runs if all(r.home.get(m) for m in mine)]) for mine, runs in pools]
     teams = []
-    for _ in range(draws * 20):
-        team = [(mine, rng.choice(runs)) for mine, runs in pools if runs]
-        if len(team) == len(pools) and len({id(r) for _, r in team}) == len(team):
-            teams.append(merge(team))
+    for _ in range(draws * 20 if all(runs for _, runs in fit) else 0):
+        team = [(mine, rng.choice(runs)) for mine, runs in fit]
+        if len({id(r) for _, r in team}) == len(team):
+            teams.append(Team(plan, team))
         if len(teams) == draws:
             break
-    answers = iter(sandbox([(files, f"demo_{m}") for files in teams for m in plan.modules]))
-    return [{m: works(plan, m, next(answers)) for m in plan.modules} for _ in teams]
+    return teams
+
+
+def check(teams: list[Team], sandbox: Sandbox) -> list[Team]:
+    """runs every demo of every team, in one go"""
+    answers = iter(sandbox([(t.files, f"demo_{m}") for t in teams for m in t.plan.modules]))
+    for t in teams:
+        t.answers = {m: next(answers) for m in t.plan.modules}
+    return teams
 
 
 def read_plans(folder: str | Path = HERE / "plans") -> dict[str, Plan]:

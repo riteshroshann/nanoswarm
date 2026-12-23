@@ -27,4 +27,12 @@ A prediction that fails stays on this page, marked as failed.
 
 ## Runs
 
-None yet.
+Claude models are asked through Claude Code 2.1.322 at low effort, without tools or project files. They take no seed and no temperature; the seed in the log only numbers the runs.
+
+| Started, 23 December 2026 | Commit | Command | Log | State |
+|---|---|---|---|---|
+| 09:05 IST | 21a8ce8 | `python swarm.py solo plans/*.md --claude --model claude-opus-5-6 --runs 16 --slots 8` | `runs/claude-opus-5-6.jsonl` | stopped by hand at 133 of 256, not scored |
+| 09:08 IST | 21a8ce8 | `python swarm.py solo plans/*.md --claude --model claude-sonnet-5-6 --runs 4 --slots 8` | `runs/claude-sonnet-5-6.jsonl` | 64 of 64, not scored |
+| 09:10 IST | 21a8ce8 | `python swarm.py solo plans/*.md --claude --model claude-haiku-5-5 --runs 4 --slots 8` | `runs/claude-haiku-5-5.jsonl` | stopped by hand at 56 of 64, not scored |
+
+The first four Opus runs of each plan came from the same command with `--runs 4`. Blind forks: not run. Local models on the final plans: not run.
