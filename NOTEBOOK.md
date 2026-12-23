@@ -36,3 +36,15 @@ Claude models are asked through Claude Code 2.1.322 at low effort, without tools
 | 09:10 IST | 21a8ce8 | `python swarm.py solo plans/*.md --claude --model claude-haiku-5-5 --runs 4 --slots 8` | `runs/claude-haiku-5-5.jsonl` | stopped by hand at 56 of 64, not scored |
 
 The first four Opus runs of each plan came from the same command with `--runs 4`. Blind forks: not run. Local models on the final plans: not run.
+
+## Forecast for Opus, written before its first blind fork
+
+24 December 2026. `python score.py runs/claude-opus-5-6.jsonl` on the first 162 solo programs, all of which pass every demo alone. Mean over plans, with a 95 percent interval from resampling plans:
+
+| Agents | Forecast survival |
+|---|---|
+| 2 | 0.538 [0.396, 0.687], 16 plans |
+| 4 | 0.353 [0.212, 0.517], 16 plans |
+| 8 | 0.322 [0.155, 0.507], 15 plans |
+
+The blind forks use the same split of each plan. The final forecast will use all 256 solo programs, so it may move a little; both will be reported.
