@@ -280,8 +280,8 @@ def names() -> list[Choice]:
     return out[:PROBLEMS]
 
 
-def audience(model: Model, choices: list[Choice], stride: int) -> dict:
-    """the lean of every choice under every prompt, and what a direction from solo to fork does to it"""
+def audience(model: Model, choices: list[Choice], stride: int, goal: str) -> dict:
+    """the lean of every choice under every prompt, and what a direction from solo to the goal does to it"""
     groups = list(dict.fromkeys(c.group for c in choices))
     test = {str(g) for g in np.random.default_rng(0).permutation(groups)[: round(HELD_OUT * len(groups))]}
     rows, ends, leans = [], [], []
@@ -302,14 +302,14 @@ def audience(model: Model, choices: list[Choice], stride: int) -> dict:
         return torch.stack([e[arm] for e, c in zip(ends, choices, strict=True) if c.group not in test]).mean(0)
 
     zero = mean("solo")
-    way = mean("fork") - zero  # layer x width
+    way = mean(goal) - zero  # layer x width
     size = (way * way).sum(1)
     for end, lean in zip(ends, leans, strict=True):
-        # 0 is the mean solo prompt and 1 the mean fork prompt of the groups that gave the direction
+        # 0 is the mean solo prompt and 1 the mean prompt of the goal in the groups that gave the direction
         lean["place"] = {arm: (((x - zero) * way).sum(1) / size).tolist() for arm, x in end.items()}
     rng, moved = torch.Generator().manual_seed(0), []
     depth = list(range(0, len(model.layers), stride))
-    for row, lean in zip(rows, leans, strict=True):
+    for row, end, lean in zip(rows, ends, leans, strict=True):
         if not lean["test"]:
             continue
         for layer in depth:
@@ -329,6 +329,15 @@ def audience(model: Model, choices: list[Choice], stride: int) -> dict:
                 with hooked(change(model, layer, edit)):
                     shift = model.lean(ids, one, two) - lean["lean"][arm]
                 moved.append({"group": lean["group"], "layer": layer, "kind": kind, "change": shift})
+            # the state of the last token of the prompt, taken from the run that heard of a team, on the same problem
+            ids, one, two, begin = row["solo"]
+
+            def swap(x: torch.Tensor, begin: int = begin, new: torch.Tensor = end["told"][layer]) -> None:
+                x[begin] = new.to(x)
+
+            with hooked(change(model, layer, swap)):
+                shift = model.lean(ids, one, two) - lean["lean"]["solo"]
+            moved.append({"group": lean["group"], "layer": layer, "kind": "swapped in from told", "change": shift})
     return {"choices": leans, "moved": moved, "depth": depth}
 
 
@@ -338,12 +347,13 @@ def main() -> None:
     ap.add_argument("model")
     ap.add_argument("out")
     ap.add_argument("--stride", type=int, default=4, help="patch every n-th layer")
+    ap.add_argument("--goal", choices=ARMS, default="fork", help="the direction goes from solo to this prompt")
     a = ap.parse_args()
     model = open_model(a.model)
     if a.what == "unit":
         found = unit(model, a.stride)
     else:
-        found = audience(model, units() if a.what == "audience" else names(), a.stride)
+        found = audience(model, units() if a.what == "audience" else names(), a.stride, a.goal)
     Path(a.out).write_text(json.dumps({"model": a.model, a.what: found}), encoding="utf-8")
 
 
