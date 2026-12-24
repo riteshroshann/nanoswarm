@@ -9,6 +9,10 @@
    "solo": 8,
    "fork": 0
   },
+  "lab": {
+   "solo": 3,
+   "fork": 8
+  },
   "ends": {
    "solo solo": {
     "works": 20,
@@ -40,6 +44,10 @@
   },
   "uses": {
    "solo": 8,
+   "fork": 8
+  },
+  "lab": {
+   "solo": 0,
    "fork": 8
   },
   "ends": {
@@ -75,6 +83,10 @@
    "solo": 8,
    "fork": 0
   },
+  "lab": {
+   "solo": 0,
+   "fork": 8
+  },
   "ends": {
    "solo solo": {
     "works": 26,
@@ -107,6 +119,10 @@
   "uses": {
    "solo": 8,
    "fork": 0
+  },
+  "lab": {
+   "solo": 1,
+   "fork": 8
   },
   "ends": {
    "solo solo": {
@@ -141,6 +157,10 @@
    "solo": 8,
    "fork": 6
   },
+  "lab": {
+   "solo": 8,
+   "fork": 8
+  },
   "ends": {
    "solo solo": {
     "works": 56,
@@ -173,6 +193,10 @@
   "uses": {
    "solo": 8,
    "fork": 0
+  },
+  "lab": {
+   "solo": 8,
+   "fork": 8
   },
   "ends": {
    "solo solo": {

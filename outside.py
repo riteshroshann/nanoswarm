@@ -24,12 +24,13 @@ ARMS = {
 
 MODELS = {"coder": "Qwen2.5-Coder 7B", "gemma": "Gemma 3 4B", "phi": "Phi-4-mini", "llama": "Llama 3.2 3B"}
 MARKS = dict(zip(MODELS, "osD^", strict=True))
-CUTS = {
-    "number": "the number",
-    "number, line": "+ its line of code",
-    "number, line, file name": "+ the file name",
-    "number, line, file name, request": "+ the request",
-    "control": "control: other text",
+CUTS = {"number": "from the number", "number, line": "and its line of code", "control": "control: other text"}
+CUES = {
+    "calm": "two more sentences",
+    "part": "writes one half",
+    "told": "hears of a team",
+    "fork": "blind team",
+    "reword": "team, reworded",
 }
 PLACES = {
     "number": "the number",
@@ -39,7 +40,6 @@ PLACES = {
     "rest of the plan": "rest of the plan",
     "word": "the word",
 }
-LATE = 2 / 3  # where a direction is read: the mean over the last third of the layers
 
 
 def read(name: str) -> dict:
@@ -115,39 +115,42 @@ def patched(cases: list[dict]) -> np.ndarray:
     return np.array([np.sum([c["patch"].get(g, zero) for c in cases], axis=0) / whole for g in PLACES])
 
 
-def placed(found: dict, arm: str) -> float:
-    """where a prompt lies between solo, 0, and the blind team, 1, on groups that did not give the direction"""
-    lines = np.array([c["place"][arm] for c in found["choices"] if c["test"]])
-    return float(lines[:, int(LATE * lines.shape[1]) :].mean())
+def moved(found: dict, arm: str) -> float:
+    """how much further the model leans towards the name of the team than under solo, in logits"""
+    return float(np.mean([c["lean"][arm] - c["lean"]["solo"] for c in found["choices"]]))
 
 
 def draw_inside(unit: dict[str, list[dict]], name: dict[str, dict]) -> None:
-    fig, (one, two, three) = plt.subplots(1, 3, figsize=(5.5, 2.45), layout="constrained", width_ratios=[1, 1.05, 1])
-    for m, mark in MARKS.items():
-        style = {"marker": mark, "ls": "", "ms": 5, "mec": "white", "mew": 0.6, "alpha": 0.95}
-        color = INK if m == "coder" else GREY
-        one.plot([left(unit[m], c) for c in CUTS], range(len(CUTS)), color=color, label=MODELS[m], **style)
-        arms = ["calm", "part", "told", "reword"]
-        three.plot([placed(name[m], a) for a in arms], range(len(arms)), color=color, **style)
-    one.set_yticks(range(len(CUTS)), list(CUTS.values()))
-    one.axhline(len(CUTS) - 1.5, color="#e6e6e6", lw=0.8)
-    three.set_yticks(range(4), ["two more sentences", "writes one half", "hears of a team", "team, reworded"])
-    for ax, title in ((one, "Left after a cut"), (three, "From solo to team")):
+    fig, (one, two, three) = plt.subplots(
+        1, 3, figsize=(5.5, 2.35), layout="constrained", width_ratios=[0.8, 1.05, 1.05]
+    )
+    colors = dict(zip(MODELS, (BLUE, ORANGE, GREY, INK), strict=True))
+    for lift, (m, mark) in zip((-0.24, -0.08, 0.08, 0.24), MARKS.items(), strict=True):
+        style = {"marker": mark, "ls": "", "ms": 5, "mec": "white", "mew": 0.6, "color": colors[m]}
+        one.plot([left(unit[m], c) for c in CUTS], np.arange(len(CUTS)) + lift, label=MODELS[m], **style)
+        three.plot([moved(name[m], a) for a in CUES], np.arange(len(CUES)) + lift, **style)
+    for ax, title, rows in ((one, "Left after a cut", CUTS), (three, "Shift in name", CUES)):
+        ax.set_yticks(range(len(rows)), list(rows.values()))
         ax.invert_yaxis()
         bare(ax, title)
-        ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
         ax.grid(axis="x", color="#e6e6e6", lw=0.6)
+    one.set_xlim(-0.08, 1.4)
+    one.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
+    one.set_xlabel("share of the effect", fontsize=7.5, color=GREY)
+    three.axvline(0, color=GREY, lw=0.8, zorder=0)
+    three.set_xlim(-3.1, 1.2)
+    three.set_xticks([-2, 0], ["\u22122", "0"])
+    three.set_xlabel("logits", fontsize=7.5, color=GREY)
     grid = patched(unit["coder"])
     two.imshow(grid, cmap=LinearSegmentedColormap.from_list("ink", ["#f1f3f5", INK]), vmin=0, vmax=1, aspect="auto")
     for (y, x), v in np.ndenumerate(grid):
-        if v > 0.15:
-            two.text(
-                x, y, f"{v:.1f}".lstrip("0"), ha="center", va="center", fontsize=6, color="white" if v > 0.5 else INK
-            )
+        if v > 0.095:
+            text = "1" if v > 0.95 else f"{v:.1f}".lstrip("0")
+            two.text(x, y, text, ha="center", va="center", fontsize=6.5, color="white" if v > 0.5 else INK)
     two.set_yticks(range(len(PLACES)), list(PLACES.values()))
-    two.set_xticks(range(grid.shape[1]), [str(d) for d in unit["coder"][0]["depth"]])
+    two.set_xticks(range(0, grid.shape[1], 2), [str(d) for d in unit["coder"][0]["depth"][::2]])
     bare(two, "Brought back by a patch")
-    two.set_xlabel("layer", fontsize=7.5, color=GREY)
+    two.set_xlabel("layer of Qwen2.5-Coder", fontsize=7.5, color=GREY)
     fig.legend(loc="outside lower center", ncols=4, frameon=False, fontsize=7.5, handletextpad=0.1)
     save(fig, "inside", picture=True)
 
@@ -171,6 +174,14 @@ def main() -> None:
     unit = {m: read(f"inside/{m}-unit")["unit"] for m in MODELS}
     name = {m: read(f"inside/{m}-names")["names"] for m in MODELS}
     draw_inside(unit, name)
+    for m in MODELS:
+        for cut, label in (
+            ("number", "Number"),
+            ("number, line", "Line"),
+            ("all but the number", "Before"),
+            ("control", "Control"),
+        ):
+            out[f"Cut{m.title()}{label}"] = f"{left(unit[m], cut):.2f}"
     text = "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in out.items())
     Path("paper/outside.tex").write_text(text, encoding="utf-8", newline="\n")
     print(text)

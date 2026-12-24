@@ -32,6 +32,26 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 
 ![How merges end, by what the agents shared](paper/contracts.png)
 
+## Does it hold on tasks that other people wrote?
+
+**On problems from DeepMind's CodeContests, more strongly.** 62 problems with their own tests, all cut by one rule: a reader and a solver. The effect is mostly one word. Alone, Opus calls the reader's function `read_cases`. In a blind team it is `read_input` in 243 of 248 cases, and all 912 merges of two team halves work. A team reader with a solo solver works in 11%.
+
+![What the function is called, who searches the other half, and the distance to solo](paper/outside.png)
+
+Being told that other people exist is enough: an author who still writes the whole program changes the name in 235 of 236 cases. And 86% of the solvers written in a blind team search the reader at run time for something to call. No author who works alone does that, and neither does one who writes the same half without hearing of anybody else.
+
+**In real repositories the gap is not there, and the reason is useful.** Six pairs of modules from public repositories of Anthropic, Google DeepMind and Meta, judged by the labs' own tests. We predicted a gap and were wrong. A team author relies only on names that the plan states: 7 of 48 use a name that it does not mention, against 48 of 48 solo authors. In four pairs the plan names nothing, so they write their colleague's logic again, and all tests pass. Give the names, and 48 of 48 use the colleague's module.
+
+**Copies agree on wrong things too.** In one pair, 248 of 248 merges of Opus halves work, and only 2 of 16 halves work next to the lab's own module. They all assume a dictionary where the lab returns a list.
+
+## What happens inside a model?
+
+Claude's weights are closed, so we opened four small models that anybody can download (Qwen, Gemma, Phi, Llama). Change one word of a test, `cents` to `euros`, and the number that the model is about to write is pulled along. Stop the number and its line from seeing the test, and at most 5% of the pull is left. So these models look the unit up while they write the number. They do not settle it before.
+
+![What is left when the number cannot see the test, where the effect sits, and how prompts move a name](paper/inside.png)
+
+The effect of a team does not show in these models in any consistent way, and we found no direction for "others will use this".
+
 If you run several agents: write tests in the units and words of the spec, evaluate agents under the prompt that the team will use, and let one agent write the interfaces first, with units.
 
 ## Reproduce it
@@ -55,6 +75,17 @@ uv run python units.py runs/claude-opus-5-6.jsonl                        # whose
 uv run python causes.py runs/claude-opus-5-6.jsonl                       # what breaks the merges that fail?
 uv run python typecheck.py runs/claude-opus-5-6.jsonl                    # would a type checker have seen it?
 ```
+
+The tasks of other people have their own scripts. The first fetches the problems from Hugging Face, and the second clones six repositories at fixed commits. Both run everything in a container:
+
+```
+uv run --with pyarrow python contests.py fetch && uv run python contests.py score runs/contests.jsonl
+docker build -t nanoswarm-repos -f Dockerfile.repos .
+uv run python repos.py clone && uv run python repos.py score runs/repos.jsonl    # about 5 minutes
+uv run python outside.py                                                         # their numbers and figures
+```
+
+`inside.py` needs a GPU with 6 GB. Its first lines say how to run it, and what it measured is in `results/`.
 
 To collect new replies, use Claude Code with `--claude`, or a local llama.cpp server without it:
 
@@ -80,6 +111,11 @@ Plain Python with numpy and matplotlib. Each file does one thing and says so in 
 | `causes.py`, `typecheck.py` | what breaks a merge, and would a type checker see it? |
 | `rehearse.py`, `score.py`, `law.py` | more versions instead of messages, teams of any size, error bars and the arithmetic of the first, failed idea |
 | `results.py` | all of it, for the paper |
+| **Elsewhere** | |
+| `contests.py` | the same experiment on programming problems from CodeContests |
+| `repos.py`, `repobox.py` | the same on pairs of modules from real repositories, with their own tests |
+| `inside.py` | patching, cut attention and steering in open models |
+| `outside.py` | the numbers and figures of these three |
 
 `runs/` holds one line per reply. The paper does not use three of them: `opus-again.jsonl` is a repeat described in the notebook, and `claude-haiku-5-5.jsonl` and `qwen4.jsonl` are runs that were stopped early.
 
@@ -87,6 +123,6 @@ Plain Python with numpy and matplotlib. Each file does one thing and says so in 
 
 ## Limits
 
-Three models of one vendor. Small invented plans, written with Opus, that one agent can solve alone, so this shows how merges break and not when a swarm is worth it. One merge, no repair. We changed prompts and tests and watched the code; what happens inside the model is open, and the paper says how one could find out.
+All code was written by three Claude models. The open models only completed single tokens. Our own plans are small and were written with Opus, the six real pairs are few, and one agent can solve every task alone, so this shows how merges break and not when a swarm is worth it. One merge, no repair. For Claude itself we have no mechanism.
 
 Engineered by Ritesh Roshan. MIT licence.

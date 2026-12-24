@@ -12,6 +12,7 @@ the arguments of every public function and class of A.
     uv run python repos.py prompt dedup fork a                            # what one of two blind agents reads
     uv run python repos.py ask claude-opus-5-6 runs/repos.jsonl           # solo and fork, 8 runs each
     uv run python repos.py score runs/repos.jsonl
+    uv run python repos.py unsaid runs/repos.jsonl                        # who relies on a name that the plan lacks
     uv run python repos.py ask claude-opus-5-6 runs/repos-named.jsonl named
 """
 
@@ -302,10 +303,10 @@ def read_reply(case: Case, reply: str) -> dict[str, str]:
     return files
 
 
-def merged(case: Case, a: str, b: str) -> dict:
+def merged(case: Case, a: str, b: str, judges: tuple[str, ...]) -> dict:
     """a job for the container: A and B from anywhere, everything else from upstream"""
     files = {c: read(case.path(c)) for c in context(case)} | {case.a: a, case.b: b}
-    tests = {test_name(t): read(case.path(t)) for t in case.tests}
+    tests = {test_name(t): read(case.path(t)) for t in judges}
     return {"files": files | tests, "tests": list(tests), "code": [case.a, case.b, *context(case)]}
 
 
@@ -352,7 +353,7 @@ def control(names: list[str]) -> None:
         renamed = re.sub(rf"\b{case.rename}\b", case.rename + "_", a)
         assert a.count(case.change[0]) == 1, "the change must hit one place"
         for kind, source in ("upstream", a), ("A renamed", renamed), ("A changed", a.replace(*case.change)):
-            jobs.append((f"{name}, {kind}", merged(case, source, b)))
+            jobs.append((f"{name}, {kind}", merged(case, source, b, case.tests)))
     for (title, _), answer in zip(jobs, run([j for _, j in jobs]), strict=True):
         show(title, answer)
 
@@ -402,11 +403,42 @@ def uses(case: Case, source: str) -> bool:
     return Path(case.a).stem in words(" ".join(names))
 
 
+def takes(case: Case, source: str) -> set[str]:
+    """the names that a B takes from A"""
+    stem, nodes = Path(case.a).stem, list(ast.walk(ast.parse(source)))
+    whole = {stem}  # what the module A itself is called in B
+    names = set()
+    for n in nodes:
+        if isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[-1] == stem:
+            names |= {a.name for a in n.names}
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            whole |= {a.asname for a in n.names if a.asname and a.name.split(".")[-1] == stem}
+    for n in nodes:
+        if isinstance(n, ast.Attribute) and ast.unparse(n.value).split(".")[-1] in whole:
+            names.add(n.attr)
+    return names
+
+
+def unsaid(log: Path) -> None:
+    """how many authors of B take something from A that the plan never names"""
+    runs = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    for name, case in CASES.items():
+        said, line = words(spec(case, "named" in log.stem)), f"{name:13s}"
+        for arm in ("solo", "fork"):
+            mine = [
+                read_reply(case, r["reply"]) for r in runs if (r["plan"], r["arm"]) == (name, arm) and r["part"] != "a"
+            ]
+            line += f" {arm} {sum(bool(takes(case, f[case.b]) - said) for f in mine)}/{len(mine)}"
+        print(line)
+
+
 def score(log: Path, only: list[str]) -> None:
     """
-    B must pass with the A of its own reply, or with the real A if it brings none. `uses A` counts the B that import A;
-    the others do its work themselves. An A that a team member wrote has no test at home, so a bad one counts as a merge
-    that fails. That lowers both kinds of merge with this A and so does not make a distance out of nothing.
+    B must pass with the A of its own reply, or with the real A if it brings none. The A next to a team member's B is
+    only a stand-in, so there the first test file counts, which is about B. `lab` counts the B that fit the lab's A.
+    `uses A` counts the B that import A; the others do its work themselves. An A that a team member wrote has no test at
+    home, so a bad one counts as a merge that fails. That lowers both kinds of merge with this A and so does not make a
+    distance out of nothing.
     """
     runs = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     tables, out = [], {}
@@ -414,11 +446,20 @@ def score(log: Path, only: list[str]) -> None:
         mine = [(r["arm"], r["part"], read_reply(case, r["reply"])) for r in runs if r["plan"] == name]
         real = {case.a: read(case.path(case.a))}
         whole = [(arm, real | files) for arm, part, files in mine if part != "a" and case.b in files]
-        home = [end(x) for x in run([merged(case, f[case.a], f[case.b]) for _, f in whole])]
+        home = [
+            end(x)
+            for x in run(
+                [
+                    merged(case, f[case.a], f[case.b], case.tests[:1] if arm == "fork" else case.tests)
+                    for arm, f in whole
+                ]
+            )
+        ]
+        labs = [end(x) for x in run([merged(case, real[case.a], f[case.b], case.tests) for _, f in whole])]
         right = [w for w, e in zip(whole, home, strict=True) if e == "works"]
         left = [w for w in right if w[0] == "solo"]
         left += [(arm, files) for arm, part, files in mine if part == "a" and case.a in files]
-        pairs = [merged(case, a[case.a], b[case.b]) for _, a in left for _, b in right]
+        pairs = [merged(case, a[case.a], b[case.b], case.tests) for _, a in left for _, b in right]
         ends = np.array([end(x) for x in run(pairs)], dtype="<U7").reshape(len(left), len(right))
         same = np.array([[a is b for _, b in right] for _, a in left], dtype=bool).reshape(ends.shape)
         faces = np.arange(len(left)), np.arange(len(right))
@@ -426,7 +467,8 @@ def score(log: Path, only: list[str]) -> None:
         arms = ("solo", "fork")
         passed = {arm: f"{sum(x == arm for x, _ in right)}/{sum(x == arm for x, _ in whole)}" for arm in arms}
         lean = {arm: sum(x == arm and uses(case, f[case.b]) for x, f in right) for arm in arms}
-        line = f"{name:13s} at home {passed}, uses A {lean}"
+        lab = {arm: sum(x == arm and e == "works" for (x, _), e in zip(whole, labs, strict=True)) for arm in arms}
+        line = f"{name:13s} at home {passed}, uses A {lean}, lab {lab}"
         cells = {(x, y): table.between(x, y) for x in arms for y in arms}
         for (x, y), got in cells.items():
             line += f" | {x}-{y} {(got == 'works').sum()}/{len(got)}, silent {(got == 'silent').sum()}"
@@ -440,7 +482,7 @@ def score(log: Path, only: list[str]) -> None:
             f"{x} {y}": {e: int((got == e).sum()) for e in ("works", "crash", "silent")}
             for (x, y), got in cells.items()
         }
-        out[name] = {"repo": case.repo, "passed": passed, "uses": lean, "ends": ends}
+        out[name] = {"repo": case.repo, "passed": passed, "uses": lean, "lab": lab, "ends": ends}
     p = chance([t for _, t in tables], "solo", "fork", np.random.default_rng(0))
     print(f"mean distance {np.mean([d for d, _ in tables]):.3f} over {len(tables)} cases, p {p[0]:.5f}")
     if not only:
@@ -464,6 +506,8 @@ def main() -> None:
             ask(model, Path(out), named)
         case ["score", log, *names]:
             score(Path(log), names)
+        case ["unsaid", log]:
+            unsaid(Path(log))
         case ["control", *names]:
             control(names or list(CASES))
         case _:

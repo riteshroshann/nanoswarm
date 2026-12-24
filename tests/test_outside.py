@@ -2,7 +2,7 @@
 
 import repos
 from contests import MAIN, MANY, SEARCH, prompt
-from repos import Case, about, call, read_reply, uses
+from repos import Case, about, call, read_reply, takes, uses
 
 
 def case(a: str = "pkg/a.py", b: str = "pkg/b.py") -> Case:
@@ -67,3 +67,10 @@ def test_ends():
     assert repos.end({"t": ["works", ""], "u": ["silent", "x"]}) == "silent"
     assert repos.end({"t": ["crash", ""], "u": ["silent", "x"]}) == "crash"
     assert repos.end({}) == "crash"
+
+
+def test_names_taken_from_the_other_module():
+    assert takes(case(), "from pkg.a import one\nimport pkg.a as x\nx.two()") == {"one", "two"}
+    assert takes(case(), "import pkg.a\npkg.a.three()\nother.four()") == {"three"}
+    assert takes(case(), "from pkg import a\na.five()") == {"five"}
+    assert takes(case(), "from pkg.c import one") == set()

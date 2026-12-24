@@ -617,3 +617,38 @@ Written on 24 December 2026 before the calls. An audit of Experiment 20 found a 
 - (hhh) In at least three of these four pairs, at least half of the team authors of B now import A.
 - (iii) Two solo halves then work together in at least 0.90 of merges, on average over the six pairs.
 - (jjj) The distance stays below 0.10 on average.
+
+### Result of Experiment 22, and Experiment 20 read again
+
+144 replies in `runs/repos-named.jsonl`, `python repos.py score runs/repos-named.jsonl` writes `results/repos-named.json`.
+
+- (hhh) **Held.** All 48 team authors of B import A, 8 of 8 in every pair. Without the names it was 14 of 48.
+- (iii) **Held.** Solo halves fit solo halves in 335 of 336 merges. Over all four kinds 1,487 of 1,488 work.
+- (jjj) **Held.** The distance is -0.001 on average.
+
+The duplication of Experiment 20 was therefore an answer to our plan. `python repos.py unsaid LOG` counts the authors of B who take something from A that the plan never names: 48 of 48 solo and 7 of 48 team authors without the names. This count was made after the replies were read.
+
+Two changes to the scorer, both after the first scoring. A stand-in is not all of A, so a team member's B with a stand-in is judged at home by the test file about B only (this concerns `pairs`, whose second file also tests other parts of A). And every B now also runs with the lab's own A, the column `lab`. Not predicted:
+
+- Without the names, all 48 team B work with the lab's A, against 20 of 48 solo B. Again they rely only on what the plan says.
+- With the names, in `pairs`, the 248 merges among replies of Opus all work, and 2 of 16 B work with the lab's A. `frames_by_scene` returns a list there. The plan does not say so, and all 16 authors call `.values()` on it. The two that run check for both. In the other five pairs all 80 B work.
+
+### Result of Experiment 19, `unit` and `audience`
+
+`results/inside/*-unit.json` and `*-audience.json`. Share of the effect of the word that is left after a cut, over 14 modules:
+
+| | word moves the lean its way | cut: number | number, line | all but the number | control |
+|---|---|---|---|---|---|
+| Qwen2.5-Coder 7B | 13 of 14 | 0.49 | 0.04 | 0.57 | 1.04 |
+| Gemma 3 4B | 14 | 0.29 | 0.05 | 0.61 | 1.29 |
+| Phi-4-mini | 14 | 0.23 | 0.03 | 0.88 | 0.91 |
+| Llama 3.2 3B | 13 | 0.19 | 0.02 | 0.91 | 0.94 |
+
+Patches agree. The effect sits on the word in early layers and on the number and its line in late ones. The end of the prompt and the file name carry nothing. The word changes which unit is preferred in only 7 of 56 cases, 6 of them in Phi.
+
+- (tt) **Held**, 13 of 14 in the 7B model.
+- (uu) **Failed, narrowly**, 0.49.
+- (vv) **Held**, 1.04 in the 7B model. In Gemma the control raises the effect to 1.29.
+- (ww) **Failed.** `fork` minus `solo` towards the unit of the plan: +0.03, -0.07, -0.06 and -1.48 logits, higher in 8, 6, 7 and 4 of 14 (Qwen, Llama, Phi, Gemma).
+- (xx) **Mixed.** In the middle layer `told` lies beyond `part` in all four models (0.68 and 0.52, 0.90 and 0.30, 0.80 and 0.16, 0.90 and 0.50). The control prompts fall on the right sides in Qwen and Llama, `calm` misses narrowly in Phi (0.55), and in Gemma both are wrong (`calm` 0.60, `reword` 0.39). With (ww) lost, the direction has no behaviour to explain.
+- (yy) **Nothing to explain**, as (ww) failed.

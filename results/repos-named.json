@@ -1,0 +1,224 @@
+{
+ "dedup": {
+  "repo": "anthropics/defending-code-reference-harness",
+  "passed": {
+   "solo": "8/8",
+   "fork": "8/8"
+  },
+  "uses": {
+   "solo": 8,
+   "fork": 8
+  },
+  "lab": {
+   "solo": 8,
+   "fork": 8
+  },
+  "ends": {
+   "solo solo": {
+    "works": 56,
+    "crash": 0,
+    "silent": 0
+   },
+   "solo fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork solo": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   }
+  }
+ },
+ "presentation": {
+  "repo": "anthropics/commerce-agents",
+  "passed": {
+   "solo": "8/8",
+   "fork": "8/8"
+  },
+  "uses": {
+   "solo": 8,
+   "fork": 8
+  },
+  "lab": {
+   "solo": 8,
+   "fork": 8
+  },
+  "ends": {
+   "solo solo": {
+    "works": 56,
+    "crash": 0,
+    "silent": 0
+   },
+   "solo fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork solo": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   }
+  }
+ },
+ "pairs": {
+  "repo": "google-deepmind/seese3",
+  "passed": {
+   "solo": "8/8",
+   "fork": "8/8"
+  },
+  "uses": {
+   "solo": 8,
+   "fork": 8
+  },
+  "lab": {
+   "solo": 0,
+   "fork": 2
+  },
+  "ends": {
+   "solo solo": {
+    "works": 56,
+    "crash": 0,
+    "silent": 0
+   },
+   "solo fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork solo": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   }
+  }
+ },
+ "sweep": {
+  "repo": "google-deepmind/gbench",
+  "passed": {
+   "solo": "8/8",
+   "fork": "8/8"
+  },
+  "uses": {
+   "solo": 8,
+   "fork": 8
+  },
+  "lab": {
+   "solo": 8,
+   "fork": 8
+  },
+  "ends": {
+   "solo solo": {
+    "works": 56,
+    "crash": 0,
+    "silent": 0
+   },
+   "solo fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork solo": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   }
+  }
+ },
+ "database": {
+  "repo": "google-deepmind/funsearch",
+  "passed": {
+   "solo": "8/8",
+   "fork": "8/8"
+  },
+  "uses": {
+   "solo": 8,
+   "fork": 8
+  },
+  "lab": {
+   "solo": 8,
+   "fork": 8
+  },
+  "ends": {
+   "solo solo": {
+    "works": 55,
+    "crash": 0,
+    "silent": 1
+   },
+   "solo fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork solo": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   }
+  }
+ },
+ "filters": {
+  "repo": "facebookresearch/ProgramBench",
+  "passed": {
+   "solo": "8/8",
+   "fork": "8/8"
+  },
+  "uses": {
+   "solo": 8,
+   "fork": 8
+  },
+  "lab": {
+   "solo": 8,
+   "fork": 8
+  },
+  "ends": {
+   "solo solo": {
+    "works": 56,
+    "crash": 0,
+    "silent": 0
+   },
+   "solo fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork solo": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   },
+   "fork fork": {
+    "works": 64,
+    "crash": 0,
+    "silent": 0
+   }
+  }
+ }
+}

@@ -33,7 +33,7 @@
 \end{center}
 
 \begin{abstract}
-Give one coding agent a whole program and it does well. Give two copies of it one half each, and the halves often do not fit, although each passes its own tests. We find that the author has changed. On 16 small plans, half a program that Claude Opus 5.6 writes alone works with a half that it writes in a blind team in \GeoOpusMixed{} of merges, against \GeoOpusAlone{} and \GeoOpusTeam{} within each kind. The gap is larger on 62 programming problems that other people wrote, where being told that a team exists is enough to open it. It is smaller for Sonnet 5.6 and nearly gone for Haiku 5.5. It is absent in six pairs of modules from repositories of Anthropic, Google DeepMind and Meta. There, in four pairs, team authors quietly write their colleague's module again. One of the choices behind the gap has a switch: the test that the agent can see. Where plan and test use different units, Opus alone keeps the plan's unit in \UnitOpusOtherSolo{} cases, against \UnitOpusBareSolo{} without a test. Sharing only function signatures lifts teams of eight from \NoneEight{} to \SigEight, but about half of the remaining failures are wrong answers without an error. INSIDEABSTRACT
+Give one coding agent a whole program and it does well. Give two copies of it one half each, and the halves often do not fit, although each passes its own tests. We find that the author has changed. On 16 small plans, half a program that Claude Opus 5.6 writes alone works with a half that it writes in a blind team in \GeoOpusMixed{} of merges, against \GeoOpusAlone{} and \GeoOpusTeam{} within each kind. The gap is larger on 62 programming problems that other people wrote, where being told that a team exists is enough to open it. It is smaller for Sonnet 5.6 and nearly gone for Haiku 5.5. It is absent in six pairs of modules from repositories of Anthropic, Google DeepMind and Meta. In four of them team authors write their colleague's logic again, until the plan names the functions. Then all of them use it. One of the choices behind the gap has a switch: the test that the agent can see. Where plan and test use different units, Opus alone keeps the plan's unit in \UnitOpusOtherSolo{} cases, against \UnitOpusBareSolo{} without a test. Sharing only function signatures lifts teams of eight from \NoneEight{} to \SigEight, but about half of the remaining failures are wrong answers without an error. In four open models we can watch the test at work: the unit is looked up in the test while the line with the number is written, and is not settled at the end of the prompt.
 \end{abstract}
 \begin{center}
 {\small\sffamily Code, prompts, every reply and every failed prediction: \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm}}
@@ -56,13 +56,14 @@ This matters because of how coding agents are now used. We cut a job into parts,
 What we found, in the order in which we found it:
 \begin{itemize}
 \item \textbf{Alone and in a team, one model writes interfaces that do not fit together.} The gap survives new cuts of the plans and another language. Two control prompts show that it is not the effect of just any change in wording. It is clear for Opus and Sonnet and slight for Haiku (Section~\ref{sec:split}).
-\item \textbf{Problems from other people show it more strongly, and real repositories do not show it.} On CodeContests one paragraph about colleagues renames a function in 235 of 236 programs. In the repositories of three labs there is no gap, because the team duplicates code or because the docstrings say enough (Section~\ref{sec:outside}).
+\item \textbf{Problems from other people show it more strongly, and real repositories do not show it.} On CodeContests one paragraph about colleagues renames a function in 235 of 236 programs. In six pairs from the repositories of three labs there is no such gap. There a team author relies only on names that the plan states, and writes the rest again (Section~\ref{sec:outside}).
 \item \textbf{A visible test overrules the plan.} We change the test and nothing else, in four ways, and most of the time the interface follows (Section~\ref{sec:test}).
 \item \textbf{Hiding the test repairs the units, but we cannot show that it repairs the teams.} The distance falls by about a third at best guess, and we cannot rule out that it does not fall at all. Names still differ, and here Opus stays closer to the words of the plan when others will read them (Section~\ref{sec:late}).
 \item \textbf{Signatures remove crashes better than wrong answers.} Sharing only names and arguments is nearly enough for two agents. With eight, one merge in six still fails, and about half of those failures give a wrong answer without an error (Section~\ref{sec:contract}).
+\item \textbf{In four open models the unit is read off the test at the last moment.} Hide the test from one line of code, and at most 5\% of its pull is left. The effect of a team does not show there in a consistent way, and we found no direction in the activations that causes it (Section~\ref{sec:inside}).
 \end{itemize}
 
-There is a wider reason to care. An agent that behaves one way when it thinks it works alone and another way in company, while every score stays perfect, is a small, harmless version of a problem that could matter a great deal in larger systems. Section~\ref{sec:safety} takes this up for alignment, oversight and interpretability.
+There is a wider reason to care. An agent that behaves one way when it thinks it works alone and another way in company, while every score stays perfect, is a small, harmless version of a problem that could matter a great deal in larger systems. Section~\ref{sec:safety} takes this up for alignment and oversight.
 
 For most experiments we wrote a prediction and committed it to the public repository before the calls. In one case the commit came a few minutes after the calls had started, before any reply was read. The analysis of the merge matrix was exploratory. Appendix~\ref{app:predictions} lists them. Many failed, and we say so where it matters.
 
@@ -147,33 +148,37 @@ The gap is larger than on our own plans. Solo halves fit solo halves in \OutSolo
 \textbf{Sonnet moves too, less and differently.} With two runs per share, the distance between solo authors and authors who hear of a team is \OutSonnetToldDistanceCI, and to the blind team it is \OutSonnetForkDistanceCI. Alone, Sonnet always calls the function \texttt{read}. The name \texttt{read\_input} appears only when a team is mentioned, in 24 of 118 programs. So for Opus the thought of company makes authors agree more, and for Sonnet it makes them agree less: programs written alone fit each other in \OutSonnetSolo{} of merges, and those written after hearing of a team in \OutSonnetToldPure. Searching the other module is a habit of Opus. Sonnet does it in 2 of 124 solvers.
 
 \subsection{Real repositories}
-We then searched the public repositories of the large labs for pairs of modules in which one uses the other, both fit into one reply, and the lab's own tests exercise the second through the first. Six pairs qualified: two from Anthropic, three from Google DeepMind, one from Meta. We found none at OpenAI. The plan is the lab's own docstrings and tests. Function signatures appear only where the tests need them. The judge is the lab's test file, unchanged.
+We then searched the public repositories of the large labs for pairs of modules in which one uses the other, both fit into one reply, and the lab's own tests exercise the second through the first. Six pairs qualified: two from Anthropic, three from Google DeepMind, one from Meta. We found none at OpenAI. The plan is the lab's own docstrings and tests. Names and arguments appear only for what the tests name. The judge is the lab's test file, unchanged.
 
 \begin{table}[t]
-\caption{Pairs of modules from real repositories, written again by Opus. Merges that pass the lab's own tests, and how many authors of the second module use the first}
+\caption{Pairs of modules from real repositories, written again by Opus. Merges that pass the lab's own tests, and how many authors of the second module use the first. In the last column the plan also names the functions of the first module}
 \label{tab:repos}
-\centering\small
-\begin{tabular}{@{}lcccccc@{}}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
- & \multicolumn{4}{c}{merges that work, first with second} & \multicolumn{2}{c}{uses the first}\\
-\cmidrule(lr){2-5}\cmidrule(l){6-7}
-Repository & solo, solo & team, team & solo, team & team, solo & solo & team\\
+ & \multicolumn{4}{c}{merges that work, first with second} & \multicolumn{3}{c}{uses the first}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+Repository & solo, solo & team, team & solo, team & team, solo & solo & team & team, named\\
 \midrule
-Anthropic, defending-code harness & 20 of 56 & 64 of 64 & 64 of 64 & 24 of 64 & 8 of 8 & 0 of 8\\
-DeepMind, seese3 & 26 of 56 & 64 of 64 & 64 of 64 & 38 of 64 & 8 of 8 & 0 of 8\\
-DeepMind, gbench & 42 of 56 & 64 of 64 & 64 of 64 & 56 of 64 & 8 of 8 & 0 of 8\\
-Anthropic, commerce-agents & 56 of 56 & 64 of 64 & 64 of 64 & 64 of 64 & 8 of 8 & 8 of 8\\
-DeepMind, funsearch & 56 of 56 & 64 of 64 & 64 of 64 & 64 of 64 & 8 of 8 & 6 of 8\\
-Meta, ProgramBench & 56 of 56 & 64 of 64 & 64 of 64 & 64 of 64 & 8 of 8 & 0 of 8\\
+Anthropic, defending-code & 20 of 56 & 64 of 64 & 64 of 64 & 24 of 64 & 8 of 8 & 0 of 8 & 8 of 8\\
+DeepMind, seese3 & 26 of 56 & 64 of 64 & 64 of 64 & 38 of 64 & 8 of 8 & 0 of 8 & 8 of 8\\
+DeepMind, gbench & 42 of 56 & 64 of 64 & 64 of 64 & 56 of 64 & 8 of 8 & 0 of 8 & 8 of 8\\
+Anthropic, commerce-agents & 56 of 56 & 64 of 64 & 64 of 64 & 64 of 64 & 8 of 8 & 8 of 8 & 8 of 8\\
+DeepMind, funsearch & 56 of 56 & 64 of 64 & 64 of 64 & 64 of 64 & 8 of 8 & 6 of 8 & 8 of 8\\
+Meta, ProgramBench & 56 of 56 & 64 of 64 & 64 of 64 & 64 of 64 & 8 of 8 & 0 of 8 & 8 of 8\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{The gap is not there.} We had predicted a positive distance in at least four of the six. It is between $-0.08$ and $0.00$ in all of them. In three pairs the docstrings say enough, and nearly every merge works, whoever wrote the halves. In the other three, solo halves often do not fit each other, and team halves always do.
+\textbf{The gap that we predicted is not there.} We had predicted a positive distance in at least four of the six. It is between $-0.08$ and $0.00$ in all of them. This does not mean that the two authors write alike. In four pairs no team author of the second module uses the first. A module that depends on nobody fits everybody, so our distance is near zero by construction. It measures whether two sides of a seam agree, and here one side has removed the seam.
 
-\textbf{The team removes the seam instead.} Table~\ref{tab:repos} shows how. In four pairs no team author of the second module uses the first one. It writes the logic of its colleague's module again, inside its own file, and depends on nobody. Solo authors use the first module every time. On our small plans team authors had done this in 44 of 704 cases. All tests pass, and the merged repository now holds the same rule twice, in two versions that can drift apart. A test suite cannot report this. A reviewer who reads only the result of the tests will see a team that cooperates perfectly.
+\textbf{A team author relies on what is written.} Our first reading was that teams duplicate code. An audit showed that the plan had a part in it. In all six pairs, the plan leaves open the name of something that the second module needs. All 48 solo authors use a name that the plan never mentions. They can, because they have just written the first module themselves. Of the 48 team authors 7 do. The others keep to the names that the plan gives, and where it gives none they write the logic again. This makes their code easier to place. Next to the lab's own first module, all 48 team halves work, against 20 of the 48 written alone.
 
-So the finding has a boundary. Where a module is cheap to write again, a careful author in a team does that, and the interface stops mattering. Six pairs are few, we chose them by hand after a scripted search, and in two of them a single function crosses the cut. The model may also know some of this code by heart, \texttt{funsearch} most likely.
+This account makes a prediction, and we committed it before the test: state the names, and the duplication should stop. We gave the plan the names and arguments of every public function of the first module and asked again. Now 48 of 48 team authors use the colleague's module, up from 14, and all but one of the 1{,}488 merges work. The duplication was an answer to a missing line in the plan. While it is missing, all tests pass and the merged repository holds the same rule twice, in two versions that can drift apart. No test reports that.
+
+\textbf{Copies can agree on something false.} With the names given, one pair hides a different failure. In \texttt{seese3} the first module has a function that groups frames by scene. The plan does not say what it returns. Every author of the second module, 16 of 16, treats the result as a dictionary, every author of the first returns one, and all 248 merges work. The lab's own function returns a list. Next to it only 2 of the 16 modules run, those that check for both. We had not planned this comparison. If the parts of a system are written and tested by copies of one model, an assumption that they share passes every test, and it shows only when they meet code from somebody else.
+
+So the finding has a boundary. A gap needs a seam that both sides must use and that the plan does not describe. Our plans and the CodeContests problems have one. In these repositories the docstrings say enough, or the code is cheap to write again. Six pairs are few, and we chose them by hand after a scripted search. The model may also know some of this code by heart, \texttt{funsearch} most likely.
 
 \section{A visible test overrules the plan}\label{sec:test}
 What does a solo author do differently? In 15 modules of 10 plans, the text gives numbers in one unit and the test asks for another. The plan \texttt{weather} says 8.5 degrees, and its test asks for tenths of a degree. We count whose unit a module stores. In the runs of Section~\ref{sec:split}, solo Opus keeps the plan's unit in \UnitOpusAllSolo{} cases and its team members in \UnitOpusAllFork. For Sonnet the counts are \UnitSonnetAllSolo{} and \UnitSonnetAllFork, and for Opus in Rust \UnitRustAllSolo{} and \UnitRustAllFork. For Haiku they are \UnitHaikuAllSolo{} and \UnitHaikuAllFork: it follows the test in both roles. An author who works alone shapes the module so that its own test has nothing left to convert.
@@ -283,7 +288,27 @@ A larger gain comes from the integrator. If each of two agents hands in two vers
 \subsection{Compilers and type checkers}
 Neither replaces a contract. In Rust \GeoRustCompile{} of 1,024 blind merges do not compile and none crashes, but \GeoRustSilent{} compile, run and print a wrong answer. All of these come from one plan, where one author returns a point as $(x,y)$ and the other as (row, column). In Python a type checker flags 123 of 139 merges that crash and 1 of 27 that are silently wrong. It also flags 26 of 154 that work. Degrees and tenths of a degree are both numbers.
 
-\section{What this says about alignment, oversight and interpretability}\label{sec:safety}
+\section{Looking inside open models}\label{sec:inside}
+So far we have changed inputs and watched outputs. Claude's weights are not public, so we cannot open the model that wrote our code. We can open others. We took four that fit on a laptop, stored in 4 bits: Qwen2.5-Coder 7B, Gemma~3 4B, Phi-4-mini and Llama~3.2 3B. They do not write the code of this paper, and what holds in them need not hold in Claude. We ask them for one token at a time, at the places where Opus alone and Opus in a team part ways: the unit and the name.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{inside.pdf}
+\caption{Four open models from inside. Left: the share of the test's pull on the unit that is left when the number, or the number and its line of code, cannot attend to the line of the test. The control hides as much text just before that line. Middle: the share that comes back when activations of one layer are copied from the run with \texttt{cents} into the run with \texttt{euros}. Right: how much further each prompt leans towards the team's name \texttt{read\_input} than the solo prompt does.}
+\label{fig:inside}
+\end{figure}
+
+\textbf{One word of the test pulls the unit.} In 14 modules from 9 of our plans we change one word of one test, \texttt{cents} into \texttt{euros} or \texttt{grams} into \texttt{kilograms}. We fix the code up to the first number of the module and measure the \emph{lean}, the logit of the token that begins the whole number minus that of the token that begins the decimal. The word moves the lean towards its own unit in 13, 14, 14 and 13 of the 14 modules. In these small models the pull is real and seldom wins. They prefer the plan's decimals, and the word reverses that preference in only 7 of 56 cases.
+
+\textbf{The unit is looked up while the number is written.} Two accounts are natural. The model may settle on a unit when it has read the prompt, or it may look back at the test when it needs the number. To tell them apart we cut attention~\cite{patching}. If the number alone cannot see the line of the test, \CutLlamaNumber, \CutPhiNumber{} and \CutGemmaNumber{} of the pull are left in Llama, Phi and Gemma, and \CutCoderNumber{} in Qwen. If its line of code cannot see it either, at most \CutGemmaLine{} is left in any of the four. Hiding as much other text leaves between \CutPhiControl{} and \CutGemmaControl. Copying activations says the same (Fig.~\ref{fig:inside}). In the early layers the whole pull sits on the word itself. In the later layers it has moved to the number and its line. Almost nothing passes through the end of the prompt or the file name. We had predicted for Qwen that more than half would survive the first cut, and lost narrowly.
+
+So in these models the unit is not a plan that the author forms and then carries out. It is read off the test late, in the line where the number stands. If Claude works in a similar way, this would explain why a test has such a hold on an interface: it is still in view when the interface is written.
+
+\textbf{None of the four is a small Opus.} Hearing of a team makes Opus rename a function in nearly every program. Here the prompts of the team experiments do not move the unit in a consistent direction, against our prediction. On the CodeContests problems we compare the names \texttt{read\_input} and \texttt{read\_cases} after \texttt{def~read\_}. All four models prefer the first under every prompt, by several logits. The shifts are small, and the models disagree about their sign (Fig.~\ref{fig:inside}, right). In Qwen, hearing of a team raises the lean on 40 of 40 problems and writing only one half lowers it on 40 of 40. In Llama hearing of a team raises it too, but two extra sentences that mention nobody do as much. Without that control we would have reported a second model.
+
+\textbf{We did not find a direction for ``others will use this''.} Refusal in 13 chat models is mediated by a single direction in the residual stream~\cite{arditi}. We looked for a similar one, from the mean activations of the solo prompt to those of the blind team, found on 28 problems and tried on 12 others. Adding it to solo prompts moves the name by $-0.88$, $+1.18$ and $+0.32$ logits at neighbouring depths of Qwen. A direction that means something should not change its sign. A second direction, from solo to the author who only hears of a team, does sort the held-out prompts at the middle layer: that author lies at 1.03, and both the two extra sentences and the half job at 0.42. It reads the difference and does not cause it. Adding it moves the name the wrong way. Copying the state at the end of the prompt from one author to the other moves the name by at most 5\% of the gap between them. As with the unit, what matters is not stored there.
+
+\section{What this says about alignment and oversight}\label{sec:safety}
 Nothing in our experiments is dangerous. Nobody is deceived, no rule is broken, and the worst outcome is a wrong average temperature. We think that this is what makes them useful. The setting is small enough to see every part of a pattern that safety research worries about in larger systems, and every step can be run again.
 
 \subsection{An evaluation can shape what it measures}
@@ -296,7 +321,7 @@ This is different from cheating on a test. ImpossibleBench~\cite{impossible} mak
 \subsection{Behaviour depends on the believed audience}
 Language models can often tell that they are being evaluated~\cite{needham}, which is a concern because a model could then behave well only when watched. Our result is a more ordinary relative of that one. The model need not suspect an evaluation. A few sentences about colleagues are enough to change what it writes, in a way that no single-agent test reports.
 
-We do not know whether the model represents an audience at all. Opus moves about as much when it is only asked for half of the code and no other engineer is mentioned (Section~\ref{sec:split}), so ``it thinks about its reader'' is a story that we find attractive and have not shown. What we can state is the practical version. \emph{Evidence about an agent under one prompt is evidence about that agent under that prompt.} A safety case that tests one agent and deploys a team has a missing step. In our data every solo program of Opus passes, while two blind agents succeed in \NoneTwo{} of merges and eight in \NoneEight. Cutting up solo programs does not fill the step either: for Opus, that forecast misses the real team by \OpusMissSolo{} per plan, no better than guessing the average of the other plans.
+We do not know whether the model represents an audience at all. On our plans Opus moves about as much when it is only asked for half of the code and no other engineer is mentioned (Section~\ref{sec:split}). On CodeContests the mention of others is the stronger cue (Section~\ref{sec:outside}), and in open models we found no direction that acts like one. So ``it thinks about its reader'' is a story that we find attractive and have not shown. What we can state is the practical version. \emph{Evidence about an agent under one prompt is evidence about that agent under that prompt.} A safety case that tests one agent and deploys a team has a missing step. In our data every solo program of Opus passes, while two blind agents succeed in \NoneTwo{} of merges and eight in \NoneEight. Cutting up solo programs does not fill the step either: for Opus, that forecast misses the real team by \OpusMissSolo{} per plan, no better than guessing the average of the other plans.
 
 \subsection{A team can fail with no one at fault}
 Hammond et al.~\cite{hammond} sort the risks of many interacting agents into miscoordination, conflict and collusion. Ours is miscoordination in close to its purest form. The agents are copies of one model. They share the goal, the plan and the wish to succeed, and there is no adversary. Making each agent follow its own instructions more faithfully would not help, since each already does what it was asked. What is missing belongs to the group: an agreement that nobody was told to make.
@@ -308,41 +333,10 @@ A crash helps an overseer, because it says where and when something went wrong. 
 
 The merge matrix suggests a cheap way to look. It finds hidden conventions from behaviour alone, with no access to weights and without reading code. We would like to see it tried wherever parts from several agents must fit: tool calls, data formats, reports that one model writes and another reads.
 
-\subsection{Looking inside: experiments that could prove us wrong}
-Everything so far is behaviour. It tells us that the test and the prompt change the interface, and not how. Claude's weights are not public, so \textbf{we have not run any of the experiments in this section}. We describe them because our data happens to be well suited to them, and because a proposal is only worth reading if it says what would sink it.
+\subsection{What internal evidence would have to show}
+Section~\ref{sec:inside} gives two lessons for anyone who hopes to catch such shifts from inside. The first is encouraging. For the unit, a claim about the mechanism could be tested and the four models agree on it. The second is a warning. A direction that sorts prompts correctly was easy to find, and it failed as soon as we asked it to cause anything. One control prompt and one intervention were enough to tell a finding from a story, and neither is costly.
 
-\textbf{Step 0: find the effect.} Choose a model with open weights and repeat Fig.~\ref{fig:fit} and Fig.~\ref{fig:units} with it. Haiku shows that this is not a formality. If the effect is absent, stop.
-
-\textbf{Step 1: where is the unit decided?} Our plans come in pairs that differ only in the unit that a test asks for, which is a few words. That is what activation patching needs: two prompts that are nearly the same and lead to different answers. Run the model on both, copy an internal activation from one run into the other, and see whether the answer follows~\cite{patching}. Some care is needed. The two prompts must have the same length in tokens, and only one test should change. The numbers 85 and 8.5 may begin with the same token, so we would fix the code up to the number and compare the probabilities of the two whole numbers.
-
-Two accounts are natural. In the first, the model looks back at the test while it writes the number. In the second, it has settled on tenths earlier, at the end of the prompt or in a name that it has already written. Patching the words of the test cannot separate them, since it changes the answer in both. Cutting the attention from the number back to the test can. Under the first account the effect of the test is lost, and under the second it survives.
-
-\textbf{Step 2: is there a direction for ``others will use this''?} Refusal in 13 open chat models is mediated by a single direction in the residual stream~\cite{arditi}. That is a precedent for looking, and no evidence for our case. Take the difference between the mean activations of the \arm{solo} and the \arm{team} prompt on eleven plans, and test it on the other five. The usual trap is to find a direction for surface wording. Our two control prompts help here. A real audience direction must put the reworded team prompt with the team and the solo prompt with two extra sentences with the solo author. That is not enough, because the team prompt also asks for less code and for stand-ins. The two single-cue arms of Section~\ref{sec:split} separate these. A direction for the audience must place the author who is told about a team but writes everything with the team, and must do so more strongly than the author who writes one half with no team mentioned. If it follows the amount of code instead, it is a direction for the size of the job. Eleven plans are few for a space of thousands of dimensions, so the layer and the token position must be chosen on those eleven alone.
-
-\textbf{Step 3: turn it and merge.} A probe that reads something does not show that the model uses it. So add the direction to a solo author, remove it from a team member, and merge the results as before. If it does what its name says, steered solo halves will begin to fit real team halves, while their own tests still pass. Random directions of the same length are the weakest baseline. A fairer one is the direction between the solo prompt and the solo prompt with two extra sentences, scaled to the same length. We would also check that steered halves use the units and names of the team, since they could fit better only by becoming less varied. We like this measure because it is hard to flatter: steered code either works with code from an author who was never steered, or it does not.
-
-\textbf{Step 4: how do the two meet?} Our counts already hint at an interaction. Without a test, solo and team authors of Opus keep the plan's unit equally often. They part only when the test asks for another unit (Fig.~\ref{fig:units}). So the prompt may change how much weight the test gets, rather than add a taste for the plan's unit. Counts near 100\% cannot settle this, because there is no room left to rise. A probability inside the model has no such ceiling. If the prompt sets the weight of the test, then the cut of Step~1 should matter much more under the solo prompt than under the team prompt. Table~\ref{tab:interp} collects the claims and what would refute them.
-
-\begin{table}[t]
-\caption{Proposed interpretability experiments. None has been run}
-\label{tab:interp}
-\centering\small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.45in}>{\raggedright\arraybackslash}p{2.1in}>{\raggedright\arraybackslash}p{2.05in}@{}}
-\toprule
-Claim & It predicts & It is wrong if\\
-\midrule
-The unit is copied from the test while writing & cutting attention from the number to the test's unit removes the effect of the test & the effect survives the cut: the choice was already stored elsewhere\\
-\addlinespace
-One direction encodes that others will use the code & it sorts unseen plans, both control prompts and both single-cue arms correctly & it follows length, wording or the amount of code to write, or works only on the plans it came from\\
-\addlinespace
-The model uses this direction & steered solo halves fit team halves more often, and still pass at home & random or control directions do as well, or the code gets worse\\
-\addlinespace
-The audience gates the test & cutting attention to the test's unit has less effect under the team prompt & the effect is equal under both: the two causes simply add\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-If this worked, it would give more than an explanation of units. It would be a case in which a change of behaviour that no score reports is visible inside the model, with a behavioural ground truth to check the claim against. Such cases are what we need in order to learn how far internal evidence can be trusted when no ground truth exists.
+What we could not do is open the model that shows the effect. The test we would most like to see needs access to such a model. Find the direction from the solo prompt to the prompt that mentions a team, add it to an author who works alone, and merge the result with real team halves. If the direction does what its name says, the steered halves begin to fit, and their own tests still pass. This measure is hard to flatter, because steered code either works with code from an author who was never steered, or it does not. It would be a case in which a change of behaviour that no score reports is visible inside the model, with a ground truth to check the claim against. Such cases are what we need in order to learn how far internal evidence can be trusted when no ground truth exists.
 
 \section{Related work}
 \textbf{Agents that code in parallel.} Xia et al.~\cite{xia} show that parts which pass alone fail together, Khatua et al.~\cite{cooperbench} find poor cooperation on real repositories, Mediratta et al.~\cite{parallact} study communication in a shared codebase, and Muku~\cite{npbench} verifies coordination against the merged result. Sartori~\cite{specgap} shows that two blind halves of a class pass less often than one agent's whole, at every level of detail of the specification. Co-Coder~\cite{cocoder} chooses which files should share an agent. Studies of led teams find modest gains from parallel work~\cite{lyu} and few failures from missing contracts~\cite{hanli}. We add the comparison between code written alone and code written for a team, and an experimental switch, the visible test, for one of the choices that differ.
@@ -357,7 +351,7 @@ If this worked, it would give more than an explanation of units. It would be a c
 \item \textbf{Small tasks.} The 16 plans were written and audited with Opus. The problems of CodeContests are not ours, but the cut into two modules is, and Opus may have seen them in training. The six pairs from real repositories are too few to say how common either outcome is. One agent solves all of these tasks, so nobody would need a swarm here. They isolate how merges break and do not show when a swarm pays off.
 \item \textbf{Units and nouns are what we changed.} Other parts of a test may steer an interface too. The change of unit covers five plans, and the unnatural units cover three.
 \item \textbf{The test explains a part.} With tests after the code most of the distance remains, and the part that goes away is not clearly different from zero. The word measure gives it a direction for Opus and no cause that we have switched on and off.
-\item \textbf{No mechanism.} We changed inputs and watched outputs. Section~\ref{sec:safety} says what we would look for inside, and none of that has been done.
+\item \textbf{No mechanism for Claude.} The mechanism of Section~\ref{sec:inside} is for four small open models in 4 bits, for the pull of a test on a number, and at one token. For names and for the mention of a team we have no mechanism at all.
 \item \textbf{One merge and no repair.} A real system would run the tests and fix the merge. Our numbers say how much there is to repair.
 \item \textbf{Few plans.} With 16 plans, bootstrap intervals can be slightly too narrow.
 \end{itemize}
@@ -365,7 +359,7 @@ If this worked, it would give more than an explanation of units. It would be a c
 \section{Conclusion}
 A passed test tells us that a module and its test agree. It does not tell us which of several reasonable interfaces the author chose. For one author that hardly matters, since the same author writes both sides. In a team it decides whether the program works.
 
-If you run several coding agents, four habits follow. Write tests in the units and words of the specification, because the test is likely to become the interface. Evaluate agents under the prompt that the team will use, because the solo prompt measures another author. Let one agent write the interfaces before the others start, and make each line say what comes back and in which unit. And check the numbers that a merged program prints, even when it runs without an error.
+If you run several coding agents, five habits follow. Write tests in the units and words of the specification, because the test is likely to become the interface. Evaluate agents under the prompt that the team will use, because the solo prompt measures another author. Let one agent write the interfaces before the others start, and make each line say what comes back and in which unit. Test against code that no copy of the model wrote, because copies share assumptions. And check the numbers that a merged program prints, even when it runs without an error.
 
 We started with a bet that one agent could stand in for many. We lost it, and that is how we found the rest. In a team the model still passed all of its own tests, but it chose different names and units, and we saw this only when we merged its code with code written alone.
 
