@@ -105,6 +105,7 @@ class Model:
 
 
 def open_model(name: str) -> Model:
+    torch.cuda.set_per_process_memory_fraction(0.88)  # Windows would lend slow main memory instead of cleaning up
     net = AutoModelForCausalLM.from_pretrained(name, device_map={"": 0}, attn_implementation="sdpa", use_kernels=False)
     if not net.config.tie_word_embeddings:
         net.get_input_embeddings().to("cpu")
@@ -144,13 +145,15 @@ def first(out: torch.Tensor | tuple) -> torch.Tensor:
     return out[0] if isinstance(out, tuple) else out
 
 
-def record(model: Model, ids: list[int]) -> list[torch.Tensor]:
-    """what every layer writes into the residual stream"""
+def record(model: Model, ids: list[int], one: int, two: int, where: slice) -> tuple[float, list[torch.Tensor]]:
+    """the lean, and the residual stream after every layer at some positions"""
     seen: list[torch.Tensor] = []
-    handles = [x.register_forward_hook(lambda _, __, out: seen.append(first(out)[0].clone())) for x in model.layers]
-    with hooked(handles), torch.no_grad():
-        model.net(**model.feed(ids), logits_to_keep=1, use_cache=False)
-    return seen
+    handles = [
+        x.register_forward_hook(lambda _, __, out: seen.append(first(out)[0, where].clone())) for x in model.layers
+    ]
+    with hooked(handles):
+        lean = model.lean(ids, one, two)
+    return lean, seen
 
 
 def change(model: Model, layer: int, edit: Callable[[torch.Tensor], None]) -> list:
@@ -225,7 +228,7 @@ def unit(model: Model, stride: int) -> list[dict]:
                     pair.append(model.lean(runs[w][0], one, two))
             left[cut] = pair
 
-        source = record(model, ids)
+        _, source = record(model, ids, one, two, slice(None))
         patch: dict[str, list[float]] = {g: [] for g in groups}
         depth = list(range(0, len(model.layers), stride))
         for layer in depth:
@@ -288,8 +291,8 @@ def audience(model: Model, choices: list[Choice], stride: int) -> dict:
             before = len(model.tokens(text, "")[0])  # the prompt; its last token has seen nothing of the reply
             ids, one, two = model.split_at(model.tokens(text, c.start)[2], c.team, c.solo)
             row[arm] = ids, one, two, before - 1
-            end[arm] = torch.stack([x[before - 1].float() for x in record(model, ids)]).cpu()
-            lean[arm] = model.lean(ids, one, two)
+            lean[arm], stream = record(model, ids, one, two, slice(before - 1, before))
+            end[arm] = torch.cat(stream).float().cpu()
         rows.append(row)
         ends.append(end)
         leans.append({"group": c.group, "test": c.group in test, "lean": lean})

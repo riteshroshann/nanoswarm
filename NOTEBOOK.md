@@ -549,7 +549,7 @@ Opus, 8 solo programs and 8 team runs per module, 144 calls. Six cases are too f
 
 ### Result of Experiment 18
 
-1,240 replies in `runs/contests.jsonl` and 744 in `runs/contests-named.jsonl`, all from `claude-opus-5-6` through the Claude Code login, `python contests.py score LOG`. In five problems nearly every program fails at home in every arm, because they have several right answers or need a dialogue. They drop out.
+1,488 replies in `runs/contests.jsonl` and 744 in `runs/contests-named.jsonl`, all from `claude-opus-5-6` through the Claude Code login, `python contests.py score LOG`. Five problems drop out of the comparison of `solo` and `fork`. In three nearly every program fails at home in every arm, because they have several right answers or need a dialogue (1582_D, 1586_D, 1623_B). In two (1619_A, 1620_A) every solo program passes and 3 and 4 of 4 team solvers fail, as far as we read because of the code that guesses what the reader returned.
 
 - (pp) **Held.** 57 problems: solo with solo 0.817, team with team 1.000 (912 of 912 merges), distance 0.444 [0.388, 0.502], p = 0.00005. A team reader works with a solo solver in 0.11 of merges, a solo reader with a team solver in 0.82, because many team solvers search the reader for a function that they can call.
 - (qq) **Held.** `read_input` in 243 of 248 team readers. Solo readers: `read_cases` 182, `read` 41 of 237.
@@ -564,3 +564,12 @@ Opus, 8 solo programs and 8 team runs per module, 144 calls. Six cases are too f
 - (aaa) **Held.** 6 of 56 merges of two solo halves in `dedup` are silently wrong.
 
 Two things happen instead. In `presentation`, `database` and `filters` the docstrings say enough and nearly every merge works. In `dedup`, `pairs` and `sweep` solo halves often do not fit each other (20, 26 and 40 of 56), but team halves always do, because no team author of B imports A. They write the work of A again inside B. Over the six cases 14 of 48 team authors of B use A, against 48 of 48 solo authors. In the 16 plans team authors import the other half in 660 of 704 cases. The scorer was changed after the first case was seen, to test such a B next to the upstream A.
+
+Found by reading replies, and then counted by a rule in `contests.py`: in `fork`, 214 of 248 solvers look into the reader while they run (`getattr`, `vars`, `inspect`) to find out what its function is called. In `solo` and in `part` none of 248 does, in `told` 16. `part` writes the same half with the same stand-in and differs from `fork` in not being told of other people. With the name fixed, 210 of 248 team solvers check what kind of data they get, and no solo solver does. This was not predicted.
+
+## Experiment 21: the same problems with Sonnet
+
+Written on 24 December 2026, before any of these calls. 62 problems, `solo`, `told` and `fork`, 2 runs per share, 496 calls.
+
+- (ddd) The distance between `solo` and `told` is positive with p < 0.01, and smaller than for Opus.
+- (eee) More solvers search the reader in `fork` than in `solo`.

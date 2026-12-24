@@ -40,6 +40,10 @@ MANY = re.compile(
     r"\bany\b[^.]{0,60}\b(answer|solution|them|valid)|(multiple|several) (possible )?(answers|solutions|optimal)", re.I
 )
 
+# a solver that looks into the reader while it runs to find out what is there, or asks what kind of data came back
+SEARCH = re.compile(r"getattr\(\s*reader|vars\(reader|dir\(reader|inspect\.")
+GUARD = re.compile(r"hasattr\(|isinstance\(")
+
 PLAN = """{text}
 
 The program that solves this problem is a project of two modules.
@@ -139,7 +143,12 @@ def tables(log: str, part: str, sandbox: Sandbox) -> tuple[dict[str, Table], dic
         )
         passed, tried = (sum(r.arm == arm for r in some) for some in (right, whole))
         print(f"{arm}: {passed} of {tried} pass at home; functions of the reader: {names.most_common(5)}")
+        solvers = [r.files["solver"] for r in runs if r.arm == arm and "solver" in r.mine and "solver" in r.files]
+        search = sum(bool(SEARCH.search(x)) for x in solvers)
+        guard = sum(bool(SEARCH.search(x) or GUARD.search(x)) for x in solvers)
+        print(f"  of {len(solvers)} solvers, {search} search the reader, {guard} do that or check the data")
         arms[arm] = {"passed": passed, "tried": tried, "names": dict(names.most_common(5))}
+        arms[arm] |= {"solvers": len(solvers), "search": search, "guard": guard}
 
     sides = {p: ([r for r in left if r.problem == p], [r for r in right if r.problem == p]) for p in tests}
     pairs = [
