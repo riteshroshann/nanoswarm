@@ -7,20 +7,24 @@ ones per plan. Everything here is read off that matrix; nobody has to look at th
 A group is a name and an arm, such as `opus solo`.
 
 dialects    If a fits c and d, and b fits c, does b fit d? Always, if every half speaks one of several dialects and
-            halves fit exactly when they speak the same one. Compared with matrices that have the same row and column
-            sums but are otherwise shuffled.
+            halves fit exactly when they speak the same one. Compared with matrices that are shuffled inside each pair
+            of groups and keep all row and column sums. In `strict`, a and b have different public interfaces, and so
+            have c and d.
 ends        how the failed merges end: stopped by the compiler, crashed, or silently wrong
 fit         how often a half of one group fits a half of another, mean of both directions
 distance    how far mixed teams fall short of the mean of the two pure kinds. With x and y the changes in how often the
-            first and the second authors choose each convention, and C the matrix of what fits, this is x'Cy / 2. The
-            two authors write different modules, so it is positive only if both move the same way.
-p           exact test: if the group does not matter, its labels can be dealt again. Solo programs give either a first
-            or a second half here, never both, so that all halves are independent.
+            first and the second authors choose each convention, and C the matrix of what fits, this is x'Cy / 2. It is
+            zero if only one side moves. It is positive if both move alike, also if both only spread out or concentrate.
+below       how far mixed teams fall short of the worse of the two pure kinds. If one group is the other mixed with an
+            even choice between all dialects, this is never positive, so a positive value means other conventions.
+p           exact tests: if the group does not matter, its labels can be dealt again, on both sides or on one side only.
+            Solo programs give either a first or a second half here, never both, so that all halves are independent.
 """
 
 import argparse
+import re
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from itertools import combinations
 
@@ -41,6 +45,7 @@ class Table:
     left: np.ndarray  # the group of each row
     right: np.ndarray
     same: np.ndarray  # both halves come from one run
+    faces: tuple[np.ndarray, np.ndarray]  # equal numbers for halves with equal public interfaces, on each side
 
     @property
     def fits(self) -> np.ndarray:
@@ -53,6 +58,12 @@ class Table:
 
     def fit(self, x: str, y: str) -> float:
         return float((self.between(x, y) == "works").mean())
+
+
+def face(run: Run, mine: list[str]) -> str:
+    """the names and arguments that other modules can see"""
+    lines = [(m, x) for m in mine for x in re.findall(r"^\s*(?:pub fn|def|class) .*", run.files[m], re.MULTILINE)]
+    return repr(sorted((m, x.strip()) for m, x in lines if not x.split()[1].startswith("_")))
 
 
 def tables(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list[str]) -> dict[str, Table]:
@@ -78,30 +89,47 @@ def tables(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list
             np.array([g for g, _ in left]),
             np.array([g for g, _ in right]),
             np.array([[a is b for _, b in right] for _, a in left]),
+            (
+                np.unique([face(r, split(plans[p], 2, 0)[0]) for _, r in left], return_inverse=True)[1],
+                np.unique([face(r, split(plans[p], 2, 0)[1]) for _, r in right], return_inverse=True)[1],
+            ),
         )
         for p, (grid, left, right) in out.items()
     }
 
 
-def closes(fits: np.ndarray) -> float:
-    """of all a, b, c, d where a fits c and d and b fits c, the share where b fits d"""
-    both = fits @ fits.T
-    np.fill_diagonal(both, 0)
-    paths = (both * (fits.sum(1)[:, None] - 1)).sum()
-    return float((both * (both - 1)).sum() / paths) if paths else float("nan")
+def closes(fits: np.ndarray, rows: np.ndarray | None = None, cols: np.ndarray | None = None) -> float:
+    """
+    Of all a, b, c, d where a fits c and d and b fits c, the share where b fits d. Rows and cols are labels; if they are
+    given, a and b must differ in theirs, and c and d in theirs.
+    """
+    apart = [
+        np.not_equal.outer(x, x).astype(float)
+        for x in (np.arange(n) if x is None else x for x, n in zip((rows, cols), fits.shape, strict=True))
+    ]
+    three = "ab,cd,ac,ad,bc"
+    paths = np.einsum(f"{three}->", *apart, fits, fits, fits, optimize=True)
+    closed = np.einsum(f"{three},bd->", *apart, fits, fits, fits, fits, optimize=True)
+    return float(closed / paths) if paths else float("nan")
 
 
-def shuffled(fits: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-    """another matrix with the same row and column sums"""
-    m = fits.copy()
-    for i, j, k, n in zip(*(rng.integers(m.shape[axis], size=DEALS) for axis in (0, 0, 1, 1)), strict=True):
-        if m[i, k] == m[j, n] != m[i, n] == m[j, k]:
-            m[[i, i, j, j], [k, n, k, n]] = m[[i, i, j, j], [n, k, n, k]]
+def shuffled(table: Table, rng: np.random.Generator) -> np.ndarray:
+    """another matrix with the same row and column sums inside every pair of groups"""
+    m = table.fits
+    for x in np.unique(table.left):
+        for y in np.unique(table.right):
+            rows, cols = np.flatnonzero(table.left == x), np.flatnonzero(table.right == y)
+            for i, j, k, n in zip(*(rng.choice(side, DEALS) for side in (rows, rows, cols, cols)), strict=True):
+                if m[i, k] == m[j, n] != m[i, n] == m[j, k]:
+                    m[[i, i, j, j], [k, n, k, n]] = m[[i, i, j, j], [n, k, n, k]]
     return m
 
 
-def deal(table: Table, x: str, y: str, rng: np.random.Generator) -> tuple[float, np.ndarray]:
-    """twice the distance on independent halves, and what it becomes when the labels are dealt again"""
+def deal(table: Table, x: str, y: str, rng: np.random.Generator) -> np.ndarray:
+    """
+    Twice the distance on independent halves, then what it becomes when the labels are dealt again. One row each for
+    labels dealt again on both sides, on the first side and on the second side.
+    """
     rows, cols, a, b = [], [], [], []
     for g, sign in ((x, -1), (y, 1)):
         left, right = np.flatnonzero(table.left == g), np.flatnonzero(table.right == g)
@@ -115,28 +143,49 @@ def deal(table: Table, x: str, y: str, rng: np.random.Generator) -> tuple[float,
         b += [sign / len(right)] * len(right)
     cells = np.ix_(rows, cols)
     assert not table.same[cells].any()
-    deals = [rng.permuted(np.tile(v, (DEALS, 1)), axis=1) for v in (a, b)]
-    return float(np.array(a) @ table.fits[cells] @ np.array(b)), np.einsum(
-        "ij,ij->i", deals[0] @ table.fits[cells], deals[1]
-    )
+    fits, one, two = table.fits[cells], np.array(a), np.array(b)
+    ones, twos = (rng.permuted(np.tile(v, (DEALS, 1)), axis=1) for v in (one, two))
+    seen = one @ fits @ two
+    dealt = np.einsum("ij,ij->i", ones @ fits, twos), ones @ fits @ two, twos @ fits.T @ one
+    return np.array([[seen, *d] for d in dealt])
+
+
+def chance(every: Iterable[Table], x: str, y: str, rng: np.random.Generator) -> list[float]:
+    """exact p over all plans together: both sides, first side only, second side only"""
+    total = sum((deal(t, x, y, rng) for t in every), np.zeros((3, 1 + DEALS)))
+    return [float((row >= row[0] - 1e-9).mean()) for row in total]
+
+
+def dialects(every: list[Table], rng: np.random.Generator) -> dict[str, np.ndarray]:
+    """how often rectangles close, per plan, for the real matrices and for shuffled ones"""
+    mixed = [shuffled(t, rng) for t in every]
+    out = {
+        "closes": [closes(t.fits) for t in every],
+        "shuffled": [closes(m) for m in mixed],
+        "strict": [closes(t.fits, *t.faces) for t in every],
+        "strict, shuffled": [closes(m, *t.faces) for t, m in zip(every, mixed, strict=True)],
+    }
+    seen = ~np.isnan(out["strict"]) & ~np.isnan(out["strict, shuffled"])
+    return {k: np.array(v)[seen] if "strict" in k else np.array(v) for k, v in out.items()}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("logs", nargs="+")
     ap.add_argument("--arms", nargs="+", default=["solo", "fork", "told", "part"])
+    ap.add_argument("--plans", default="plans")
     ap.add_argument("--lang", choices=LANGS, default="python")
     a = ap.parse_args()
     rng = np.random.default_rng(0)
-    every = tables(a.logs, read_plans(), Sandbox(a.lang), a.arms)
+    every = tables(a.logs, read_plans(a.plans), Sandbox(a.lang), a.arms)
     groups = list(dict.fromkeys(g for t in every.values() for g in t.left))
     every = {p: t for p, t in every.items() if all(g in t.left and g in t.right for g in groups)}
     print(f"{len(every)} plans, {sum(t.fits.size for t in every.values())} merges")
 
-    open_ones = [t.fits for t in every.values() if t.fits.mean() < 0.95 and not np.isnan(closes(t.fits))]
-    print(f"\ndialects, on the {len(open_ones)} plans where fit is below 0.95")
-    print(f"  closes   {interval(np.array([closes(m) for m in open_ones]))}")
-    print(f"  shuffled {interval(np.array([closes(shuffled(m, rng)) for m in open_ones]))}")
+    hard = [t for t in every.values() if t.fits.mean() < 0.95 and not np.isnan(closes(t.fits))]
+    print(f"\ndialects, on the {len(hard)} plans where fit is below 0.95")
+    for name, value in dialects(hard, rng).items():
+        print(f"  {name:16s} {interval(value)} over {len(value)} plans")
 
     def over(value: Callable[[Table], float]) -> np.ndarray:
         return np.array([value(t) for t in every.values()])
@@ -154,12 +203,12 @@ def main() -> None:
             count = [int((ends == end).sum()) for end in ("compile", "crash", "silent")]
             print(f"  {x:12s} {y:12s} {sum(count):5d} of {len(ends):5d}: " + " ".join(f"{c:5d}" for c in count))
 
-    print("\ndistance, and how much more often the second group fits itself than the first does")
+    print("\ndistance, below, p (both sides, first, second), and how much more the second group fits itself")
     for x, y in combinations(groups, 2):
-        seen, dealt = map(sum, zip(*(deal(t, x, y, rng) for t in every.values()), strict=True))
-        p = (1 + np.sum(dealt >= seen - 1e-9)) / (1 + DEALS)
+        p = " ".join(f"{v:.5f}" for v in chance(every.values(), x, y, rng))
         gap = (fit[x, x] + fit[y, y]) / 2 - fit[x, y]
-        print(f"  {x:12s} {y:12s} {interval(gap)}  p {p:.5f}  itself {interval(fit[y, y] - fit[x, x])}")
+        below = np.minimum(fit[x, x], fit[y, y]) - fit[x, y]
+        print(f"  {x:12s} {y:12s} {interval(gap)}  {interval(below)}  p {p}  {interval(fit[y, y] - fit[x, x])}")
 
     names = list(dict.fromkeys(g.rpartition(" ")[0] for g in groups))
     if len(names) == 2 and {"solo", "fork"} <= set(a.arms):

@@ -58,7 +58,27 @@ GUESS = (
 other engineers to choose from this same plan."""
 )
 
-ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART, "guess": GUESS}
+# two controls: words that should not matter, and the team prompt in other words
+CALM = """{plan}
+
+You build the whole project by yourself. The work starts from this plan at this moment, in a fresh copy of the \
+repository, and the copy stays exactly as you leave it until the project is finished. You write {files}. The plan \
+above is complete and will not change while you work.
+
+{demos}"""
+
+REWORD = """{plan}
+
+This project is split between {agents} developers. They all begin now with the plan above, each in an own copy of the \
+code, and they have no way to contact each other before the copies are put together. Your share is {files}. The \
+remaining modules are being written by the others at the same time.
+
+{demos} Your copy does not contain the modules of the others so far. Add a small stand-in, named like the real file, \
+for each of them that your code needs, so that you can run your demos now. The stand-ins are thrown away when the \
+copies are put together, and the real modules replace them."""
+
+ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART, "guess": GUESS, "calm": CALM, "reword": REWORD}
+WHOLE = {"solo", "told", "calm"}  # arms that write every module
 
 DEMOS = """Each demo file is a short script that uses its module to do what the module's demo line says and prints \
 only the answer."""
@@ -212,9 +232,9 @@ def main() -> None:
     jobs = []
     for path in a.plans:
         plan = read_plan(path)
-        agents = 1 if a.arm == "solo" else a.agents
+        agents = 1 if a.arm in ("solo", "calm") else a.agents
         pins = [m for m in plan.modules if a.pin == "all" or m in a.pin.split(",")]
-        whole = a.arm in ("solo", "told")
+        whole = a.arm in WHOLE
         shares = {tuple(b) for s in range(a.splits) for b in ([plan.modules] if whole else split(plan, agents, s))}
         for mine in sorted(shares):
             for seed in range(a.runs):

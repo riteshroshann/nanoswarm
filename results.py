@@ -13,7 +13,7 @@ import numpy as np
 from matplotlib.colors import ListedColormap
 
 from dialect import fits
-from geometry import DEALS, Table, closes, deal, shuffled, tables
+from geometry import Table, chance, closes, dialects, tables
 from law import survival
 from merge import Sandbox, check, load, read_plans
 from rehearse import RULES, meet
@@ -84,7 +84,7 @@ def usable(t: Table, groups: tuple[str, ...]) -> bool:
 
 def geometry() -> dict[str, Cell | float]:
     """what the matrices of all merges say: dialects, distances, how merges fail, and what rehearsing alone is worth"""
-    out, rng = {}, np.random.default_rng(0)
+    out, gain, rng = {}, {}, np.random.default_rng(0)
     plans, boxes = read_plans(), {"python": Sandbox(), "rust": Sandbox("rust")}
     for name, (logs, lang, x, y) in PAIRS.items():
         every = tables([f"runs/{log}.jsonl" for log in logs], plans, boxes[lang], [x, y])
@@ -95,29 +95,41 @@ def geometry() -> dict[str, Cell | float]:
         fit = {
             (a, b): np.array([(t.fit(a, b) + t.fit(b, a)) / 2 for t in every.values()]) for a in (x, y) for b in (x, y)
         }
-        hard = [t.fits for t in every.values() if t.fits.mean() < 0.95 and not np.isnan(closes(t.fits))]
-        seen, dealt = map(sum, zip(*(deal(t, x, y, rng) for t in every.values()), strict=True))
+        hard = [t for t in every.values() if t.fits.mean() < 0.95 and not np.isnan(closes(t.fits))]
+        pattern = {k.title().replace(", ", ""): v for k, v in dialects(hard, rng).items()}
+        both, first, second = chance(every.values(), x, y, rng)
         ends = np.concatenate([t.between(y, y) for t in every.values()])
         out |= {
             f"{name}Plans": len(every),
             f"{name}Hard": len(hard),
-            f"{name}Closes": mean([closes(m) for m in hard]),
-            f"{name}Shuffled": mean([closes(shuffled(m, rng)) for m in hard]),
+            **{f"{name}{k}": mean(v) for k, v in pattern.items()},
+            f"{name}StrictPlans": len(pattern["Strict"]),
             f"{name}Alone": mean(fit[x, x]),
             f"{name}Mixed": mean(fit[x, y]),
             f"{name}Team": mean(fit[y, y]),
             f"{name}Distance": mean((fit[x, x] + fit[y, y]) / 2 - fit[x, y]),
             f"{name}Itself": mean(fit[y, y] - fit[x, x]),
-            f"{name}Chance": float((1 + np.sum(dealt >= seen - 1e-9)) / (1 + DEALS)),
+            f"{name}Below": mean(np.minimum(fit[x, x], fit[y, y]) - fit[x, y]),
+            f"{name}Chance": both,
+            f"{name}ChanceFirst": first,
+            f"{name}ChanceSecond": second,
             **{f"{name}{end.title()}": int((ends == end).sum()) for end in ("works", "compile", "crash", "silent")},
         }
-        if y == "fork":
-            pure = [t.fits[np.ix_(t.left == y, t.right == y)] for t in every.values()]
-            for m, word in ((1, "One"), (2, "Two"), (4, "Four")):
-                pools = [f for f in pure if min(f.shape) >= 2 * m]
+        gain[name] = fit[y, y] - fit[x, x]
+        if y != "fork":
+            continue
+        pure = [t.fits[np.ix_(t.left == y, t.right == y)] for t in every.values()]
+        for m, word in ((2, "Two"), (4, "Four")):
+            if all(min(f.shape) >= 2 * m for f in pure):
                 for rule in RULES:
-                    if len(pools) == len(pure):
-                        out[f"{name}{rule.title()}{word}"] = mean([meet(f, m, rule, rng) for f in pools])
+                    got = np.array([meet(f, m, rule, rng) for f in pure])
+                    gain[f"{name}{rule.title()}{word}"] = got - fit[y, y]
+                    out[f"{name}{rule.title()}{word}"] = mean(got)
+                    out[f"{name}{rule.title()}{word}Gain"] = mean(got - fit[y, y])
+                tries = np.array([1 - (1 - f.mean()) ** (m * m) for f in pure])
+                out[f"{name}Search{word}Extra"] = mean(gain[f"{name}Search{word}"] + fit[y, y] - tries)
+    for model in MODELS:
+        out[f"{model}ReplyOverGuess"] = mean(gain[f"{model}ReplyFour"] - gain[f"{model}Guess"])
     both = tables([f"{m}=runs/{PAIRS[m][0][0]}.jsonl" for m in MODELS], plans, boxes["python"], ["solo", "fork"])
 
     def far(a: str, b: str) -> np.ndarray:

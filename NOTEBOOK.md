@@ -294,3 +294,34 @@ From the merges of the `fork` halves in `runs/claude-opus-5-6.jsonl` and `runs/c
 - (p) **Failed.** At m = 4 the difference from independent tries is -0.001 [-0.004, 0.001]. Only at m = 2 are the dialects visible, by 0.015 and 0.042.
 
 The search needs tests that notice a silently wrong merge. Here the demos do, because the right answers are known.
+
+## Corrections after a review
+
+24 December 2026, 14:49. A hostile review of commit `ea7f5ad` found errors in the text above and in the paper.
+
+- **The distance was read too strongly.** It is zero if only one side moves, but it is positive also when both sides only spread out over more dialects or concentrate on fewer. One dialect against an even choice between four gives 0.375. New statistic: how far mixed teams fall below the worse of the two pure kinds. If one arm is the other mixed with an even choice, that is never positive. The reviewer finds 0.143 for Opus and 0.115 for Sonnet.
+- **The statement about the reply rule was false.** With x = (1, 0) and y = (0.4, 0.6) the largest shares differ and the authors still always meet, because an author can only hand in a dialect that it writes. The statement about the pair rule holds in the limit of many versions, for a unique best pair, and if both agents draw from the same distribution.
+- **The shuffled baseline was too easy**, because it also destroyed the difference between the arms. It now shuffles inside each pair of arms. A stricter rate counts only halves with different public interfaces.
+- **The test on both sides does not show that both sides move.** Each side now has its own test.
+- The table on dialects in the paper uses `solo` and `fork` only, and the numbers in "The geometry of conventions" use all four arms. That is why they differ.
+
+## Experiment 10: the test writes the interface
+
+Written on 24 December 2026 at 14:51, before any of these calls. The second reviewer proposed a reason for the dialects: **alone, an agent writes to the test; for others, it writes to the plan.** In 15 modules of 10 plans the text gives a number in one unit (8.5 degrees) and the demo asks for another (tenths of a degree). `python units.py` counts whose unit the module stores, in finished runs:
+
+| Keeps the unit of the plan | `solo` | `told` | `part` | `fork` |
+|---|---|---|---|---|
+| Opus | 8 of 240 | 91 of 240 | 37 of 120 | 42 of 120 |
+| Sonnet | 69 of 240 | 93 of 240 | 46 of 120 | 48 of 120 |
+| Opus in Rust | 0 of 120 | | | 17 of 120 |
+
+This was found by looking, so it needs a test that can fail. `plans/plain` has five of the plans (`weather`, `courier`, `library`, `thermostat`, `kitchen`) with one change: demos ask for the unit that the text uses. Nothing else in the prompt differs. 8 `solo` runs and 8 `fork` runs per half, Opus and Sonnet. The count is over the 8 modules of these plans in the table.
+
+- (q) `solo` Opus follows the demo: it now keeps the unit of the plan in at least 0.80 of cases. If it does not, the explanation is wrong.
+- (r) `solo` moves more than `fork` does, for both models.
+- (s) On these five plans the distance between `solo` and `fork` is smaller than with the original demos, for Opus.
+
+Two controls with Opus on the 16 original plans. `calm` is `solo` with more words about the repository and none about other people, 8 runs. `reword` is `fork` said in other words, 4 runs per half.
+
+- (t) The distance between `calm` and `solo` is below 0.05.
+- (u) The distance between `reword` and `fork` is below 0.10, and so far below the 0.30 between `solo` and `fork`.

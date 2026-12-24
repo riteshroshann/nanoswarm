@@ -53,9 +53,10 @@ def test_a_noisy_job_cannot_break_the_others():
 def test_each_arm_changes_only_what_it_should():
     plan = swarm.read_plan(HERE / "plans" / "shop.md")
     half = plan.modules[:4]
-    text = {a: swarm.prompt(plan, plan.modules if a in ("solo", "told") else half, 2, [], a) for a in swarm.ARMS}
+    text = {a: swarm.prompt(plan, plan.modules if a in swarm.WHOLE else half, 2, [], a) for a in swarm.ARMS}
     assert {a for a, t in text.items() if "engineers" in t} == {"fork", "told", "guess"}
-    assert {a for a, t in text.items() if "stand-in" in t} == {"fork", "part", "guess"}
+    assert {a for a, t in text.items() if "stand-in" in t} == set(swarm.ARMS) - swarm.WHOLE
+    assert "developers" in text["reword"]
     extra = swarm.GUESS.removeprefix(swarm.FORK)
     assert extra.count(".") == 1
     assert text["guess"].replace(extra, "") == text["fork"]
@@ -86,18 +87,29 @@ def test_rust_is_compiled_and_judged():
 def test_geometry_of_two_dialects():
     """two dialects close every rectangle, and a shift that both sides share has a positive distance"""
     speaks = np.array([0] * 8 + [1] * 8)
-    names = np.where(speaks, "fork", "solo")
-    fits = (speaks[:, None] == speaks).astype(float)
-    table = geometry.Table(np.where(fits, "works", "crash"), names, names, np.zeros((16, 16), bool))
+    names, one = np.where(speaks, "fork", "solo"), np.array(["solo"] * 16)
+    ends = np.where(speaks[:, None] == speaks, "works", "crash")
+    never, faces = np.zeros((16, 16), bool), (np.arange(16), np.arange(16))
     rng = np.random.default_rng(0)
-    assert geometry.closes(fits) == 1
-    assert geometry.closes(geometry.shuffled(fits, rng)) < 0.9
-    assert (geometry.shuffled(fits, rng).sum(0) == fits.sum(0)).all()
-    seen, dealt = geometry.deal(table, "solo", "fork", rng)
-    assert seen == 2
-    assert (dealt >= seen - 1e-9).mean() < 0.001
+    table = geometry.Table(ends, names, names, never, faces)
+    assert geometry.closes(table.fits) == 1
+    assert np.isnan(geometry.closes(table.fits, speaks, speaks))  # different interfaces never fit here
+    assert (geometry.shuffled(table, rng) == table.fits).all()  # nothing left to shuffle inside a pair of groups
+    loose = geometry.shuffled(geometry.Table(ends, one, one, never, faces), rng)
+    assert geometry.closes(loose) < 0.9
+    assert (loose.sum(0) == table.fits.sum(0)).all()
+    assert geometry.deal(table, "solo", "fork", rng)[0, 0] == 2
+    assert max(geometry.chance([table], "solo", "fork", rng)) < 0.001
     table.right = names[::-1]
-    assert geometry.deal(table, "solo", "fork", rng)[0] == -2
+    assert geometry.deal(table, "solo", "fork", rng)[0, 0] == -2
+
+
+def test_only_one_side_moves():
+    """a prompt that changes the first authors only leaves no distance"""
+    left, names = np.array([0] * 8 + [1] * 8), np.array(["solo"] * 8 + ["fork"] * 8)
+    ends = np.where(left[:, None] == np.zeros(16), "works", "crash")
+    table = geometry.Table(ends, names, names, np.zeros((16, 16), bool), (left, left))
+    assert abs(geometry.deal(table, "solo", "fork", np.random.default_rng(0))[0, 0]) < 1e-9
 
 
 def test_geometry_never_pairs_a_run_with_itself():
@@ -106,10 +118,8 @@ def test_geometry_never_pairs_a_run_with_itself():
     names = [np.array(["solo"] * len(runs) + ["fork"] * 4) for runs in (left, right)]
     same = np.zeros((10, 8), bool)
     same[:6, :4] = np.array(left)[:, None] == right
-    table = geometry.Table(np.full((10, 8), "works"), names[0], names[1], same)
-    seen, dealt = geometry.deal(table, "solo", "fork", np.random.default_rng(0))
-    assert abs(seen) < 1e-9
-    assert abs(dealt).max() < 1e-9
+    table = geometry.Table(np.full((10, 8), "works"), names[0], names[1], same, (np.arange(10), np.arange(8)))
+    assert abs(geometry.deal(table, "solo", "fork", np.random.default_rng(0))).max() < 1e-9
 
 
 def test_rehearsing_finds_the_common_dialect():

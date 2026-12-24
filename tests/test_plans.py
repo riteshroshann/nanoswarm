@@ -44,3 +44,17 @@ def test_reference_solution(name, gold):
     plan, (replies, answers) = PLANS[name], gold
     assert set(replies[name]) == {f for m in plan.modules for f in (m, f"demo_{m}")}
     assert not {m: answers[name, m] for m in plan.modules if not works(plan, m, answers[name, m])}
+
+
+def test_plain_plans_change_only_the_unit_of_some_demos():
+    """the text for the agents differs in demo lines alone, and every new answer is an old one in another unit"""
+    plans, plain = read_plans(), read_plans(HERE / "plans" / "plain")
+    assert len(plain) == 5
+    for name, plan in plain.items():
+        old, new = (p.brief([]).splitlines() for p in (plans[name], plan))
+        changed = [(a, b) for a, b in zip(old, new, strict=True) if a != b]
+        assert changed
+        assert all(a.startswith("demo:") and b.startswith("demo:") for a, b in changed)
+        for m in plan.modules:
+            for a, b in zip(plans[name].expect[m].split(), plan.expect[m].split(), strict=True):
+                assert a == b or round(float(a) / float(b)) in (10, 100, 1000)
