@@ -537,3 +537,12 @@ Opus, 8 solo programs and 8 team runs per module, 144 calls. Six cases are too f
 
 - (zz) The distance is positive in at least four of the six, and p over all of them is below 0.05.
 - (aaa) At least one merge of two parts that pass at home is silently wrong.
+
+### Changes to Experiment 19 while it ran, and one more part
+
+- Some tokens belonged to no group in the first version of the cuts, and logits in half precision are rounded to an eighth. Both were fixed before any number was used, and all models were run again. The cut `number` is unchanged. The code is now split into the line of the number and the line with the file name.
+- `kilos` became `kilograms`, which is one token.
+- In the 7B model the prompts of the team experiments hardly move the unit, as far as the first pass shows, so (ww) looks lost there.
+- New, `names`: in Experiment 18, Opus calls the reader's function `read_cases` alone and `read_input` in a team. That is one token, on 62 problems instead of 16 plans. `inside.py names` takes the first 40, finds the direction on 28 and tries it on 12.
+- (bbb) In at least two of the four open models the lean towards `input` is higher under `told` than under `solo`, on at least three quarters of the problems.
+- (ccc) In those models, adding the direction to `solo` moves the lean towards `input` more than a random direction does, at the best layer and at its neighbours.

@@ -375,16 +375,25 @@ def ask(model: str, out: Path) -> None:
     ask_all(jobs, out, 10, lambda _, text: ask_claude(model, text))
 
 
-def score(log: Path) -> None:
+def uses(case: Case, source: str) -> bool:
+    """does a B import A?"""
+    nodes = [n for n in ast.walk(ast.parse(source)) if isinstance(n, (ast.Import, ast.ImportFrom))]
+    names = [getattr(n, "module", "") or "" for n in nodes] + [a.name for n in nodes for a in n.names]
+    return Path(case.a).stem in words(" ".join(names))
+
+
+def score(log: Path, only: list[str]) -> None:
     """
-    B must pass with the A of its own reply. An A that a team member wrote has no test at home, so a bad one counts as
+    B must pass with the A of its own reply, or with the real A if it brings none. `uses A` counts the B that import A at
+    all; the others do its work themselves. An A that a team member wrote has no test at home, so a bad one counts as
     a merge that fails. That lowers both kinds of merge with this A and so does not make a distance out of nothing.
     """
     runs = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     tables = []
-    for name, case in CASES.items():
+    for name, case in ((n, c) for n, c in CASES.items() if n in only or not only):
         mine = [(r["arm"], r["part"], read_reply(case, r["reply"])) for r in runs if r["plan"] == name]
-        whole = [(arm, files) for arm, part, files in mine if part != "a" and len(files) == 2]
+        real = {case.a: read(case.path(case.a))}
+        whole = [(arm, real | files) for arm, part, files in mine if part != "a" and case.b in files]
         home = [end(x) for x in run([merged(case, f[case.a], f[case.b]) for _, f in whole])]
         right = [w for w, e in zip(whole, home, strict=True) if e == "works"]
         left = [w for w in right if w[0] == "solo"]
@@ -396,7 +405,8 @@ def score(log: Path) -> None:
         table = Table(ends, np.array([x for x, _ in left]), np.array([x for x, _ in right]), same, faces)
         arms = ("solo", "fork")
         passed = {arm: f"{sum(x == arm for x, _ in right)}/{sum(x == arm for x, _ in whole)}" for arm in arms}
-        line = f"{name:13s} at home {passed}"
+        lean = {arm: sum(x == arm and uses(case, f[case.b]) for x, f in right) for arm in arms}
+        line = f"{name:13s} at home {passed}, uses A {lean}"
         cells = {(x, y): table.between(x, y) for x in arms for y in arms}
         for (x, y), got in cells.items():
             line += f" | {x}-{y} {(got == 'works').sum()}/{len(got)}, silent {(got == 'silent').sum()}"
@@ -423,8 +433,8 @@ def main() -> None:
             print(prompt(CASES[name], "fork", part))
         case ["ask", model, out]:
             ask(model, Path(out))
-        case ["score", log]:
-            score(Path(log))
+        case ["score", log, *names]:
+            score(Path(log), names)
         case ["control", *names]:
             control(names or list(CASES))
         case _:

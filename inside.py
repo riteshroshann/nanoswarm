@@ -13,8 +13,11 @@ unit        A plan gives a price as 1.20 and one visible test asks for it in `ce
             cut      the part of the effect that is left when some positions cannot attend to the line of the test
             patch    the part that comes back in the `euros` run when activations of the `cents` run are copied into
                      one layer and one group of positions
-audience    The lean under the prompts of the team experiments, and a direction in the residual stream from `solo` to
-            `fork`, found on eleven plans and tried on the other five, whose lean it should move.
+audience    The lean towards the unit of the plan under the prompts of the team experiments. Then a direction in the
+            residual stream from `solo` to `fork`, found on seven tenths of the plans, is tried on the others: added to
+            `solo` prompts and taken from `told` prompts, next to random directions of the same length.
+names       The same on the problems of contests.py. After `def read_`, a team member of Opus writes `input` and an
+            author who works alone writes `cases`. The lean is towards `input`.
 """
 
 import argparse
@@ -24,6 +27,7 @@ import re
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +36,8 @@ import torch
 os.environ["USE_HUB_KERNELS"] = "NO"  # or transformers downloads code and runs it
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from contests import problems
+from contests import prompt as ask
 from merge import read_plans
 from swarm import WHOLE, prompt, split
 
@@ -53,7 +59,8 @@ CASES = [
     ("trains", "tariffs", "cents", "euros", "PER_TRAIN = ", "150", "1.50"),
 ]
 ARMS = ["solo", "calm", "fork", "reword", "told", "part"]
-HELD_OUT = 5
+HELD_OUT = 0.3  # of the plans or problems
+PROBLEMS = 40
 
 
 @dataclass
@@ -188,25 +195,16 @@ def unit(model: Model, stride: int) -> list[dict]:
         ids, one, two, whole, line = runs[test_unit]
         other = runs[plan_unit][0]
         differ = [i for i, (a, b) in enumerate(zip(ids, other, strict=True)) if a != b]
-        spots = model.words(whole, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"][: len(ids)]
-
-        def within(a: int, b: int, spots: list = spots) -> list[int]:
-            return [i for i, (s, e) in enumerate(spots) if s < b and e > a]
-
-        at, ask, code = whole.index(line), whole.index("\n\nYou build one module"), whole.index("```python\n#")
-        test = within(at, at + len(line))
-        last = len(ids) - 1
-        groups = {
-            "word": differ,
-            "rest of the test": [i for i in test if i > max(differ)],
-            "rest of the plan": [i for i in within(at + len(line), ask) if i not in test],
-            "request": within(ask, code),
-            "file name": within(code, whole.rindex(start)),
-            "line": [i for i in within(whole.rindex(start), len(whole)) if i < last],
-            "number": [last],
-        }
+        spots = model.words(whole, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
+        begins = [whole.index(line), whole.index(line) + len(line), whole.index("\n\nYou build one module")]
+        begins += [whole.index("```python\n#"), whole.rindex(start)]
+        top, *edges = [next(i for i, (_, e) in enumerate(spots) if e > b) for b in begins]  # the first token of each
+        test, last = list(range(top, edges[0])), len(ids) - 1
+        edges = [max(differ) + 1, *edges, last, last + 1]
+        names = ["rest of the test", "rest of the plan", "request", "file name", "line", "number"]
+        groups = {"word": differ} | {g: list(range(*ab)) for g, ab in zip(names, pairwise(edges), strict=True)}
         groups = {g: where for g, where in groups.items() if where}  # some tests end with the word
-        before = [i for i in within(0, at) if i not in test][-len(test) :]  # as many tokens, just before the test
+        before = list(range(top - len(test), top))  # as many tokens, just before the test
 
         lean = {w: model.lean(runs[w][0], one, two) for w in runs}
         effect = lean[test_unit] - lean[plan_unit]
@@ -249,69 +247,100 @@ def unit(model: Model, stride: int) -> list[dict]:
     return out
 
 
-def audience(model: Model) -> dict:
-    """lean of every case under every prompt, and what a direction from solo to fork does"""
-    plans = read_plans()
+@dataclass
+class Choice:
+    """one decision between two spellings, under every prompt"""
 
-    def text(name: str, arm: str, module: str | None = None) -> str:
-        plan = plans[name]
-        halves = split(plan, 2, 0)
-        mine = plan.modules if arm in WHOLE else next(h for h in halves if module is None or module in h)
-        return prompt(plan, mine, 1 if arm in WHOLE - {"told"} else 2, [], arm)
+    group: str  # a plan or a problem; a direction is never tried on a group that gave it
+    texts: dict[str, str]
+    start: str
+    team: str  # what a team member should prefer
+    solo: str
 
-    names = list(np.random.default_rng(0).permutation(sorted({c[0] for c in CASES})))
-    rest = [p for p in plans if p not in names]
-    test = names[:HELD_OUT]  # they need a number to lean on
-    train = names[HELD_OUT:] + rest
-    ends = {}  # the stream at the last token of the prompt, for every arm, plan and layer
-    for name in plans:
-        for arm in ARMS:
-            ids, _, _ = model.tokens(text(name, arm), "")
-            ends[arm, name] = torch.stack([x[-1].float() for x in record(model, ids)]).cpu()
 
-    def mean(arm: str, group: list[str]) -> torch.Tensor:
-        return torch.stack([ends[arm, p] for p in group]).mean(0)
-
-    way = mean("fork", train) - mean("solo", train)  # layer x width
-    size = (way * way).sum(1)
-    # 0 is the mean solo prompt and 1 the mean fork prompt of the plans that gave the direction
-    place = {
-        arm: {p: (((ends[arm, p] - mean("solo", train)) * way).sum(1) / size).tolist() for p in plans} for arm in ARMS
-    }
-    leans, moved = [], []
+def units() -> list[Choice]:
+    plans, out = read_plans(), []
     for name, module, _, _, start, small, big in CASES:
-        row = {}
+        plan, texts = plans[name], {}
         for arm in ARMS:
-            _, _, whole = model.tokens(text(name, arm, module), f"```python\n# {module}.py\n{start}")
-            ids, one, two = model.split_at(whole, small, big)
-            row[arm] = model.lean(ids, one, two)
-            if arm == "solo" and name in test:
-                begin = len(model.tokens(text(name, arm, module), "")[0]) - 1
-                rng = torch.Generator().manual_seed(0)
-                for layer in range(0, len(model.layers), 4):
-                    noise = torch.randn(way.shape[1], generator=rng)
-                    for kind, step in (("direction", way[layer]), ("random", noise / noise.norm() * way[layer].norm())):
+            mine = plan.modules if arm in WHOLE else next(h for h in split(plan, 2, 0) if module in h)
+            texts[arm] = prompt(plan, mine, 2, [], arm)
+        out.append(Choice(name, texts, f"```python\n# {module}.py\n{start}", big, small))
+    return out
 
-                        def edit(x: torch.Tensor, step: torch.Tensor = step, begin: int = begin) -> None:
-                            x[begin:] += step.to(x)
 
-                        with hooked(change(model, layer, edit)):
-                            new = model.lean(ids, one, two)
-                        moved.append({"plan": name, "module": module, "layer": layer, "kind": kind, "lean": new})
-        leans.append({"plan": name, "module": module, "lean": row})
-        print(name, module, {k: round(v, 1) for k, v in row.items()}, flush=True)
-    return {"train": train, "test": [str(x) for x in test], "place": place, "lean": leans, "moved": moved}
+def names() -> list[Choice]:
+    out = []
+    for name, problem in problems("test").items():
+        texts = {arm: ask(problem["text"], ["reader", "solver"] if arm in WHOLE else ["reader"], arm) for arm in ARMS}
+        out.append(Choice(name, texts, "```python\n# reader.py\nimport sys\n\n\ndef read_", "input", "cases"))
+    return out[:PROBLEMS]
+
+
+def audience(model: Model, choices: list[Choice], stride: int) -> dict:
+    """the lean of every choice under every prompt, and what a direction from solo to fork does to it"""
+    groups = list(dict.fromkeys(c.group for c in choices))
+    test = {str(g) for g in np.random.default_rng(0).permutation(groups)[: round(HELD_OUT * len(groups))]}
+    rows, ends, leans = [], [], []
+    for c in choices:
+        row, end, lean = {}, {}, {}
+        for arm, text in c.texts.items():
+            before = len(model.tokens(text, "")[0])  # the prompt; its last token has seen nothing of the reply
+            ids, one, two = model.split_at(model.tokens(text, c.start)[2], c.team, c.solo)
+            row[arm] = ids, one, two, before - 1
+            end[arm] = torch.stack([x[before - 1].float() for x in record(model, ids)]).cpu()
+            lean[arm] = model.lean(ids, one, two)
+        rows.append(row)
+        ends.append(end)
+        leans.append({"group": c.group, "test": c.group in test, "lean": lean})
+        print(c.group, {k: round(v, 2) for k, v in lean.items()}, flush=True)
+
+    def mean(arm: str) -> torch.Tensor:
+        return torch.stack([e[arm] for e, c in zip(ends, choices, strict=True) if c.group not in test]).mean(0)
+
+    zero = mean("solo")
+    way = mean("fork") - zero  # layer x width
+    size = (way * way).sum(1)
+    for end, lean in zip(ends, leans, strict=True):
+        # 0 is the mean solo prompt and 1 the mean fork prompt of the groups that gave the direction
+        lean["place"] = {arm: (((x - zero) * way).sum(1) / size).tolist() for arm, x in end.items()}
+    rng, moved = torch.Generator().manual_seed(0), []
+    depth = list(range(0, len(model.layers), stride))
+    for row, lean in zip(rows, leans, strict=True):
+        if not lean["test"]:
+            continue
+        for layer in depth:
+            noise = torch.randn(way.shape[1], generator=rng)
+            noise *= way[layer].norm() / noise.norm()
+            for kind, arm, step in (
+                ("added to solo", "solo", way[layer]),
+                ("random, added to solo", "solo", noise),
+                ("taken from told", "told", -way[layer]),
+                ("random, taken from told", "told", -noise),
+            ):
+                ids, one, two, begin = row[arm]
+
+                def edit(x: torch.Tensor, step: torch.Tensor = step, begin: int = begin) -> None:
+                    x[begin:] += step.to(x)
+
+                with hooked(change(model, layer, edit)):
+                    shift = model.lean(ids, one, two) - lean["lean"][arm]
+                moved.append({"group": lean["group"], "layer": layer, "kind": kind, "change": shift})
+    return {"choices": leans, "moved": moved, "depth": depth}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["unit", "audience"])
+    ap.add_argument("what", choices=["unit", "audience", "names"])
     ap.add_argument("model")
     ap.add_argument("out")
-    ap.add_argument("--stride", type=int, default=2, help="patch every n-th layer")
+    ap.add_argument("--stride", type=int, default=4, help="patch every n-th layer")
     a = ap.parse_args()
     model = open_model(a.model)
-    found = unit(model, a.stride) if a.what == "unit" else audience(model)
+    if a.what == "unit":
+        found = unit(model, a.stride)
+    else:
+        found = audience(model, units() if a.what == "audience" else names(), a.stride)
     Path(a.out).write_text(json.dumps({"model": a.model, a.what: found}), encoding="utf-8")
 
 
