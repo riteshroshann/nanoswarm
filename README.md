@@ -40,7 +40,7 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 
 Being told that other people exist is enough: an author who still writes the whole program changes the name in 235 of 236 cases. And 86% of the solvers written in a blind team search the reader at run time for something to call. No author who works alone does that, and neither does one who writes the same half without hearing of anybody else.
 
-**In real repositories the gap is not there, and the reason is useful.** Six pairs of modules from public repositories of Anthropic, Google DeepMind and Meta, judged by the labs' own tests. We predicted a gap and were wrong. A team author relies only on names that the plan states: 7 of 48 use a name that it does not mention, against 48 of 48 solo authors. In four pairs the plan names nothing, so they write their colleague's logic again, and all tests pass. Give the names, and 48 of 48 use the colleague's module.
+**In real repositories the gap is not there, and the reason is useful.** Six pairs of modules from public repositories of Anthropic, Google DeepMind and Meta, judged by the labs' own tests. We predicted a gap and were wrong. A team author relies only on names that the plan states: 7 of 48 use a name that it does not mention, against 48 of 48 solo authors. In four pairs the plan does not name the function that they need, so they write their colleague's logic again, and all tests pass. Give the names, and 48 of 48 use the colleague's module.
 
 **Copies agree on wrong things too.** In one pair, 248 of 248 merges of Opus halves work, and only 2 of 16 halves work next to the lab's own module. They all assume a dictionary where the lab returns a list.
 
