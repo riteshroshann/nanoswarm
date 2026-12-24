@@ -266,3 +266,9 @@ What can be proved. Suppose every half speaks one of several dialects and halves
 - (k) **Held.** Both stay below 0.90.
 
 One sentence about guessing the others moves the conventions again (distance 0.125 for Opus and 0.095 for Sonnet, p = 0.00005 for both). It does not reliably bring the agents together.
+
+## Experiment 8: a model from another company, on a laptop
+
+Written on 24 December 2026 at 14:27. `Qwen4-35B-A3B`, build `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` Q3_K, sha256 `9dfb9b46...` and `537fac73...`, on llama.cpp b13638 with a 6 GB GPU. Temperature 0.7, no thinking, at most 6,000 tokens. A trial of one `solo` program per plan has been run and scored: 103 of 128 demos are right at home, 8 of 16 programs are right in full, 19 of 32 halves can be used. No `fork` reply exists yet and nothing has been merged.
+
+Fixed now: 12 `solo` runs per plan, the trial included, and `fork` with two agents and 8 runs per share. As before, only a half whose own demos all pass at home is merged. A plan counts if each arm has at least two such halves on each side. Predictions (g), (h) and (i) above apply. Unlike Claude, this model often fails at home, so its merges describe the runs that worked.
