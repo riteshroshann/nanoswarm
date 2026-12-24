@@ -120,7 +120,7 @@ Plain Python with numpy and matplotlib. Each file does one thing and says so in 
 | **Draw** | |
 | `charts.py` | every chart, from `results/` |
 
-`runs/` holds one line per reply. The paper does not use three of them: `opus-again.jsonl` is a repeat described in the notebook, and `claude-haiku-5-5.jsonl` and `qwen4.jsonl` are runs that were stopped early.
+`runs/` holds one line per reply. The paper does not use four of them: `opus-again.jsonl` is a repeat described in the notebook, `claude-haiku-5-5.jsonl` was stopped early, and `qwen4.jsonl` and `cents.jsonl` belong to experiments 8 and 23, which are not finished.
 
 [NOTEBOOK.md](NOTEBOOK.md) is the lab notebook. Most predictions were pushed before their runs, and the ones that failed are still there. The first idea, that solo runs can forecast a swarm, was one of them.
 
