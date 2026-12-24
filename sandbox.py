@@ -12,8 +12,11 @@ import os
 import resource
 import select
 import signal
+import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 SECONDS = 5
 
@@ -67,7 +70,39 @@ def run(line):
     return data.decode() or json.dumps({"out": "", "err": "Killed: out of time or memory"})
 
 
+def rust(line):
+    """compile the crate, then run it; `err` starts with `compile` if it never got to run"""
+    job = json.loads(line)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        for name, source in job["files"].items():
+            Path(tmp, f"{name}.rs").write_text(source)
+        Path(tmp, "main.rs").write_text(
+            "".join(f"mod {m};\n" for m in job["files"]) + f"fn main() {{ {job['main']}::main() }}\n"
+        )
+        build = [
+            "rustc",
+            "--edition",
+            "2021",
+            "-A",
+            "warnings",
+            "-C",
+            "debuginfo=0",
+            "-o",
+            f"{tmp}/run",
+            f"{tmp}/main.rs",
+        ]
+        try:
+            done = subprocess.run(build, capture_output=True, text=True, timeout=60)
+            if done.returncode:
+                first = next((x for x in done.stderr.splitlines() if x.startswith("error")), "error")
+                return json.dumps({"out": "", "err": f"compile: {first}"[:300]})
+            done = subprocess.run([f"{tmp}/run"], capture_output=True, text=True, timeout=SECONDS)
+        except subprocess.TimeoutExpired:
+            return json.dumps({"out": "", "err": "Killed: out of time"})
+    return json.dumps({"out": done.stdout[-1000:], "err": done.stderr[-300:] if done.returncode else ""})
+
+
 if __name__ == "__main__":
     with multiprocessing.Pool(int(sys.argv[1])) as pool:
-        for answer in pool.imap(run, sys.stdin, chunksize=8):
+        for answer in pool.imap(rust if sys.argv[2] == "rust" else run, sys.stdin, chunksize=8):
             print(answer, flush=True)

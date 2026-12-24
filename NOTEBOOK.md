@@ -161,3 +161,14 @@ works    flagged 26 of 154: 0.169 [0.012, 0.406], 15 plans
 ```
 
 **The predictions of 23 December.** Prediction 1 failed: S(8) for Opus is 0.32, not 0.65. Prediction 2 failed. Prediction 6 failed: far fewer than half of the failures of frontier models are silent. Predictions 3, 4, 5 and 7: not run.
+
+## Experiment 5: does a strict compiler catch it?
+
+Written on 24 December 2026 at 12:01, before any of these calls. The same 16 plans, with the same prompts except for the language: every module and demo is written in Rust. A merged program must get past `rustc` before it runs. A demo is compiled with the modules it reaches and no others. Opus, `solo` with 8 runs per plan and `fork` with two agents and 8 runs per module, on the split used before.
+
+Predictions:
+
+- (a) Blind Rust halves survive less often than blind Python halves, below 0.50 against 0.65, because a signature in Rust fixes more than one in Python does.
+- (b) The compiler stops at least 0.90 of the merges that fail.
+- (c) Some merges still compile, run and print a wrong answer. They are fewer than 0.10 of the failures, against 0.17 in Python.
+- (d) `solo` and `fork` halves fit each other worse than their own kind, as in Python.

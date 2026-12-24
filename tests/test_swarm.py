@@ -59,3 +59,19 @@ def test_each_arm_changes_only_what_it_should():
 def test_logs_are_plain_json():
     for path in (HERE / "runs").glob("*.jsonl"):
         assert all(json.loads(line)["reply"] for line in path.read_text(encoding="utf-8").splitlines())
+
+
+def test_rust_is_compiled_and_judged():
+    """a wrong name stops the compiler, a wrong unit does not"""
+    till = "pub fn price() -> u32 { 250 }"
+    demo = 'use crate::till;\npub fn main() { println!("{}", till::price()); }'
+    good, unit, name = Sandbox("rust")(
+        [
+            ({"till": source, "demo_till": demo}, "demo_till")
+            for source in (till, till.replace("250", "2"), "pub fn x() {}")
+        ]
+    )
+    assert good == {"out": "250\n", "err": ""}
+    assert unit == {"out": "2\n", "err": ""}
+    assert name["err"].startswith("compile: error[E0425]")
+    assert swarm.read_files("```rust\n// till.rs\npub fn price() {}\n```") == {"till": "pub fn price() {}\n"}

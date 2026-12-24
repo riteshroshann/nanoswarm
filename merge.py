@@ -10,6 +10,7 @@ import functools
 import json
 import math
 import random
+import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,7 +35,10 @@ DOCKER = [
     "--pids-limit",
     "512",
 ]
-IMAGE = "python:3.12-slim-bookworm"
+IMAGES = {
+    "python": ["python:3.12-slim-bookworm", "python"],
+    "rust": ["--tmpfs", "/tmp:exec,mode=1777,size=2g", "nanoswarm-rust", "python3"],
+}
 WORKERS = 10
 
 
@@ -57,6 +61,8 @@ class Run:
 
 @functools.cache
 def imports(source: str) -> frozenset[str]:
+    if "fn " in source and "def " not in source:
+        return frozenset(re.findall(r"\w+", " ".join(re.findall(r"(?:crate|super)::(\w+|\{[^;]*)", source))))
     try:
         nodes = list(ast.walk(ast.parse(source)))
     except (SyntaxError, ValueError):
@@ -79,7 +85,8 @@ def needed(files: dict[str, str], main: str) -> dict[str, str]:
 class Sandbox:
     """runs demos in a container and remembers every answer"""
 
-    def __init__(self):
+    def __init__(self, lang: str = "python"):
+        self.lang = lang
         self.memo: dict[tuple, dict] = {}
 
     def __call__(self, jobs: list[tuple[dict[str, str], str]]) -> list[dict]:
@@ -90,7 +97,7 @@ class Sandbox:
             lines = "\n".join(json.dumps({"files": dict(files), "main": main}) for main, files in batch)
             mount = ["-v", f"{HERE / 'sandbox.py'}:/sandbox.py:ro"]
             done = subprocess.run(
-                [*DOCKER, *mount, IMAGE, "python", "/sandbox.py", str(WORKERS)],
+                [*DOCKER, *mount, *IMAGES[self.lang], "/sandbox.py", str(WORKERS), self.lang],
                 input=lines,
                 capture_output=True,
                 text=True,

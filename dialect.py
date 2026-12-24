@@ -15,7 +15,7 @@ from statistics import fmean
 import numpy as np
 
 from merge import Run, Sandbox, Team, check, load, read_plans
-from swarm import Plan, split
+from swarm import LANGS, Plan, split
 
 
 def halves(plan: Plan, left: list[Run], right: list[Run]) -> list[Team]:
@@ -58,9 +58,10 @@ def fits(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox) -> tuple[Gro
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("logs", nargs="+")
+    ap.add_argument("--lang", choices=LANGS, default="python")
     a = ap.parse_args()
     plans = read_plans()
-    groups, alive = fits(a.logs, plans, Sandbox())
+    groups, alive = fits(a.logs, plans, Sandbox(a.lang))
     for name, runs in groups.items():
         demos = [ok for rs in runs.values() for r in rs for ok in r.home.values()]
         print(f"{name:12s} {sum(map(len, runs.values())):4d} runs, demos right at home {fmean(demos):.3f}")

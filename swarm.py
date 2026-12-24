@@ -63,7 +63,18 @@ with no comments or docstrings.
 Give every file as its own fenced code block whose first line is a comment with the file name, such as \
 `# {example}.py`. Write no other text."""
 
-HEADER = re.compile(r"[\s#*`]*(?:File:?\s*)?`?(?:[\w-]+/)*(\w+)\.py[\s*`:]*")  # a line that holds only a file name
+RUST = """
+All files are modules of one binary crate in the 2021 edition, and they refer to each other as in `crate::{example}`. \
+Each demo file has a `pub fn main()`. The crate root already declares every module, so do not write it. Use only the \
+standard library, and keep the code short, with no comments.
+Give every file as its own fenced code block whose first line is a comment with the file name, such as \
+`// {example}.rs`. Write no other text."""
+
+LANGS = {"python": ("py", FORMAT), "rust": ("rs", RUST)}
+
+HEADER = re.compile(
+    r"[\s/#*`]*(?:File:?\s*)?`?(?:[\w-]+/)*(\w+)\.(?:py|rs)[\s*`:]*"
+)  # a line that holds only a file name
 
 
 @dataclass(frozen=True)
@@ -97,10 +108,11 @@ def read_plan(path: str | Path) -> Plan:
     return Plan(Path(path).stem, text, uses, expect)
 
 
-def prompt(plan: Plan, mine: list[str], agents: int, pins: list[str], arm: str) -> str:
-    files = ", ".join(f"`{m}.py`, `demo_{m}.py`" for m in mine)
+def prompt(plan: Plan, mine: list[str], agents: int, pins: list[str], arm: str, lang: str = "python") -> str:
+    end, form = LANGS[lang]
+    files = ", ".join(f"`{m}.{end}`, `demo_{m}.{end}`" for m in mine)
     head = ARMS[arm].format(plan=plan.brief(pins), files=files, agents=agents, demos=DEMOS)
-    return head + "\n" + FORMAT.format(example=plan.modules[0])
+    return head + "\n" + form.format(example=plan.modules[0])
 
 
 def read_files(reply: str) -> dict[str, str]:
@@ -168,7 +180,7 @@ def key(run: dict) -> tuple:
     """what makes two runs the same; early logs have no arm"""
     arm = run.get("arm", "solo" if run["agents"] == 1 else "fork")
     who = run["model"], run["temperature"], arm, run["seed"]
-    return run["plan"], tuple(run["pins"]), run["agents"], tuple(run["mine"]), *who
+    return run["plan"], tuple(run["pins"]), run["agents"], tuple(run["mine"]), *who, run.get("lang", "python")
 
 
 def main() -> None:
@@ -180,6 +192,7 @@ def main() -> None:
     ap.add_argument("--splits", type=int, default=1, help="how many random splits of each plan")
     ap.add_argument("--pin", default="", help="modules whose interface is shown, comma separated, or `all`")
     ap.add_argument("--runs", type=int, default=16, help="independent samples per plan and share")
+    ap.add_argument("--lang", choices=LANGS, default="python")
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--max-tokens", type=int, default=2600)
     ap.add_argument("--slots", type=int, default=16, help="requests in flight")
@@ -201,8 +214,10 @@ def main() -> None:
             for seed in range(a.runs):
                 job = {"plan": plan.name, "pins": pins, "agents": agents, "mine": list(mine), "seed": seed}
                 job |= {"arm": a.arm, "model": a.model, "temperature": None if a.claude else a.temperature}
+                if a.lang != "python":
+                    job["lang"] = a.lang
                 if key(job) not in done:
-                    jobs.append((job, prompt(plan, list(mine), agents, pins, a.arm)))
+                    jobs.append((job, prompt(plan, list(mine), agents, pins, a.arm, a.lang)))
     random.Random(0).shuffle(jobs)  # so that a cut-off run is still a fair sample
 
     out.parent.mkdir(parents=True, exist_ok=True)
