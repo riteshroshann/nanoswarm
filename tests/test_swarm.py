@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import geometry
+import rehearse
 import swarm
 from merge import HERE, Sandbox
 
@@ -97,3 +98,12 @@ def test_geometry_of_two_dialects():
     assert (dealt >= seen - 1e-9).mean() < 0.001
     table.right = names[::-1]
     assert geometry.deal(table, "solo", "fork", rng)[0] == -2
+
+
+def test_rehearsing_finds_the_common_dialect():
+    """when most halves speak one dialect, agents who rehearse alone meet more often than agents who do not"""
+    speaks = np.array([0] * 12 + [1] * 4)
+    fits = (speaks[:, None] == speaks).astype(float)
+    first, reply, pair = (rehearse.meet(fits, 4, r, np.random.default_rng(0)) for r in rehearse.RULES)
+    assert abs(first - 0.625) < 0.04
+    assert min(reply, pair) > first + 0.1

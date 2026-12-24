@@ -222,3 +222,32 @@ Written on 24 December 2026 at 12:26, before any of these calls. The commit came
 
 - (j) `guess` halves fit each other more often than `fork` halves do, by at least 0.05 on average over both models.
 - (k) They stay well below a written contract: under 0.90 for both models.
+
+## Experiment 7: rehearse alone
+
+Written on 24 December 2026 at 12:27, before the calculation, which uses only merges that were already made. If conventions are dialects, agents can meet at the most common one without talking. Each agent privately writes m versions of both halves, merges them with each other, and hands in the version of its own half that fits most of its own versions of the other half. The two agents never share a version. Drawn from the logs, with ties broken at random.
+
+- (l) Rehearsing with m = 4 raises the fit of `fork` halves by at least 0.10, on average over Opus and Sonnet.
+- (m) It does not reach 0.95 for either model, because on some plans no dialect is common enough.
+
+(l) held narrowly: the mean gain at m = 4 is 0.109 (Opus 0.650 to 0.746, Sonnet 0.580 to 0.701). (m) held. On `election`, however, rehearsing lowers the fit of Opus from about 0.17 to 0.05.
+
+A guess at the reason, written at 12:29 before testing it: each agent answers what the other one usually does, and two people who both step aside in a corridor meet again. Then a rule that both agents compute in the same way should help: among the pairs of own versions that fit, take the pair with the largest product of the number of versions that each half fits, and hand in your half of it.
+
+- (n) On `election` with `fork` halves of Opus and m = 4 the pair rule beats the reply rule, and on average over plans and models it is no worse.
+
+### Result of Experiment 7
+
+(l) and (m) above come from a scratch script. `rehearse.py` repeats the calculation with other random draws, and its numbers are the ones to use. Two agents, m = 4, 3,000 draws per plan:
+
+| `fork` halves | any version | reply rule | pair rule |
+|---|---|---|---|
+| Opus | 0.651 [0.497, 0.802] | 0.748 [0.575, 0.905] | 0.764 [0.594, 0.916] |
+| Sonnet | 0.583 [0.439, 0.731] | 0.701 [0.541, 0.850] | 0.712 [0.547, 0.864] |
+| Opus in Rust, not predicted | 0.505 [0.384, 0.639] | 0.695 [0.564, 0.824] | 0.699 [0.546, 0.843] |
+
+- (l) Held narrowly, mean gain 0.107. (m) held.
+- (n) **Failed** on `election`: the pair rule gives 0.04 there and the reply rule 0.06. On average it is no worse, by 0.016 for Opus and 0.012 [-0.011, 0.035] for Sonnet. So the corridor story does not explain `election`.
+- Rehearsing makes some plans worse, such as `kitchen` for Sonnet and `robot` and `shop` in Rust.
+
+What can be proved. Suppose every half speaks one of several dialects and halves fit exactly when they speak the same one. Let x_k and y_k be the shares of first and second halves in dialect k. As m grows, the reply rule sends the first author to the dialect with the largest y_k and the second author to the one with the largest x_k. If these differ, they never meet. The pair rule sends both to the dialect with the largest x_k y_k, so if that dialect is unique they always meet, and nobody has communicated. With m = 4 the counts are too noisy to show the difference.
