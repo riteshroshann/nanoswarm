@@ -6,30 +6,28 @@ Every number and figure of the paper, computed from the logs.
 
 import json
 from pathlib import Path
+from statistics import fmean
 from typing import NamedTuple
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import ListedColormap
+from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
 
+from causes import broken
 from dialect import fits
 from follow import UNITS as TURNED_UNITS
 from follow import WORDS, follow
 from geometry import Table, chance, closes, dialects, tables
 from law import survival
 from merge import Sandbox, check, load, read_plans
+from names import borrowed
 from rehearse import RULES, meet
 from score import teams_of
-from typecheck import outcome
 from units import flips, kept
 
-ARMS = {
-    "solo": "works alone,\nwrites everything",
-    "told": "told about a team,\nwrites everything",
-    "part": "no team mentioned,\nwrites a part",
-    "fork": "told about a team,\nwrites a part",
-}
 MODELS = {
     "Opus": ["claude-opus-5-6", "opus-told", "opus-part"],
     "Sonnet": ["claude-sonnet-5-6", "sonnet-told", "sonnet-part"],
@@ -57,6 +55,7 @@ PAIRS = {
     "Haiku": Pair(["haiku"]),
     "OpusLate": Pair(["opus-late"], "solo-late", "fork-late"),
     "SonnetLate": Pair(["sonnet-late"], "solo-late", "fork-late"),
+    "OpusNamed": Pair(["opus-named"], "solo-named", "fork-named"),
     "OpusGuess": Pair([OPUS, "opus-guess"], "fork", "guess"),
     "SonnetGuess": Pair([SONNET, "sonnet-guess"], "fork", "guess"),
     "OpusCalm": Pair([OPUS, "opus-calm"], "solo", "calm"),
@@ -65,6 +64,21 @@ PAIRS = {
     "OpusPlain": Pair(["opus-plain"], plans="plain"),
     "SonnetFive": Pair([SONNET], plans="five"),
     "SonnetPlain": Pair(["sonnet-plain"], plans="plain"),
+}
+FIT = {  # the rows of the main figure
+    "Opus 5.6": {"Opus": "first cut", "OpusCutB": "second cut", "OpusCutC": "third cut", "Rust": "in Rust"},
+    "Other models": {"Sonnet": "Sonnet 5.6", "Haiku": "Haiku 5.5"},
+    "Tests written after the code": {"OpusLate": "Opus 5.6", "SonnetLate": "Sonnet 5.6"},
+}
+WORDED = {  # whose words are the names of functions made of?
+    "Opus": ([OPUS], "solo", "fork"),
+    "OpusTold": ([OPUS, "opus-told"], "solo", "told"),
+    "OpusPart": ([OPUS, "opus-part"], "solo", "part"),
+    "OpusBare": (["opus-bare"], "solo-bare", "fork-bare"),
+    "Rust": (["opus-rust", "opus-rust-fork"], "solo", "fork"),
+    "Sonnet": ([SONNET], "solo", "fork"),
+    "SonnetBare": (["sonnet-bare"], "solo-bare", "fork-bare"),
+    "Haiku": (["haiku"], "solo", "fork"),
 }
 MEET = ("Opus", "Sonnet", "Rust")  # where agents who hand in several versions are simulated
 UNITS = {  # who stores numbers in the unit of the plan: logs with the original demos, with changed ones and with none
@@ -95,7 +109,8 @@ def measure() -> tuple[dict, dict]:
         for (x, y, p), v in alive.items():
             by_plan.setdefault(f"{model} {x} {y}", {})[p] = by_plan.setdefault(f"{model} {y} {x}", {})[p] = v
     for name, log, pinned in (
-        ("none", "claude-opus-5-6", False),
+        ("none", OPUS, False),
+        ("signatures", "opus-named", False),
         ("reference", "opus-pinned", True),
         ("lead 0", "opus-led-0", True),
         ("lead 1", "opus-led-1", True),
@@ -107,7 +122,9 @@ def measure() -> tuple[dict, dict]:
             check([t for some in teams.values() for t in some], sandbox)
             if teams:
                 by_plan[f"{name} {n}"] = {p: survival(t)[0] for p, t in teams.items()}
-                dead = [outcome(t) for some in teams.values() for t in some if not t.alive]
+                for end in ("silent", "crash"):
+                    by_plan[f"{name} {n} {end}"] = {p: fmean(t.end == end for t in some) for p, some in teams.items()}
+                dead = [t.end for some in teams.values() for t in some if not t.alive]
                 extra[f"{name} {n} silent"] = dead.count("silent") / len(dead) if dead else 0
     leads = by_plan["lead 0 8"], by_plan["lead 1 8"]
     by_plan["lead 8"] = {p: (leads[0][p] + leads[1][p]) / 2 for p in leads[0] if p in leads[1]}
@@ -176,6 +193,12 @@ def geometry() -> dict[str, Cell | float]:
         for kind, late in share[f"{model}Late"].items():
             seen = share[model][kind]
             out[f"{model}Late{kind}Gain"] = mean([late[p] - seen[p] for p in late if p in seen])
+        gaps = {
+            name: {p: (v["Alone"][p] + v["Team"][p]) / 2 - v["Mixed"][p] for p in v["Mixed"]}
+            for name, v in share.items()
+            if name in (model, f"{model}Late")
+        }
+        out[f"{model}LateDistanceGain"] = mean([gaps[f"{model}Late"][p] - gaps[model][p] for p in gaps[f"{model}Late"]])
     both = tables(
         [f"{m}=runs/{PAIRS[m].logs[0]}.jsonl" for m in MODELS], plans["all"], boxes["python"], ["solo", "fork"]
     )
@@ -186,6 +209,28 @@ def geometry() -> dict[str, Cell | float]:
     prompt = (far("Opus solo", "Opus fork") + far("Sonnet solo", "Sonnet fork")) / 2
     model = (far("Opus solo", "Sonnet solo") + far("Opus fork", "Sonnet fork")) / 2
     return out | {"ChangePrompt": mean(prompt), "ChangeModel": mean(model), "ChangeGap": mean(prompt - model)}
+
+
+def words() -> dict[str, Cell]:
+    """how many function names are made of the words of the plan, in two arms, and the difference"""
+    out = {}
+    for name, (logs, x, y) in WORDED.items():
+        got = borrowed([f"runs/{log}.jsonl" for log in logs])
+        one, two = (np.array(list(got[arm].values())) for arm in (x, y))
+        out |= {f"{name}WordsAlone": mean(one), f"{name}WordsTeam": mean(two), f"{name}WordsGain": mean(two - one)}
+    return out
+
+
+def blame() -> dict[str, float]:
+    """the share of failed mixed merges that has each cause"""
+    out, sandbox = {}, Sandbox()
+    for name, log, x, y in (("Opus", OPUS, "solo", "fork"), ("OpusLate", "opus-late", "solo-late", "fork-late")):
+        dead = broken([f"runs/{log}.jsonl"], x, y, sandbox)
+        out |= {
+            f"{name}By{cause.title()}": sum(cause in found for found in dead) / len(dead)
+            for cause in ("name", "arguments", "shape", "value")
+        }
+    return out
 
 
 def units() -> dict[str, dict[str, dict[str, list[int]]]]:
@@ -220,7 +265,8 @@ def copied() -> dict[str, dict[str, dict[str, list[int]]]]:
     for model, logs in TURNED.items():
         out[model] = {}
         for demos, log in zip(("old", "new"), logs, strict=True):
-            for what, parts in (("words", WORDS), ("units", TURNED_UNITS)):
+            percent = [("trains", "railcards"), ("garage", "membership")]
+            for what, parts in (("words", WORDS), ("units", TURNED_UNITS), ("percent", percent)):
                 found = {
                     arm: [new for part in parts for _, new in got[part]]
                     for arm, got in follow([f"runs/{log}.jsonl"]).items()
@@ -272,22 +318,44 @@ def dot(ax, y: float, cell: Cell, color: str, label: str = "") -> None:
     ax.plot(value, y, "o", color=color, ms=6, mec="white", mew=0.8, label=label or None)
 
 
-def draw_arms(by: dict) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.5), sharey=True, layout="constrained")
-    for ax, model in zip(axes, MODELS, strict=True):
-        for i, arm in enumerate(ARMS):
-            own, team = (mean(list(by[f"{model} {arm} {other}"].values())) for other in (arm, "fork"))
-            if arm != "fork":
-                dot(ax, i + 0.17, own, ORANGE, "with a half of its own kind" if not i else "")
-            dot(ax, i - 0.17 * (arm != "fork"), team, BLUE, "with a half from a real blind team" if not i else "")
-            ax.annotate(f"{team[0]:.0%}", (team[0], i - 0.17 * (arm != "fork")), (0, 5), textcoords="offset points",
-                        ha="center", color=INK, fontsize=7.5)  # fmt: skip
-        style(ax, list(ARMS.values()))
-        ax.set_ylim(3.5, -0.62)
-        ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
-    fig.supxlabel("merges in which every demo still passes", fontsize=8, color=GREY)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
-    fig.savefig("paper/arms.pdf")
+def draw_fit(shape: dict) -> None:
+    """the main result under every condition"""
+    fig, ax = plt.subplots(figsize=(5.5, 2.75), layout="constrained")
+    y, places, names = 0.0, [], []
+    for title, rows in FIT.items():
+        ax.annotate(title, (0, y), (-4, 0), textcoords="offset points", ha="right", va="center", color=INK,
+                    fontsize=8, fontweight="bold", annotation_clip=False)  # fmt: skip
+        for name, label in rows.items():
+            y += 1
+            alone, mixed, team = (shape[f"{name}{kind}"] for kind in ("Alone", "Mixed", "Team"))
+            ax.plot([mixed[0], max(alone[0], team[0])], [y, y], color="#d9d9d9", lw=2, zorder=1, solid_capstyle="round")
+            for (value, *_), mark, color, size in (
+                (alone, "o", ORANGE, 6.5),
+                (team, "o", BLUE, 6.5),
+                (mixed, "D", INK, 5),
+            ):
+                ax.plot(value, y, mark, color=color, ms=size, mec="white", mew=0.8, zorder=2)
+            ax.annotate(f"{mixed[0]:.0%}", (mixed[0], y), (-6, 0), textcoords="offset points", ha="right", va="center",
+                        color=INK, fontsize=7.5)  # fmt: skip
+            places.append(y)
+            names.append(label)
+        y += 1.25
+    style(ax, names)
+    ax.set_yticks(places, names)
+    ax.set_ylim(y - 0.6, -0.6)
+    ax.set_xlim(0, 0.8)
+    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8], ["0", "20%", "40%", "60%", "80%"])
+    ax.set_xlabel("merges in which every test still passes", fontsize=8, color=GREY)
+    marks = [
+        Line2D([], [], ls="", marker=m, color=c, ms=s, mec="white", label=name)
+        for m, c, s, name in (
+            ("o", ORANGE, 6.5, "both halves written alone"),
+            ("o", BLUE, 6.5, "both in a blind team"),
+            ("D", INK, 5, "one of each"),
+        )
+    ]
+    fig.legend(handles=marks, loc="outside upper center", ncols=3, frameon=False)
+    fig.savefig("paper/fit.pdf")
 
 
 def draw_plans(by: dict) -> None:
@@ -318,17 +386,34 @@ def draw_plans(by: dict) -> None:
 
 
 def draw_contracts(by: dict) -> None:
-    rows = {"none 2": "2 agents, no contract", "reference 2": "2 agents, reference contract",
-            "none 8": "8 agents, no contract", "lead 8": "8 agents, a lead's contract",
-            "reference 8": "8 agents, reference contract"}  # fmt: skip
-    fig, ax = plt.subplots(figsize=(4.4, 1.9), layout="constrained")
-    for i, k in enumerate(rows):
-        cell = mean(list(by[k].values()))
-        dot(ax, i, cell, BLUE)
-        ax.annotate(f"{cell[0]:.0%}", (cell[0], i), (0, 5), textcoords="offset points", ha="center", fontsize=7.5)
-    style(ax, list(rows.values()))
-    ax.set_ylim(4.5, -0.75)
-    ax.set_xlabel("merges in which every demo still passes", fontsize=8, color=GREY)
+    """how merges end when the agents share nothing, only signatures, or whole interface lines"""
+    rows = {"none": "nothing", "signatures": "signatures only", "reference": "signatures, units\nand return values"}
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 1.75), sharey=True, layout="constrained")
+    for ax, n in zip(axes, (2, 8), strict=True):
+        for i, k in enumerate(rows):
+            left = 0.0
+            silent, crash = (float(np.mean(list(by[f"{k} {n} {end}"].values()))) for end in ("silent", "crash"))
+            for value, color, ink in (
+                (1 - silent - crash, BLUE, "white"),
+                (crash, "#d9d9d9", INK),
+                (silent, ORANGE, "white"),
+            ):
+                ax.barh(i, value, left=left, height=0.62, color=color, edgecolor="white", lw=1)
+                if value > 0.07:
+                    ax.annotate(
+                        f"{value:.0%}", (left + value / 2, i), ha="center", va="center", color=ink, fontsize=7.5
+                    )
+                left += value
+        style(ax, list(rows.values()))
+        ax.grid(visible=False)
+        ax.set_xticks([])
+        ax.set_ylim(2.5, -0.5)
+        ax.set_title(f"{n} blind agents", loc="left", fontsize=9, color=INK)
+    marks = [
+        Rectangle((0, 0), 1, 1, color=c, label=name)
+        for c, name in ((BLUE, "works"), ("#d9d9d9", "crashes"), (ORANGE, "wrong answer, no error"))
+    ]
+    fig.legend(handles=marks, loc="outside upper center", ncols=3, frameon=False)
     fig.savefig("paper/contracts.pdf")
 
 
@@ -382,9 +467,11 @@ def numbers(by: dict, extra: dict, shape: dict, count: dict, taken: dict) -> str
             put(f"{model}Miss{k}", mean(abs(v - real)))
             put(f"{model}MissGain{k}", mean(abs(g["solo solo"] - real) - abs(v - real)))
     for k, name in {"none 2": "NoneTwo", "none 8": "NoneEight", "reference 2": "RefTwo", "reference 8": "RefEight",
+                    "signatures 2": "SigTwo", "signatures 8": "SigEight",
                     "lead 8": "LeadEight", "lead 0 8": "LeadA", "lead 1 8": "LeadB"}.items():  # fmt: skip
         put(name, mean(list(by[k].values())))
-    out |= {"SilentTwo": f"{extra['none 2 silent']:.0%}", "SilentEight": f"{extra['none 8 silent']:.0%}"}
+    for k, name in {"none": "", "signatures": "Sig"}.items():
+        out |= {f"{name}Silent{word}": f"{extra[f'{k} {n} silent']:.0%}" for n, word in ((2, "Two"), (8, "Eight"))}
     for k, v in shape.items():
         if isinstance(v, tuple):
             put(f"Geo{k}", v)
@@ -408,11 +495,11 @@ def main() -> None:
         "figure.constrained_layout.wspace": 0.08,
     }
     by_plan, extra = measure()
-    shape, count, taken = geometry(), units(), copied()
+    shape, count, taken = geometry() | words() | blame(), units(), copied()
     out = json.dumps({"by plan": by_plan, "extra": extra, "geometry": shape, "units": count, "copied": taken}, indent=1)
     Path("results/survival.json").write_text(out, encoding="utf-8", newline="\n")
     Path("paper/numbers.tex").write_text(numbers(by_plan, extra, shape, count, taken), encoding="utf-8", newline="\n")
-    draw_arms(by_plan)
+    draw_fit(shape)
     draw_plans(by_plan)
     draw_contracts(by_plan)
     draw_units(count)

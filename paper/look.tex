@@ -1,0 +1,32 @@
+% colours and shapes that every figure shares: orange is always the author who works alone, blue the team
+\definecolor{alone}{HTML}{E8590C}
+\definecolor{team}{HTML}{1C7ED6}
+\definecolor{wrong}{HTML}{C2255C}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{grey}{HTML}{66707A}
+\definecolor{rule}{HTML}{CDD3D9}
+\definecolor{paper}{HTML}{F6F7F9}
+\colorlet{alonetint}{alone!7}
+\colorlet{teamtint}{team!7}
+\newcommand{\mono}{\ttfamily\fontsize{6.6}{8.4}\selectfont}
+\newcommand{\fig}{\sffamily\fontsize{7.4}{9.2}\selectfont\color{ink}}
+\newcommand{\key}[1]{\textbf{#1}}
+\tikzset{
+  figure/.style={x=1in, y=1in, line cap=round, line join=round, every node/.append style={inner sep=0pt, outer sep=0pt}},
+  tl/.style={anchor=north west, align=left},
+  title/.style={tl, font=\sffamily\bfseries\fontsize{8}{9.6}\selectfont, text=ink},
+  small/.style={tl, font=\sffamily\fontsize{6.6}{8}\selectfont, text=grey},
+  code/.style={tl, font=\mono, text=ink},
+  sheet/.style={fill=white, draw=rule, line width=0.5pt, rounded corners=2pt},
+  panel/.style={rounded corners=4pt},
+  flow/.style={-{Stealth[length=4.6pt,width=4pt]}, line width=0.8pt, draw=grey},
+  box/.style={minimum size=0.125in, rounded corners=1pt, line width=0.5pt},
+}
+% a small neutral head for an agent: \agent{x}{y}{colour}
+\newcommand{\agent}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[#3, line width=0.9pt] (0,0.095) -- (0,0.135);
+    \fill[#3] (0,0.145) circle[radius=0.014];
+    \fill[#3, rounded corners=2.2pt] (-0.095,-0.065) rectangle (0.095,0.095);
+    \fill[white] (-0.04,0.022) circle[radius=0.019] (0.04,0.022) circle[radius=0.019];
+  \end{scope}}

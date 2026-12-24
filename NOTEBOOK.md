@@ -423,6 +423,16 @@ If the visible test separates solo code from team code, then hiding it while the
 
 So hiding the test repairs the units and does not repair the merge. In mixed merges that fail, about two thirds call a function that does not exist, with a visible test (0.68) and without one (0.64). The names differ for another reason than the test.
 
+The runs for this experiment and for 12 and 13 stopped at a usage limit at about 15:50 and went on at 17:55 with the same commands. Tables that were printed from the unfinished logs in between were not used.
+
+**Sonnet**, 384 runs in `runs/sonnet-late.jsonl`: solo with solo 0.527 [0.354, 0.706], team with team 0.548 [0.387, 0.708], mixed 0.416 [0.255, 0.591], distance 0.121 [0.053, 0.222] against 0.19 with visible tests. For both models about a third of the distance goes away.
+
+### Result of Experiment 12
+
+512 runs in `runs/opus-cuts.jsonl`.
+
+- (aa) **Held.** Distance 0.249 [0.154, 0.346] on the second cut and 0.307 [0.203, 0.421] on the third, both with p = 0.00005.
+
 ## Experiment 16: whose words?
 
 Written on 24 December 2026 at 18:05. Reading the names that differ in the Opus runs suggests a reason: solo code says `path`, `seconds`, `owed`, and team code says `follow`, `time_spent`, `owes`, which are words of the plan ("follows the robot", "how much time a listener has spent", "what a member owes"). `names.py` measures it. The measure was made and tuned on `runs/claude-opus-5-6.jsonl` only, where the share of names made of the plan's words is 0.09 higher for team members, so that number is a discovery and not a test. No other log was looked at. If the reason is right, then authors who write for others stay with the document that all of them share, in units and in names, and the same measure must show it in the other finished runs:
