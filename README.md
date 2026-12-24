@@ -24,7 +24,7 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 
 **It is not the only cause.** Writing the tests after the code narrows the gap by about a third (0.30 to 0.21), and with 16 plans that change is not clearly different from zero. Most of what is left is names.
 
-**You can see the hidden conventions without reading code.** Each row is a first half, each column a second half, and a coloured cell means that they work together: orange for two solo halves, blue for two team halves, red for one of each.
+**You can see the hidden conventions without reading code.** Each row is a first half, each column a second half, and a coloured cell means that they work together: light blue for two solo halves, dark blue for two team halves, red for one of each.
 
 ![Who works with whom](paper/dialects.png)
 

@@ -1,43 +1,37 @@
 % real code from runs/claude-opus-5-6.jsonl, plan weather, day 1; the merged averages module prints 450 for day 2
 \begin{tikzpicture}[figure]\fig
-  % what both authors receive
-  \fill[planzone] (0,0) rectangle (6.3,-0.98);
-  \node[title, anchor=mid] at (3.15,-0.16) {One model, one plan, one test};
-  \foreach \x/\i/\h/\t in {
-    0.14/\faFile*/Plan/{Holds the temperatures [\dots] in \key{degrees}: 8.5, 15.0 and 11.0 on the first day},
-    3.22/\faClipboardCheck/Test/{Print the temperature at noon on the third day, in \key{tenths of a degree}.}} {
-    \draw[card=works] (\x,-0.32) rectangle ++(2.94,-0.55);
-    \node[text=works, font=\fontsize{14}{14}\selectfont] at (\x+0.22,-0.595) {\i};
-    \node[head, tl, text=works] at (\x+0.44,-0.385) {\h};
-    \node[tl, text width=2.42in, font=\sffamily\fontsize{7.6}{9.4}\selectfont] at (\x+0.44,-0.54) {\t};
+  \heading{0}{1.72}{One plan, one test}
+  \foreach \y/\h/\t in {
+    -0.30/Plan/{Holds the temperatures [\dots] in \key{degrees}: 8.5, 15.0 and 11.0 on the first day},
+    -1.22/Test/{Print the temperature at noon on the third day, in \key{tenths of a degree}.}} {
+    \node[small, anchor=base west] at (0,\y) {\h};
+    \node[tl, text width=1.72in] at (0,\y-0.07) {\t};
   }
-  % the same model, asked in two ways
-  \foreach \x/\c/\i/\h/\s in {
-    0/alone/\faUser/Works alone/{You build the whole project by yourself.},
-    3.22/team/\faUsers/In a blind team/{2 engineers are building this project.}} {
-    \fill[\c zone] (\x,-1.20) rectangle ++(3.08,-1.36);
-    \node[title, text=\c, anchor=mid west] at (\x+0.14,-1.37) {\i\hspace{5pt}\h};
-    \node[small, anchor=mid west] at (\x+0.14,-1.56) {``\s''};
-    \draw[card=\c] (\x+0.14,-1.69) rectangle ++(2.80,-0.75);
-    \node[anchor=south east, text=works, font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont] at (\x+2.86,-2.37) {\faCheckCircle\hspace{3pt}test passes};
-    \draw[flow] (\x+1.54,-0.98) -- (\x+1.54,-1.19);
-    \draw[flow] (\x+1.54,-2.56) -- (\x+1.54,-2.77);
+  \heading{2.10}{2.02}{The same model, asked in two ways}
+  \foreach \y/\c/\d/\h/\s/\v/\t in {
+    -0.24/alone/alonetext/Alone/{You build the whole project by yourself.}/{85, 150, 110}/{print(noon)},
+    -1.16/team/team/In a blind team/{2 engineers are building this project.}/{8.5, 15.0, 11.0}/{print(round(noon * 10))}} {
+    \fill[\c] (2.10,\y) rectangle ++(0.028,-0.78);
+    \node[head, text=\d, anchor=base west] at (2.21,\y-0.10) {\h};
+    \node[small, anchor=base west] at (2.21,\y-0.25) {``\s''};
+    \node[code] at (2.21,\y-0.50) {1: (\textcolor{\d}{\textbf{\v}}),};
+    \node[code] at (2.21,\y-0.69) {\t};
+    \node[small, anchor=base east] at (4.12,\y-0.50) {stored};
+    \node[small, anchor=base east] at (4.12,\y-0.69) {test passes};
   }
-  \node[code] at (0.24,-1.77) {\textcolor{grey}{\# thermometer.py}\\1: (\textcolor{alone}{\textbf{85, 150, 110}}),\\\textcolor{grey}{\# its test}\\print(noon)};
-  \node[code] at (3.46,-1.77) {\textcolor{grey}{\# thermometer.py}\\1: (\textcolor{team}{\textbf{8.5, 15.0, 11.0}}),\\\textcolor{grey}{\# its test}\\print(round(noon * 10))};
-  % the merge
-  \fill[mergezone] (0,-2.78) rectangle (6.3,-3.90);
-  \node[title, anchor=mid west] at (0.14,-2.95) {\faCodeBranch\hspace{5pt}Merged};
-  \draw[card=ink] (0.14,-3.10) rectangle ++(2.80,-0.68);
-  \node[code] at (0.24,-3.18) {\textcolor{grey}{\$ python demo\_averages.py}};
-  \node[anchor=base west, text=mixed, font=\ttfamily\bfseries\fontsize{19}{19}\selectfont] at (0.24,-3.64) {450};
-  \node[anchor=base west] at (0.80,-3.555) {instead of 45, with no error};
-  \node[small, anchor=base west] at (0.80,-3.685) {thermometer alone, averages in the team};
-  \node[head, anchor=mid west] at (3.36,-2.95) {Merges that pass every test, 16 plans};
-  \foreach \y/\c/\n/\v in {-3.18/alone/alone + alone/\GeoOpusAlone, -3.44/team/team + team/\GeoOpusTeam, -3.70/mixed/one of each/\GeoOpusMixed} {
-    \node[anchor=mid east] at (4.22,\y) {\n};
-    \fill[mist] (4.30,\y+0.085) rectangle ++(1.56,-0.17);
-    \fill[\c] (4.30,\y+0.085) rectangle ++(1.56*\v,-0.17);
-    \node[head, anchor=mid west] at (5.92,\y) {\v};
+  \draw[flow] (1.80,-1.09) -- (1.91,-1.09) |- (2.05,-0.63);
+  \draw[flow] (1.91,-1.09) |- (2.05,-1.55);
+  \heading{4.50}{1.80}{One half of each, merged}
+  \draw[grey] (4.17,-1.55) -- (4.30,-1.55) -- (4.30,-0.63);
+  \draw[flow] (4.17,-0.63) -- (4.45,-0.63);
+  \node[anchor=base west, text=mixed, font=\sffamily\bfseries\fontsize{25}{25}\selectfont] at (4.49,-0.75) {450};
+  \node[anchor=base west] at (5.16,-0.59) {instead of 45,};
+  \node[anchor=base west] at (5.16,-0.74) {with no error};
+  \node[small, anchor=base west] at (4.50,-1.18) {Merges that pass every test, 16 plans};
+  \foreach \y/\c/\n/\v in {-1.38/alone/alone + alone/\GeoOpusAlone, -1.61/team/team + team/\GeoOpusTeam, -1.84/mixed/one of each/\GeoOpusMixed} {
+    \node[anchor=mid west] at (4.50,\y) {\n};
+    \fill[mist] (5.24,\y+0.045) rectangle ++(0.80,-0.09);
+    \fill[\c] (5.24,\y+0.045) rectangle ++(0.80*\v,-0.09);
+    \node[anchor=mid east] at (6.30,\y) {\v};
   }
 \end{tikzpicture}

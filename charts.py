@@ -19,11 +19,13 @@ from matplotlib.patches import Patch
 from outside import MODELS, distance, left, moved, patched, read
 
 WIDTH = 6.3  # inches, the width of the text, so that sizes in points are true
-INK, SILVER, GRID = "#202124", "#bdc1c6", "#e8eaed"
-ALONE, TEAM, MIXED = "#e8710a", "#1a73e8", "#c5221f"  # who wrote the two halves of a merge
-WORKS, CRASHES, SILENT = "#1e8e3e", "#dadce0", "#c5221f"  # how a merge ends
-OPEN = dict(zip(MODELS, ("#00897b", "#8e24aa", "#f9ab00", "#80868b"), strict=True))
-DEPTH = LinearSegmentedColormap.from_list("depth", ["#f8f9fa", "#aecbfa", "#4285f4", "#174ea6", "#0b2559"])
+# one dark hue in steps, and red only for what the reader should look at
+INK, GREY, BLANK = "#14171c", "#6b7280", "#eceef2"
+NAVY, SLATE, STEEL, PALE = "#14284b", "#4d6386", "#93a3ba", "#ced6e1"
+RED = "#b23a2b"
+ALONE, TEAM, MIXED = STEEL, NAVY, RED  # who wrote the two halves of a merge
+OPEN = dict(zip(MODELS, (NAVY, SLATE, STEEL, PALE), strict=True))
+DEPTH = LinearSegmentedColormap.from_list("depth", ["#f5f6f8", PALE, STEEL, SLATE, NAVY])
 PAIRS = (("Alone", ALONE, "alone + alone"), ("Team", TEAM, "team + team"), ("Mixed", MIXED, "one of each"))
 
 CONDITIONS = {
@@ -52,27 +54,31 @@ def look() -> None:
         "font.family": "Google Sans",
         "font.size": 8,
         "text.color": INK,
-        "axes.titlesize": 9,
+        "axes.titlesize": 8.4,
         "axes.titleweight": 500,
+        "axes.titlelocation": "left",
         "axes.titlepad": 7,
-        "axes.labelsize": 8,
-        "axes.labelcolor": INK,
+        "axes.labelsize": 7.5,
+        "axes.labelcolor": GREY,
         "axes.edgecolor": INK,
-        "axes.linewidth": 0.8,
+        "axes.linewidth": 0.5,
         "axes.axisbelow": True,
         "axes.spines.top": False,
         "axes.spines.right": False,
+        "axes.spines.left": False,
         "axes.grid.axis": "y",
         "axes.grid": True,
-        "grid.color": GRID,
-        "grid.linewidth": 0.7,
+        "grid.color": BLANK,
+        "grid.linewidth": 0.6,
         "xtick.major.size": 0,
         "ytick.major.size": 0,
         "xtick.color": INK,
-        "ytick.color": INK,
+        "ytick.color": GREY,
+        "ytick.labelsize": 7.5,
         "legend.frameon": False,
-        "legend.handlelength": 1.1,
-        "legend.handleheight": 0.9,
+        "legend.handlelength": 0.8,
+        "legend.handleheight": 0.8,
+        "legend.handletextpad": 0.5,
         "legend.columnspacing": 1.8,
         "pdf.fonttype": 42,
         "figure.constrained_layout.use": True,
@@ -89,7 +95,7 @@ def save(fig: Figure, name: str, picture: bool = True) -> None:
 
 
 def key(fig: Figure, entries: dict[str, str]) -> None:
-    fig.legend(handles=[Patch(color=c, label=name) for name, c in entries.items()], loc="outside upper center", ncols=9)
+    fig.legend(handles=[Patch(color=c, label=name) for name, c in entries.items()], loc="outside upper left", ncols=9)
 
 
 def share(ax: Axes, label: str = "", top: float = 1.0) -> None:
@@ -105,8 +111,9 @@ def value(ax: Axes, x: float, y: float, text: str, weight: int = 400) -> None:
 def bars(ax: Axes, x, cells: list, color: str, width: float) -> None:
     """means with their 95 percent intervals"""
     mid, low, high = np.array(cells).T
-    ax.bar(x, mid, width, color=color, edgecolor="white", lw=0.5)
-    ax.errorbar(x, mid, [mid - low, high - mid], fmt="none", ecolor=INK, elinewidth=0.8, capsize=1.8, capthick=0.8)
+    ax.bar(x, mid, width, color=color, edgecolor="white", lw=1)
+    ax.vlines(x, low, mid, color="white" if color in (NAVY, RED) else INK, lw=0.8)
+    ax.vlines(x, mid, high, color=INK, lw=0.8)
 
 
 def draw_fit(shape: dict) -> None:
@@ -135,7 +142,7 @@ def draw_plans(by: dict) -> None:
     for ax, model in zip(axes, ("Opus", "Sonnet"), strict=True):
         for arm, color, side in (("fork", TEAM, -0.19), ("solo", MIXED, 0.19)):
             y = [by[f"{model} {arm} fork"][p] for p in order]
-            ax.bar(np.arange(len(order)) + side, y, 0.38, color=color, edgecolor="white", lw=0.5)
+            ax.bar(np.arange(len(order)) + side, y, 0.38, color=color, edgecolor="white", lw=1)
         ax.set_title(f"{model} 5.6")
         ax.set_xlim(-0.6, len(order) - 0.4)
         share(ax, "Working merges (%)", 1.02)
@@ -150,7 +157,7 @@ def draw_units(count: dict) -> None:
     for ax, model in zip(axes, ("Opus", "Sonnet"), strict=True):
         for arm, color, side in (("solo", ALONE, -0.18), ("fork", TEAM, 0.18)):
             y = [k / n for k, n in (count[model][prompt][arm] for prompt in PROMPTS)]
-            ax.bar(np.arange(3) + side, y, 0.36, color=color, edgecolor="white", lw=0.5)
+            ax.bar(np.arange(3) + side, y, 0.36, color=color, edgecolor="white", lw=1)
             for x, v in enumerate(y):
                 value(ax, x + side, v, f"{100 * v:.0f}")
         ax.set_xticks(range(3), list(PROMPTS.values()))
@@ -170,11 +177,11 @@ def draw_contracts(by: dict) -> None:
         )
         base = np.zeros(len(SHARED))
         for part, color, ink in (
-            (1 - silent - crash, WORKS, "white"),
-            (crash, CRASHES, INK),
-            (silent, SILENT, "white"),
+            (1 - silent - crash, NAVY, "white"),
+            (crash, PALE, INK),
+            (silent, RED, "white"),
         ):
-            ax.bar(range(len(SHARED)), part, 0.62, base, color=color, edgecolor="white", lw=0.8)
+            ax.bar(range(len(SHARED)), part, 0.5, base, color=color, edgecolor="white", lw=0.8)
             for x, (v, b) in enumerate(zip(part, base, strict=True)):
                 if v > 0.05:
                     ax.text(
@@ -191,7 +198,7 @@ def draw_contracts(by: dict) -> None:
         ax.set_title(f"{'Two' if n == 2 else 'Eight'} blind agents")
         share(ax)
     axes[0].set_ylabel("Merges (%)")
-    key(fig, {"works": WORKS, "crashes": CRASHES, "wrong answer, no error": SILENT})
+    key(fig, {"works": NAVY, "crashes": PALE, "wrong answer, no error": RED})
     save(fig, "contracts")
 
 
@@ -204,7 +211,7 @@ def draw_matrices(every: dict, show: list[str], name: str) -> None:
         rows, cols = every[plan]["alone"]
         group = np.full(fits.shape, 3)
         group[:rows, :cols], group[rows:, cols:] = 1, 2
-        ax.imshow(fits * group, cmap=ListedColormap([GRID, ALONE, TEAM, MIXED]), vmin=0, vmax=3, aspect="auto")
+        ax.imshow(fits * group, cmap=ListedColormap([BLANK, ALONE, TEAM, MIXED]), vmin=0, vmax=3, aspect="auto")
         ax.axhline(rows - 0.5, color="white", lw=2)
         ax.axvline(cols - 0.5, color="white", lw=2)
         ax.set_box_aspect(1)
@@ -213,10 +220,10 @@ def draw_matrices(every: dict, show: list[str], name: str) -> None:
         ax.tick_params(labelbottom=i >= len(show) - 4, labelleft=i % 4 == 0)
         ax.grid(visible=False)
         ax.spines[:].set_visible(False)
-        ax.set_title(plan, pad=4)
-    fig.supxlabel("Author of the second half", fontsize=8)
-    fig.supylabel("Author of the first half", fontsize=8)
-    key(fig, {name: color for _, color, name in PAIRS} | {"does not work": GRID})
+        ax.set_title(plan, pad=4, loc="center", fontsize=8)
+    fig.supxlabel("Author of the second half", fontsize=7.5, color=GREY)
+    fig.supylabel("Author of the first half", fontsize=7.5, color=GREY)
+    key(fig, {name: color for _, color, name in PAIRS} | {"does not work": BLANK})
     save(fig, name, picture=name == "dialects")
 
 
@@ -226,7 +233,7 @@ def draw_outside(free: dict, named: dict) -> None:
     x = np.arange(len(AUTHORS))
     names = [free["arms"][a]["names"] for a in AUTHORS]
     base = np.zeros(len(AUTHORS))
-    for name, color in (("read_input", TEAM), ("read_cases", ALONE), ("", SILVER)):
+    for name, color in (("read_input", TEAM), ("read_cases", ALONE), ("", PALE)):
         part = np.array([n.get(name, 0) / sum(n.values()) for n in names]) if name else 1 - base
         one.bar(x, part, 0.66, base, color=color, edgecolor="white", lw=0.6)
         base += part
@@ -240,7 +247,7 @@ def draw_outside(free: dict, named: dict) -> None:
     share(two, "Solvers (%)")
     others = [a for a in AUTHORS if a != "solo"]
     bars(three, np.arange(3), [distance(free["pairs"][a], a) for a in others], TEAM, 0.66)
-    bars(three, [3], [distance(named["pairs"]["fork"], "fork")], "#aecbfa", 0.66)
+    bars(three, [3], [distance(named["pairs"]["fork"], "fork")], PALE, 0.66)
     three.set_title("Distance to solo")
     three.set_ylabel("Distance D")
     three.set_ylim(0, 1)
@@ -249,7 +256,7 @@ def draw_outside(free: dict, named: dict) -> None:
     three.set_xticks(range(4), [AUTHORS[a] for a in others] + ["Name\ngiven"])
     for ax in (one, two, three):
         ax.tick_params(axis="x", labelsize=7)
-    key(fig, {"read_input": TEAM, "read_cases": ALONE, "another name": SILVER})
+    key(fig, {"read_input": TEAM, "read_cases": ALONE, "another name": PALE})
     save(fig, "outside")
 
 
@@ -266,12 +273,13 @@ def draw_inside(unit: dict[str, list[dict]], name: dict[str, dict]) -> None:
     one.set_xticks(range(len(CUTS)), list(CUTS.values()))
     one.set_title("(a) Hiding the test")
     one.set_ylabel("Pull of the test left")
+    one.set_yticks([0, 0.5, 1])
     three.set_xticks(range(len(CUES)), list(CUES.values()))
-    three.axhline(0, color=INK, lw=0.8)
+    three.axhline(0, color=INK, lw=0.5)
     three.spines["bottom"].set_visible(False)
     three.set_title("(b) Changing the prompt")
     three.set_ylabel("Shift (logits)")
-    top.legend(handles=[Patch(color=c, label=MODELS[m]) for m, c in OPEN.items()], loc="outside upper center", ncols=4)
+    top.legend(handles=[Patch(color=c, label=MODELS[m]) for m, c in OPEN.items()], loc="outside upper left", ncols=4)
     axes = bottom.subplots(1, 4, sharey=True)
     scale = ScalarMappable(Normalize(0, 1), DEPTH)
     for ax, m in zip(axes, MODELS, strict=True):
@@ -285,9 +293,11 @@ def draw_inside(unit: dict[str, list[dict]], name: dict[str, dict]) -> None:
         ax.grid(which="minor", axis="both", color="white", lw=0.8)
         ax.tick_params(which="minor", length=0)
         ax.spines[:].set_visible(False)
-        ax.set_title(MODELS[m], fontsize=8)
-    bottom.suptitle("(c) Copying activations from one run into the other", fontsize=9, fontweight=500)
-    bottom.supxlabel("Layer", fontsize=8)
+        ax.set_title(MODELS[m], fontsize=7.5, fontweight=400)
+    bottom.suptitle(
+        "(c) Copying activations from one run into the other", fontsize=8.4, fontweight=500, x=0.01, ha="left"
+    )
+    bottom.supxlabel("Layer", fontsize=7.5, color=GREY)
     bar = bottom.colorbar(scale, ax=axes, aspect=16, pad=0.015, ticks=[0, 0.5, 1])
     bar.set_label("Effect brought back")
     bar.outline.set_visible(False)

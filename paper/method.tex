@@ -1,42 +1,37 @@
 % how one plan becomes a matrix of merges; the graph and the cut are those of the plan weather
 \begin{tikzpicture}[figure]\fig
-  % the zones
-  \foreach \x/\w/\c/\h in {0/1.88/works/1. Cut the plan, 2.10/2.02/ink/2. Write each half many times, 4.34/1.96/ink/3. Merge every pair} {
-    \draw[\c, rounded corners=3pt, dashed, dash pattern=on 2.6pt off 1.8pt] (\x,0) rectangle ++(\w,-2.42);
-    \node[head, text=\c, fill=white, inner xsep=4pt] at (\x+0.5*\w,0) {\h};
+  % the modules and the calls between them
+  \heading{0}{1.80}{1\quad Cut the plan}
+  \foreach \n/\y in {thermometer/-0.42, sirens/-0.76, heaters/-1.10, summaries/-1.44} {
+    \node[anchor=mid east] at (0.66,\y) {\n}; \fill[team] (0.74,\y+0.008) circle (1.7pt); \coordinate (\n) at (0.74,\y+0.008);}
+  \foreach \n/\y in {nights/-0.42, spreads/-0.76, averages/-1.10, trends/-1.44} {
+    \node[anchor=mid west] at (1.32,\y) {\n}; \fill[team] (1.24,\y+0.008) circle (1.7pt); \coordinate (\n) at (1.24,\y+0.008);}
+  \foreach \a/\b in {thermometer/nights, thermometer/spreads, thermometer/averages, spreads/summaries, averages/summaries}
+    \draw[flow, shorten <=2.6pt, shorten >=2.6pt] (\a) -- (\b);
+  \draw[hair, dash pattern=on 2pt off 2pt] (0.99,-0.28) -- (0.99,-1.58);
+  \node[small, anchor=base east] at (0.78,-1.76) {first half};
+  \node[small, anchor=base west] at (1.20,-1.76) {second half};
+  % one block is one half; a solo program has both
+  \heading{2.20}{1.88}{2\quad Write it many times}
+  \foreach \y/\c/\d/\w/\t/\g in {-0.34/alone/alonetext/Alone/{writes both halves}/0, -1.10/team/team/In a blind team/{each writes one half}/0.05} {
+    \node[head, text=\d, anchor=base west] at (2.20,\y) {\w};
+    \node[small, anchor=base east] at (4.08,\y) {\t};
+    \foreach \k in {0,...,7} {
+      \fill[\c] (2.20+\k*0.243,\y-0.10) rectangle ++(0.18,-0.18+\g/2);
+      \fill[\c] (2.20+\k*0.243,\y-0.29-\g/2) rectangle ++(0.18,-0.18+\g/2);
+    }
   }
-  \draw[flow] (1.88,-1.10) -- (2.09,-1.10);
-  \draw[flow] (4.12,-1.10) -- (4.33,-1.10);
-  % module graph
-  \tikzset{module/.style={rounded corners=1.5pt, minimum height=0.22in, minimum width=0.74in, text height=5.6pt, text depth=1.8pt, font=\sffamily\fontsize{7.4}{8}\selectfont}}
-  \foreach \n/\y in {thermometer/-0.36, sirens/-0.82, heaters/-1.28, summaries/-1.74}
-    \node[module, fill=works, text=white] (\n) at (0.47,\y) {\n};
-  \foreach \n/\y in {nights/-0.36, spreads/-0.82, averages/-1.28, trends/-1.74}
-    \node[module, fill=works!18] (\n) at (1.41,\y) {\n};
-  \begin{scope}[-{Triangle[length=3.4pt,width=3pt]}, line width=0.8pt, draw=ink]
-    \foreach \n in {nights, spreads, averages} \draw (thermometer.east) -- (\n.west);
-    \foreach \n in {spreads, averages} \draw (\n.west) -- (summaries.east);
+  \node[small, anchor=base west] at (2.20,-1.76) {each half passes its own tests};
+  % the matrix
+  \heading{4.48}{1.82}{3\quad Merge every pair}
+  \begin{scope}[shift={(4.76,-0.40)}]
+    \fill[mist] (0,0) rectangle (1.20,-1.20);
+    \foreach \i/\j in {0/0, 1/0, 3/0, 0/1, 1/1, 3/1, 2/2, 0/3, 1/3, 3/3} \fill[alone] (\i*0.15,-\j*0.15) rectangle ++(0.15,-0.15);
+    \foreach \i/\j in {4/4, 5/4, 7/4, 4/5, 5/5, 7/5, 6/6, 4/7, 5/7, 7/7} \fill[team] (\i*0.15,-\j*0.15) rectangle ++(0.15,-0.15);
+    \foreach \i/\j in {6/2, 2/6} \fill[mixed] (\i*0.15,-\j*0.15) rectangle ++(0.15,-0.15);
+    \draw[white, line width=1.4pt] (0.60,0) -- (0.60,-1.20) (0,-0.60) -- (1.20,-0.60);
+    \node[small, anchor=base] at (0.30,0.05) {alone}; \node[small, anchor=base] at (0.90,0.05) {team};
+    \node[small, rotate=90, anchor=base] at (-0.06,-0.30) {alone}; \node[small, rotate=90, anchor=base] at (-0.06,-0.90) {team};
   \end{scope}
-  \node[small] at (0.47,-2.00) {first half};
-  \node[small] at (1.41,-2.00) {second half};
-  \node[small] at (0.94,-2.23) {arrows: calls across the cut};
-  % authors
-  \foreach \y/\c/\i/\w/\d in {-0.20/alone/\faUser/Alone/{writes all eight modules}, -1.12/team/\faUsers/In a blind team/{writes one half, sees only the plan}} {
-    \fill[\c zone] (2.20,\y) rectangle ++(1.82,-0.84);
-    \node[head, text=\c, anchor=mid west] at (2.29,\y-0.13) {\i\hspace{4pt}\w};
-    \node[small, anchor=mid west] at (2.29,\y-0.28) {\d};
-    \foreach \k in {0,...,5} \node[text=\c, font=\fontsize{15}{15}\selectfont] at (2.41+\k*0.28,\y-0.59) {\faFileCode};
-  }
-  \node[small, align=center] at (3.11,-2.19) {every half passes its own tests\\before it is merged};
-  % matrix
-  \begin{scope}[shift={(4.76,-0.42)}]
-    \fill[mist] (0,0) rectangle (1.36,-1.36);
-    \foreach \i/\j in {0/0, 1/0, 3/0, 0/1, 1/1, 3/1, 2/2, 0/3, 1/3, 3/3} \fill[alone] (\i*0.17,-\j*0.17) rectangle ++(0.17,-0.17);
-    \foreach \i/\j in {4/4, 5/4, 7/4, 4/5, 5/5, 7/5, 6/6, 4/7, 5/7, 7/7} \fill[team] (\i*0.17,-\j*0.17) rectangle ++(0.17,-0.17);
-    \foreach \i/\j in {6/2, 2/6} \fill[mixed] (\i*0.17,-\j*0.17) rectangle ++(0.17,-0.17);
-    \draw[white, line width=1.4pt] (0.68,0) -- (0.68,-1.36) (0,-0.68) -- (1.36,-0.68);
-    \node[text=alone, anchor=base] at (0.34,0.05) {alone}; \node[text=team, anchor=base] at (1.02,0.05) {team};
-    \node[text=alone, rotate=90, anchor=base] at (-0.06,-0.34) {alone}; \node[text=team, rotate=90, anchor=base] at (-0.06,-1.02) {team};
-  \end{scope}
-  \node[small, align=center] at (5.32,-2.09) {rows: first halves, columns: second\\halves; coloured if all eight tests pass\\(schematic)};
+  \node[small, anchor=base west] at (4.76,-1.76) {filled: all tests pass (schematic)};
 \end{tikzpicture}

@@ -1,18 +1,16 @@
 % real names from the runs of Opus with visible tests; counts are runs that define the function
 \begin{tikzpicture}[figure]\fig
-  \fill[alonezone] (2.86,0) rectangle (4.52,-1.52);
-  \fill[teamzone] (4.64,0) rectangle (6.3,-1.52);
-  \node[head, anchor=mid west] at (0,-0.16) {What the plan says};
-  \node[head, text=alone, anchor=mid west] at (2.96,-0.16) {\faUser\hspace{4pt}Works alone};
-  \node[head, text=team, anchor=mid west] at (4.74,-0.16) {\faUsers\hspace{4pt}In a blind team};
+  \heading{0}{2.70}{What the plan says}
+  \heading{2.90}{1.60}{Alone}
+  \heading{4.70}{1.60}{In a blind team}
   \foreach \y/\p/\a/\n/\b/\m in {
-    -0.46/{\key{Follows} the robot through a run}/path/16 of 16/follow/6 of 8,
-    -0.75/{how much \key{time} a listener has \key{spent} on music}/seconds/15 of 16/time\_spent/8 of 8,
-    -1.04/{what a member \key{owes} on a given day}/owed/14 of 16/owes/7 of 8,
-    -1.33/{the \key{average} of the three temperatures of a day}/average\_tenths/14 of 16/average/8 of 8} {
-    \draw[mist] (0,\y+0.145) -- (2.76,\y+0.145);
-    \node[anchor=mid west, font=\sffamily\fontsize{7.8}{9}\selectfont] at (0,\y) {``\p''};
-    \node[anchor=mid west, text=alone, font=\ttfamily\bfseries\fontsize{8.4}{9}\selectfont] at (2.96,\y) {\a}; \node[small, anchor=mid east] at (4.44,\y) {\n};
-    \node[anchor=mid west, text=team, font=\ttfamily\bfseries\fontsize{8.4}{9}\selectfont] at (4.74,\y) {\b}; \node[small, anchor=mid east] at (6.22,\y) {\m};
+    -0.28/{\key{Follows} the robot through a run}/path/16 of 16/follow/6 of 8,
+    -0.53/{how much \key{time} a listener has \key{spent} on music}/seconds/15 of 16/time\_spent/8 of 8,
+    -0.78/{what a member \key{owes} on a given day}/owed/14 of 16/owes/7 of 8,
+    -1.03/{the \key{average} of the three temperatures of a day}/average\_tenths/14 of 16/average/8 of 8} {
+    \node[anchor=base west] at (0,\y) {``\p''};
+    \node[code, text=alonetext] at (2.90,\y) {\a}; \node[small, anchor=base east] at (4.50,\y) {\n};
+    \node[code, text=team, font=\ttfamily\bfseries\fontsize{8}{10}\selectfont] at (4.70,\y) {\b}; \node[small, anchor=base east] at (6.30,\y) {\m};
+    \draw[mist] (0,\y-0.09) -- ++(2.70,0) (2.90,\y-0.09) -- ++(1.60,0) (4.70,\y-0.09) -- ++(1.60,0);
   }
 \end{tikzpicture}
