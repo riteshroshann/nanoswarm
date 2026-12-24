@@ -512,3 +512,19 @@ Opus, 4 runs per problem and share. About 2,200 calls through the Claude Code lo
 - (qq) Team readers have the same function name more often than solo readers, and fit each other at least as often.
 - (rr) With the name fixed to `read()`, the distance is below 0.10: most of the effect here is the name.
 - (ss) `told`, which hears of a team and writes everything, is further from `solo` than `part`, which writes one module and hears of nobody. This is the test of "it thinks of its reader".
+
+## Experiment 19: looking inside open models
+
+Written on 24 December 2026, before any of these numbers was seen. `inside.py`, on a laptop GPU with 6 GB, so the models are small and stored in 4 bits: Qwen2.5-Coder 7B first, then Llama 3.2 3B (Meta), Phi-4-mini (Microsoft) and Gemma 3 4B (Google). They are not Claude, and what is found in them need not hold for Claude.
+
+`unit`, 14 modules in 9 plans. One word of one visible test says `cents` or `euros` (`grams` or `kilos`). The lean is the logit of the first token that belongs only to the whole number, minus that of the decimal number. The code before the number is ours and names no unit.
+
+- (tt) Step 0: the word of the test moves the lean towards its own unit in at least 12 of 14 modules in the 7B model.
+- (uu) Cutting the attention from the number alone to the line of the test leaves more than half of the effect: the unit has been settled before the number is written. Below half, the model looks the unit up when it writes the number.
+- (vv) The control cut, as many tokens just before the test, leaves the effect between 0.8 and 1.2.
+
+`audience`, the prompts of the team experiments.
+
+- (ww) Step 0: the lean under `fork` is further towards the unit of the plan than under `solo`, on average over the 14 modules. Haiku hardly shows this, so a small model may not.
+- (xx) On the five plans that did not give the direction, `reword` lies nearer to `fork` than to `solo`, and `calm` nearer to `solo`, in the middle layer. `told` lies further towards `fork` than `part` if the direction is about the audience, and the other way round if it is about the size of the job.
+- (yy) Adding the direction moves the lean of `solo` towards the unit of the plan more than a random direction of the same length. If (ww) fails, this one has nothing to explain.

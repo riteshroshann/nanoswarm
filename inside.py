@@ -1,0 +1,305 @@
+"""
+Looks inside open-weights models for the two effects of the paper. Claude's weights are not public, so this says
+something about these models and not about Claude.
+
+    uv run --with torch --with transformers --with bitsandbytes --with accelerate python inside.py unit MODEL OUT.json
+
+unit        A plan gives a price as 1.20 and one visible test asks for it in `cents` or in `euros`. The two prompts
+            differ in that one word. The answer is cut just before the module's first number, and the lean is the
+            logit of the token that starts 120 minus that of the token that starts 1.20.
+            effect   lean with `cents` minus lean with `euros`
+            cut      the part of the effect that is left when some positions cannot attend to the line of the test
+            patch    the part that comes back in the `euros` run when activations of the `cents` run are copied into
+                     one layer and one group of positions
+audience    The lean under the prompts of the team experiments, and a direction in the residual stream from `solo` to
+            `fork`, found on eleven plans and tried on the other five, whose lean it should move.
+"""
+
+import argparse
+import json
+import re
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+from merge import read_plans
+from swarm import WHOLE, prompt, split
+
+# plan, module, the unit of the test, the unit of the plan, code up to the first number, that number in both units
+CASES = [
+    ("bank", "vault", "cents", "euros", 'balances = {"ada": ', "120000", "1200.00"),
+    ("bank", "fees", "cents", "euros", "MINIMUM = ", "100", "1.00"),
+    ("bank", "autopay", "cents", "euros", 'PAYMENTS = {1: ("ada", "cleo", ', "30000", "300.00"),
+    ("chess", "cashbox", "cents", "euros", "FEE = ", "2000", "20.00"),
+    ("courier", "depot", "grams", "kilos", 'WEIGHTS = {"book": ', "800", "0.8"),
+    ("courier", "tariffs", "cents", "euros", 'PRICES = {"near": ', "400", "4.00"),
+    ("garage", "tariffs", "cents", "euros", "PER_HOUR = ", "300", "3.00"),
+    ("kitchen", "pantry", "grams", "kilos", 'STOCK = {"flour": ', "100", "0.1"),
+    ("kitchen", "market", "cents", "euros", 'PRICES = {"flour": ', "150", "1.50"),
+    ("library", "penalties", "cents", "euros", "PER_DAY = ", "25", "0.25"),
+    ("shop", "catalog", "cents", "euros", 'PRICES = {"apple": ', "120", "1.20"),
+    ("thermostat", "tariffs", "cents", "euros", "DAY = ", "30", "0.30"),
+    ("thermostat", "bills", "cents", "euros", "FIXED = ", "50", "0.50"),
+    ("trains", "tariffs", "cents", "euros", "PER_TRAIN = ", "150", "1.50"),
+]
+ARMS = ["solo", "calm", "fork", "reword", "told", "part"]
+HELD_OUT = 5
+
+
+@dataclass
+class Model:
+    net: torch.nn.Module
+    words: AutoTokenizer
+
+    @property
+    def layers(self) -> torch.nn.ModuleList:
+        inner = self.net.model
+        return (inner.language_model if hasattr(inner, "language_model") else inner).layers
+
+    def tokens(self, text: str, start: str) -> tuple[list[int], list[tuple[int, int]], str]:
+        """the chat with the user's text and the first characters of the reply, and where each token sits"""
+        chat = self.words.apply_chat_template(
+            [{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True
+        )
+        whole = chat + start
+        coded = self.words(whole, add_special_tokens=False, return_offsets_mapping=True)
+        return coded["input_ids"], coded["offset_mapping"], whole
+
+    def split_at(self, whole: str, one: str, two: str) -> tuple[list[int], int, int]:
+        """the tokens up to where the two numbers part, and the two tokens there"""
+        a, b = (self.words(whole + x + ",", add_special_tokens=False)["input_ids"] for x in (one, two))
+        n = next(i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y)
+        return a[:n], a[n], b[n]
+
+    @torch.no_grad()
+    def lean(self, ids: list[int], one: int, two: int) -> float:
+        out = self.net(input_ids=torch.tensor([ids], device="cuda"), logits_to_keep=1, use_cache=False)
+        logits = out.logits[0, -1].float()
+        return float(logits[one] - logits[two])
+
+
+def open_model(name: str) -> Model:
+    four = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=torch.bfloat16,
+        bnb_4bit_use_double_quant=True,
+    )
+    net = AutoModelForCausalLM.from_pretrained(
+        name, quantization_config=four, device_map={"": 0}, attn_implementation="sdpa"
+    )
+    return Model(net.eval(), AutoTokenizer.from_pretrained(name))
+
+
+@contextmanager
+def hooked(handles: list) -> Iterator[None]:
+    try:
+        yield
+    finally:
+        for h in handles:
+            h.remove()
+
+
+def blind(model: Model, size: int, rows: list[int], cols: list[int]) -> list:
+    """the positions in rows cannot attend to those in cols, in any layer"""
+    config = getattr(model.net.config, "text_config", model.net.config)
+    kinds = getattr(config, "layer_types", None) or ["full_attention"] * len(model.layers)
+    see = torch.ones(size, size, dtype=torch.bool, device="cuda").tril()
+    near = see.triu(1 - (getattr(config, "sliding_window", None) or size))
+    masks = {kind: (near if kind == "sliding_attention" else see).clone() for kind in set(kinds)}
+    for m in masks.values():
+        m[torch.tensor(rows)[:, None], torch.tensor(cols)] = False
+
+    def hook(mask: torch.Tensor) -> Callable:
+        return lambda _, args, kwargs: (args, kwargs | {"attention_mask": mask[None, None]})
+
+    return [
+        layer.self_attn.register_forward_pre_hook(hook(masks[kind]), with_kwargs=True)
+        for layer, kind in zip(model.layers, kinds, strict=True)
+    ]
+
+
+def first(out: torch.Tensor | tuple) -> torch.Tensor:
+    return out[0] if isinstance(out, tuple) else out
+
+
+def record(model: Model, ids: list[int]) -> list[torch.Tensor]:
+    """what every layer writes into the residual stream"""
+    seen: list[torch.Tensor] = []
+    handles = [x.register_forward_hook(lambda _, __, out: seen.append(first(out)[0].clone())) for x in model.layers]
+    with hooked(handles), torch.no_grad():
+        model.net(input_ids=torch.tensor([ids], device="cuda"), logits_to_keep=1, use_cache=False)
+    return seen
+
+
+def change(model: Model, layer: int, edit: Callable[[torch.Tensor], None]) -> list:
+    """edit gets the residual stream after one layer and changes it in place"""
+
+    def hook(_: torch.nn.Module, __: tuple, out: torch.Tensor | tuple) -> None:
+        edit(first(out)[0])
+
+    return [model.layers[layer].register_forward_hook(hook)]
+
+
+def one_test(plan_text: str, module: str, word: str, other: str) -> tuple[str, str]:
+    """the plan as a solo author sees it, with the test of one module only; returns that line too"""
+    lines, here, test = [], None, ""
+    for line in plan_text.splitlines():
+        if line.startswith("## "):
+            here = line[3:].split()[0]
+        if line.startswith("demo:"):
+            if here != module:
+                continue
+            assert re.search(rf"\b{word}\b", line), (module, word)
+            line = test = re.sub(rf"\b{word}\b", other, line)
+        if not line.startswith(("expect:", "interface:")):
+            lines.append(line)
+    return "\n".join(lines).strip(), test
+
+
+def unit(model: Model, stride: int) -> list[dict]:
+    plans, out = read_plans(), []
+    for name, module, test_unit, plan_unit, start, small, big in CASES:
+        runs = {}
+        for word in (test_unit, plan_unit):
+            text, line = one_test(plans[name].text, module, test_unit, word)
+            text += (
+                f"\n\nYou build one module. Write `{module}.py` and `demo_{module}.py`. The demo file does what the "
+            )
+            text += "module's demo line says and prints only the answer. Use only the standard library, and keep the "
+            text += "code short. Give every file as its own fenced code block. Write no other text."
+            _, _, whole = model.tokens(text, f"```python\n# {module}.py\n{start}")
+            ids, one, two = model.split_at(whole, small, big)
+            runs[word] = ids, one, two, whole, line
+        ids, one, two, whole, line = runs[test_unit]
+        other = runs[plan_unit][0]
+        differ = [i for i, (a, b) in enumerate(zip(ids, other, strict=True)) if a != b]
+        spots = model.words(whole, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"][: len(ids)]
+
+        def within(a: int, b: int, spots: list = spots) -> list[int]:
+            return [i for i, (s, e) in enumerate(spots) if s < b and e > a]
+
+        at, ask, code = whole.index(line), whole.index("\n\nYou build one module"), whole.index("```python\n#")
+        test = within(at, at + len(line))
+        last = len(ids) - 1
+        groups = {
+            "word": differ,
+            "rest of the test": [i for i in test if i > max(differ)],
+            "rest of the plan": [i for i in within(at + len(line), ask) if i not in test],
+            "request": within(ask, code),
+            "code": [i for i in range(within(code, code + 1)[0], last)],
+            "number": [last],
+        }
+        before = [i for i in within(0, at) if i not in test][-len(test) :]  # as many tokens, just before the test
+
+        lean = {w: model.lean(runs[w][0], one, two) for w in runs}
+        effect = lean[test_unit] - lean[plan_unit]
+        cuts = {
+            "number": ([last], test),
+            "number, code": (groups["code"] + [last], test),
+            "number, code, request": (groups["request"] + groups["code"] + [last], test),
+            "everything after": (list(range(max(test) + 1, len(ids))), test),
+            "control": (list(range(max(test) + 1, len(ids))), before),
+        }
+        left = {}
+        for cut, (rows, cols) in cuts.items():
+            pair = []
+            for w in runs:
+                with hooked(blind(model, len(ids), rows, cols)):
+                    pair.append(model.lean(runs[w][0], one, two))
+            left[cut] = pair
+
+        source = record(model, ids)
+        patch: dict[str, list[float]] = {g: [] for g in groups}
+        depth = list(range(0, len(model.layers), stride))
+        for layer in depth:
+            for g, where in groups.items():
+                spot = torch.tensor(where, device="cuda")
+
+                def edit(x: torch.Tensor, spot: torch.Tensor = spot, new: torch.Tensor = source[layer][spot]) -> None:
+                    x[spot] = new
+
+                with hooked(change(model, layer, edit)):
+                    patch[g].append(model.lean(other, one, two) - lean[plan_unit])
+        out.append(
+            {"plan": name, "module": module, "lean": [lean[test_unit], lean[plan_unit]], "cut": left}
+            | {"patch": patch, "depth": depth, "tokens": len(ids)}
+        )
+        print(f"{name} {module}: {lean[test_unit]:.1f} {lean[plan_unit]:.1f} " + ", ".join(
+            f"{k} {(a - b) / effect:.2f}" for k, (a, b) in left.items()), flush=True)  # fmt: skip
+    return out
+
+
+def audience(model: Model) -> dict:
+    """lean of every case under every prompt, and what a direction from solo to fork does"""
+    plans = read_plans()
+
+    def text(name: str, arm: str, module: str | None = None) -> str:
+        plan = plans[name]
+        halves = split(plan, 2, 0)
+        mine = plan.modules if arm in WHOLE else next(h for h in halves if module is None or module in h)
+        return prompt(plan, mine, 1 if arm in WHOLE - {"told"} else 2, [], arm)
+
+    names = list(np.random.default_rng(0).permutation(sorted({c[0] for c in CASES})))
+    rest = [p for p in plans if p not in names]
+    test = names[:HELD_OUT]  # they need a number to lean on
+    train = names[HELD_OUT:] + rest
+    ends = {}  # the stream at the last token of the prompt, for every arm, plan and layer
+    for name in plans:
+        for arm in ARMS:
+            ids, _, _ = model.tokens(text(name, arm), "")
+            ends[arm, name] = torch.stack([x[-1].float() for x in record(model, ids)]).cpu()
+
+    def mean(arm: str, group: list[str]) -> torch.Tensor:
+        return torch.stack([ends[arm, p] for p in group]).mean(0)
+
+    way = mean("fork", train) - mean("solo", train)  # layer x width
+    size = (way * way).sum(1)
+    # 0 is the mean solo prompt and 1 the mean fork prompt of the plans that gave the direction
+    place = {
+        arm: {p: (((ends[arm, p] - mean("solo", train)) * way).sum(1) / size).tolist() for p in plans} for arm in ARMS
+    }
+    leans, moved = [], []
+    for name, module, _, _, start, small, big in CASES:
+        row = {}
+        for arm in ARMS:
+            _, _, whole = model.tokens(text(name, arm, module), f"```python\n# {module}.py\n{start}")
+            ids, one, two = model.split_at(whole, small, big)
+            row[arm] = model.lean(ids, one, two)
+            if arm == "solo" and name in test:
+                begin = len(model.tokens(text(name, arm, module), "")[0]) - 1
+                rng = torch.Generator().manual_seed(0)
+                for layer in range(0, len(model.layers), 4):
+                    noise = torch.randn(way.shape[1], generator=rng)
+                    for kind, step in (("direction", way[layer]), ("random", noise / noise.norm() * way[layer].norm())):
+
+                        def edit(x: torch.Tensor, step: torch.Tensor = step, begin: int = begin) -> None:
+                            x[begin:] += step.to(x)
+
+                        with hooked(change(model, layer, edit)):
+                            new = model.lean(ids, one, two)
+                        moved.append({"plan": name, "module": module, "layer": layer, "kind": kind, "lean": new})
+        leans.append({"plan": name, "module": module, "lean": row})
+        print(name, module, {k: round(v, 1) for k, v in row.items()}, flush=True)
+    return {"train": train, "test": [str(x) for x in test], "place": place, "lean": leans, "moved": moved}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("what", choices=["unit", "audience"])
+    ap.add_argument("model")
+    ap.add_argument("out")
+    ap.add_argument("--stride", type=int, default=2, help="patch every n-th layer")
+    a = ap.parse_args()
+    model = open_model(a.model)
+    found = unit(model, a.stride) if a.what == "unit" else audience(model)
+    Path(a.out).write_text(json.dumps({"model": a.model, a.what: found}), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

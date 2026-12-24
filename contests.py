@@ -69,7 +69,8 @@ def fetch() -> None:
             rows = pq.read_table(io.BytesIO(r.read())).to_pylist()
         for row in rows:
             text = row["description"]
-            pairs = [p for kind in ("public", "private", "generated") for p in zip(*row[f"{kind}_tests"].values())]
+            kinds = [row[f"{kind}_tests"] for kind in ("public", "private", "generated")]
+            pairs = [p for t in kinds for p in zip(t["input"], t["output"], strict=True)]
             tests = [(i, o) for i, o in pairs if len(i) < 5000 and len(o) < 900][:TESTS]
             clear = "<image>" not in text and not MANY.search(text) and not row["input_file"]
             if 0 < row["cf_rating"] <= HARDEST and clear and len(tests) >= 3:
