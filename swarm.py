@@ -5,8 +5,8 @@ A plan is a markdown file. Each section is a module and `(uses x)` names the mod
 small script must print, `expect:` is the answer, which no agent ever sees, and `interface:` is one way to call the
 module, which agents see only if it is pinned. Everything else about how modules talk is left open.
 
-    python swarm.py solo plans/*.md --model qwen3.5-4b --runs 32      # one agent writes everything
-    python swarm.py fork plans/*.md --model qwen3.5-4b --agents 8     # each agent writes its share, blind
+    python swarm.py solo plans/*.md --model qwen3.5-4b --out runs/q.jsonl   # one agent writes everything
+    python swarm.py fork plans/*.md --model qwen3.5-4b --out runs/q.jsonl   # each agent writes its share, blind
 """
 
 import argparse
@@ -34,6 +34,25 @@ writing the other modules right now.
 {demos} The modules of the others are not in your copy yet. For each one that your code needs, also write a small \
 stand-in under its real file name, so that your demos run today. At the merge the stand-ins are deleted and the real \
 modules take their place."""
+
+TOLD = """{plan}
+
+{agents} engineers are building this project. Each one starts from this plan at the same moment, in a private copy of \
+the repository, and nobody can talk to anybody else until everything is merged. Each one writes every module. At the \
+merge every module is taken from the copy of one of the engineers, so your modules will run next to modules that \
+others wrote. You write {files}.
+
+{demos}"""
+
+PART = """{plan}
+
+You build one part of the project. Write {files}.
+
+{demos} The other modules are not in your copy yet. For each one that your code needs, also write a small stand-in \
+under its real file name, so that your demos run today. Later the stand-ins are deleted and the real modules take \
+their place."""
+
+ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART}
 
 DEMOS = """Each demo file is a short script that uses its module to do what the module's demo line says and prints \
 only the answer."""
@@ -78,9 +97,9 @@ def read_plan(path: str | Path) -> Plan:
     return Plan(Path(path).stem, text, uses, expect)
 
 
-def prompt(plan: Plan, mine: list[str], agents: int, pins: list[str]) -> str:
+def prompt(plan: Plan, mine: list[str], agents: int, pins: list[str], arm: str) -> str:
     files = ", ".join(f"`{m}.py`, `demo_{m}.py`" for m in mine)
-    head = (SOLO if agents == 1 else FORK).format(plan=plan.brief(pins), files=files, agents=agents, demos=DEMOS)
+    head = ARMS[arm].format(plan=plan.brief(pins), files=files, agents=agents, demos=DEMOS)
     return head + "\n" + FORMAT.format(example=plan.modules[0])
 
 
@@ -88,7 +107,7 @@ def read_files(reply: str) -> dict[str, str]:
     """{module: source}; a file starts at the line with its name, just above or inside a code fence"""
     files, name, inside = {}, "", "```" not in reply
     for line in reply.splitlines():
-        if line.startswith("```"):
+        if line.strip().startswith("```"):
             inside, name = not inside, "" if inside else name
         elif head := HEADER.fullmatch(line):
             name = head[1]
@@ -146,12 +165,15 @@ def ask_claude(model: str, text: str) -> dict:
 
 
 def key(run: dict) -> tuple:
-    return run["plan"], tuple(run["pins"]), run["agents"], tuple(run["mine"]), run["seed"]
+    """what makes two runs the same; early logs have no arm"""
+    arm = run.get("arm", "solo" if run["agents"] == 1 else "fork")
+    who = run["model"], run["temperature"], arm, run["seed"]
+    return run["plan"], tuple(run["pins"]), run["agents"], tuple(run["mine"]), *who
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["solo", "fork"])
+    ap.add_argument("arm", choices=ARMS)
     ap.add_argument("plans", nargs="+")
     ap.add_argument("--model", required=True, help="a name for the log; the server decides what actually answers")
     ap.add_argument("--agents", type=int, default=8)
@@ -171,39 +193,40 @@ def main() -> None:
     jobs = []
     for path in a.plans:
         plan = read_plan(path)
-        agents = 1 if a.mode == "solo" else a.agents
+        agents = 1 if a.arm == "solo" else a.agents
         pins = [m for m in plan.modules if a.pin == "all" or m in a.pin.split(",")]
-        shares = {tuple(b) for s in range(a.splits) for b in split(plan, agents, s)}
+        whole = a.arm in ("solo", "told")
+        shares = {tuple(b) for s in range(a.splits) for b in ([plan.modules] if whole else split(plan, agents, s))}
         for mine in sorted(shares):
             for seed in range(a.runs):
                 job = {"plan": plan.name, "pins": pins, "agents": agents, "mine": list(mine), "seed": seed}
+                job |= {"arm": a.arm, "model": a.model, "temperature": None if a.claude else a.temperature}
                 if key(job) not in done:
-                    jobs.append((job, prompt(plan, list(mine), agents, pins)))
+                    jobs.append((job, prompt(plan, list(mine), agents, pins, a.arm)))
     random.Random(0).shuffle(jobs)  # so that a cut-off run is still a fair sample
 
     out.parent.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(a.slots) as pool, out.open("a", encoding="utf-8") as log:
-        asked = {
-            pool.submit(ask_claude, a.model, text)
-            if a.claude
-            else pool.submit(ask, a.url, text, job["seed"], a.temperature, a.max_tokens): job
-            for job, text in jobs
-        }
+    failed: list[Exception] = []
+
+    def answer(job: dict, text: str) -> dict | None:
+        """after the first failure nothing more is asked, but every answer on its way is kept"""
+        if failed:
+            return None
+        try:
+            return ask_claude(a.model, text) if a.claude else ask(a.url, text, job["seed"], a.temperature, a.max_tokens)
+        except Exception as e:
+            failed.append(e)
+            return None
+
+    with ThreadPoolExecutor(a.slots) as pool, out.open("a", encoding="utf-8", newline="\n") as log:
+        asked = {pool.submit(answer, job, text): job for job, text in jobs}
         for n, future in enumerate(as_completed(asked), 1):
-            print(
-                json.dumps(
-                    {
-                        **asked[future],
-                        "model": a.model,
-                        "temperature": None if a.claude else a.temperature,
-                        **future.result(),
-                    }
-                ),
-                file=log,
-                flush=True,
-            )
-            print(f"\r{n}/{len(jobs)}", end="", flush=True)
+            if reply := future.result():
+                print(json.dumps(asked[future] | reply), file=log, flush=True)
+                print(f"\r{n}/{len(jobs)}", end="", flush=True)
     print()
+    if failed:
+        raise failed[0]
 
 
 if __name__ == "__main__":

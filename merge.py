@@ -47,6 +47,7 @@ class Run:
     seed: int
     model: str
     files: dict[str, str]
+    arm: str = "solo"
     home: dict[str, bool] = field(default_factory=dict)  # does each of my demos pass in my own copy?
 
     @property
@@ -119,8 +120,18 @@ def load(path: str | Path, plans: dict[str, Plan], sandbox: Sandbox) -> list[Run
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         r = json.loads(line)
         if r["plan"] in plans:
+            arm = r.get("arm", "solo" if r["agents"] == 1 else "fork")
             runs.append(
-                Run(r["plan"], r.get("pins", []), r["agents"], r["mine"], r["seed"], r["model"], read_files(r["reply"]))
+                Run(
+                    r["plan"],
+                    r.get("pins", []),
+                    r["agents"],
+                    r["mine"],
+                    r["seed"],
+                    r["model"],
+                    read_files(r["reply"]),
+                    arm,
+                )
             )
     jobs = [(r, m) for r in runs for m in r.mine]
     for (r, m), answer in zip(jobs, sandbox([(r.files, f"demo_{m}") for r, m in jobs]), strict=True):
@@ -153,6 +164,7 @@ class Team:
 
     @property
     def alive(self) -> bool:
+        assert self.answers, "check the team first"
         return all(self.passed.values())
 
 

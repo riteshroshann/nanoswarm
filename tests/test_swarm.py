@@ -1,0 +1,61 @@
+"""Asking models: replies are read correctly and none that was paid for is lost."""
+
+import json
+import sys
+
+import pytest
+
+import swarm
+from merge import HERE, Sandbox
+
+
+def test_reads_files_inside_and_outside_fences():
+    want = {"a": "x = 1\n", "demo_a": "print(1)\n"}
+    assert swarm.read_files("```python\n# a.py\nx = 1\n```\n\n**demo_a.py**\n```\nprint(1)\n```") == want
+    assert swarm.read_files(" ```python\n# a.py\nx = 1\n```\n```\n# demo_a.py\nprint(1)\n```") == want
+    assert swarm.read_files("# a.py\nx = 1\n# demo_a.py\nprint(1)") == want
+
+
+def test_a_failed_call_stops_the_queue_and_keeps_the_answers(tmp_path, monkeypatch):
+    asked = []
+
+    def ask(model, text):
+        asked.append(text)
+        if len(asked) == 3:
+            raise RuntimeError("limit")
+        return {"reply": "", "stop": "end", "tokens": 0}
+
+    out = tmp_path / "log.jsonl"
+    monkeypatch.setattr(swarm, "ask_claude", ask)
+    args = ["solo", str(HERE / "plans" / "shop.md"), "--claude", "--model", "m", "--slots", "1", "--runs", "50"]
+    monkeypatch.setattr(sys, "argv", ["swarm.py", *args, "--out", str(out)])
+    with pytest.raises(RuntimeError):
+        swarm.main()
+    assert len(asked) < 50
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_arms_and_settings_do_not_share_a_key():
+    run = {"plan": "p", "pins": [], "agents": 2, "mine": ["a"], "seed": 0, "model": "m", "temperature": 0.7}
+    assert swarm.key(run) == swarm.key(run | {"arm": "fork"})
+    assert len({swarm.key(run | x) for x in ({}, {"arm": "part"}, {"model": "n"}, {"temperature": 0})}) == 4
+
+
+def test_a_noisy_job_cannot_break_the_others():
+    noisy = {"m": "import os\nos.write(1, b'noise\\n')\nprint('mine')"}
+    first, second = Sandbox()([(noisy, "m"), ({"n": "print(2)"}, "n")])
+    assert (first["out"], second["out"]) == ("mine\n", "2\n")
+
+
+def test_each_arm_changes_only_what_it_should():
+    plan = swarm.read_plan(HERE / "plans" / "shop.md")
+    half = plan.modules[:4]
+    text = {a: swarm.prompt(plan, plan.modules if a in ("solo", "told") else half, 2, [], a) for a in swarm.ARMS}
+    assert {a for a, t in text.items() if "engineers" in t} == {"fork", "told"}
+    assert {a for a, t in text.items() if "stand-in" in t} == {"fork", "part"}
+    assert {a for a, t in text.items() if "demo_loyalty.py" in t} == {"solo", "told"}
+
+
+def test_logs_are_plain_json():
+    for path in (HERE / "runs").glob("*.jsonl"):
+        assert all(json.loads(line)["reply"] for line in path.read_text(encoding="utf-8").splitlines())

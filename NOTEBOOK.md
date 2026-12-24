@@ -35,7 +35,7 @@ Claude models are asked through Claude Code 2.1.322 at low effort, without tools
 | 09:08 IST | 21a8ce8 | `python swarm.py solo plans/*.md --claude --model claude-sonnet-5-6 --runs 4 --slots 8` | `runs/claude-sonnet-5-6.jsonl` | 64 of 64, not scored |
 | 09:10 IST | 21a8ce8 | `python swarm.py solo plans/*.md --claude --model claude-haiku-5-5 --runs 4 --slots 8` | `runs/claude-haiku-5-5.jsonl` | stopped by hand at 56 of 64, not scored |
 
-The first four Opus runs of each plan came from the same command with `--runs 4`. Blind forks: not run. Local models on the final plans: not run.
+The first four Opus runs of each plan came from the same command with `--runs 4`. The blind forks came a day later and are described below.
 
 ## Forecast for Opus, written before its first blind fork
 
@@ -58,8 +58,29 @@ The blind forks use the same split of each plan. The final forecast will use all
 | 2 | 0.549 [0.402, 0.700] | 0.650 [0.494, 0.803] | -0.101 [-0.291, 0.084] | 0.318 |
 | 8 | 0.320 [0.161, 0.501] | 0.359 [0.201, 0.532] | -0.039 [-0.212, 0.151] | 0.280 |
 
-Sampling noise alone would give misses near 0.09 and 0.12. Guessing the average of the other plans misses by 0.289 and 0.311, so the forecast is no better than that. The averages look close only because large misses in both directions cancel: `genome` with two agents was forecast at 0.14 and came out at 1.00, `election` at 0.81 and 0.16.
+Sampling noise alone would give misses near 0.09 and 0.12. Guessing the average of the other plans misses by 0.289 and 0.311, so with 16 plans the forecast cannot be shown to beat that (at eight agents it does slightly better). The averages look close only because large misses in both directions cancel: `genome` with two agents was forecast at 0.14 and came out at 1.00, `election` at 0.81 and 0.16.
 
 **Prediction 2 failed.** The miss at two agents is just over 0.10, and it leans the other way from what was predicted. Four agents: not run.
 
 A lead, not a result: blind authors choose different interfaces from solo authors. In `genome`, the solo programs mostly write `readings(dna)`, while all eight blind halves write `codons(dna, reading)`.
+
+## Experiment 2: what makes the model switch dialect?
+
+Written on 24 December 2026, before any call for the two new arms.
+
+Seen by then: in the runs above, halves of solo programs fit each other in about 0.55 of merges and blind halves in 0.65, but a solo half fits a blind half in only about 0.29. The same model seems to follow one set of conventions when it writes everything alone and another when it writes a part of a team project. The two prompts differ in three ways, so the cause is open. Two new arms on the same 16 plans and the same two-agent split pull them apart:
+
+| Arm | Told about other engineers | Writes | Stand-ins | Runs |
+|---|---|---|---|---|
+| `solo` | no | everything | no | 16 per plan, done |
+| `told` | yes | everything | no | 16 per plan |
+| `part` | no | half | yes | 8 per half |
+| `fork` | yes | half | yes | 8 per half, done |
+
+To see whether the hosted model drifted between days, 4 solo programs per plan and 2 blind runs per half are repeated on the same day as the new arms.
+
+**Measure, fixed in advance.** Survival of merges between one half from the new arm and one half from the existing `fork` runs, averaged over both directions and all pairs, then over plans. For reference it is about 0.29 for `solo` and 0.65 for `fork` itself.
+
+**Reading, fixed in advance.** Above 0.50: this ingredient is enough to switch the dialect. Below 0.40: it is not. In between: undecided.
+
+**Prediction.** `told` ends above 0.50, because knowing about others changes how one writes. `part` ends below 0.40. If it is the other way round, the switch comes from writing a part, not from awareness of a team. If neither moves, only the combination matters.

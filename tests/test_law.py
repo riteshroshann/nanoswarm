@@ -17,7 +17,7 @@ PLAN = Plan("toy", "", USES, dict.fromkeys(USES, "yes"))
 def world(sides: dict[tuple[str, str], int], runs: int) -> tuple[list[Run], dict]:
     """each run picks one of `sides[e]` equally likely conventions for every interface e"""
     rng = random.Random(0)
-    team = [Run("toy", [], 1, list(USES), i, "", {}, dict.fromkeys(USES, True)) for i in range(runs)]
+    team = [Run("toy", [], 1, list(USES), i, "", {}, home=dict.fromkeys(USES, True)) for i in range(runs)]
     return team, {(id(r), e): rng.randrange(k) for r in team for e, k in sides.items()}
 
 
@@ -62,6 +62,18 @@ def test_no_run_meets_itself_and_broken_parts_stay_out():
     assert len(teams) == 200
     assert all(len({id(r) for _, r in t.shares}) == 3 and t.shares[0][1] is not runs[0] for t in teams)
     assert any(t.shares[1][1] is runs[0] for t in teams)
+
+
+def test_error_counts_a_run_once_for_all_its_roles():
+    """some runs are bad in every role, so the roles do not average out"""
+    runs, _ = world({}, 20)
+    bad = {id(r) for r in runs[:5]}
+    teams = draw(PLAN, [(mine, runs) for mine in cuts(PLAN, 2)[0]], 4000)
+    for t in teams:
+        t.answers = {"a": {"out": "no" if any(id(r) in bad for _, r in t.shares) else "yes", "err": ""}}
+    mean, error = survival(teams)
+    assert mean == pytest.approx(15 / 20 * 14 / 19, abs=0.03)
+    assert error == pytest.approx(2 * 0.75 * math.sqrt(0.75 * 0.25 / 19), rel=0.15)
 
 
 def test_equal_cuts():

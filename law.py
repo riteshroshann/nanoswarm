@@ -1,14 +1,14 @@
 """
-What solo runs say about a team that has not been hired yet.
+The arithmetic of merges: error bars, interfaces, cuts and forecasts.
 
-Everything rests on one bet: an agent who writes part of a plan blind makes the same choices as an agent who writes all
-of it. Then parts cut from solo programs behave like parts written by a real team, and swarms can be simulated for free.
+It was written for a bet that failed: that parts cut from solo programs behave like parts written by a real team. For
+Opus they do not (see NOTEBOOK.md). The arithmetic holds for any set of runs, as long as they come from the same arm.
 """
 
 import math
 from collections import defaultdict
 from itertools import combinations
-from statistics import fmean, variance
+from statistics import fmean
 
 import numpy as np
 
@@ -19,16 +19,18 @@ Edge = tuple[str, str]  # (the module that offers an interface, a module that us
 
 def survival(teams: list[Team]) -> tuple[float, float]:
     """
-    Share of teams alive, and its standard error. Teams that share a run are not independent, so the error comes from
-    how much the outcome depends on each run: sum over shares of var(mean outcome given the run) / number of runs.
+    Share of teams alive, and its standard error. Teams that share a run are not independent, so the error adds up how
+    far each run pulls the mean, over every role it plays. It is blind to conventions that no run has shown yet.
     """
-    error = 0.0
+    mean, pull, size = fmean(t.alive for t in teams), defaultdict(float), {}
     for a in range(len(teams[0].shares)):
         given = defaultdict(list)
         for t in teams:
             given[id(t.shares[a][1])].append(t.alive)
-        error += variance([fmean(v) for v in given.values()]) / len(given) if len(given) > 1 else 0
-    return fmean(t.alive for t in teams), math.sqrt(error)
+        for run, alive in given.items():
+            pull[run] += (fmean(alive) - mean) / len(given)
+            size[run] = len(given)
+    return mean, math.sqrt(sum(p * p * size[r] / max(size[r] - 1, 1) for r, p in pull.items()))
 
 
 def edges(plan: Plan) -> list[Edge]:

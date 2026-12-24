@@ -33,6 +33,9 @@ class Files(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 
 def child(job, pipe):
     signal.alarm(SECONDS)
+    null = os.open(os.devnull, os.O_RDWR)
+    for fd in 0, 1, 2:  # answers travel on the real stdout, so a job must not reach it
+        os.dup2(null, fd)
     resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
     out, err = io.StringIO(), ""
     sys.stdout, sys.stderr, sys.stdin = out, io.StringIO(), io.StringIO()
