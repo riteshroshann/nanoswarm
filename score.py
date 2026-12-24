@@ -18,11 +18,11 @@ from swarm import split
 WIDTHS = 2, 4, 8
 
 
-def teams_of(plans: dict, runs: list[Run], draws: int) -> dict[tuple, list[Team]]:
+def teams_of(plans: dict, runs: list[Run], draws: int, pinned: bool = False) -> dict[tuple, list[Team]]:
     """{(kind, plan, width): teams}, spliced from solo runs and replayed from blind forks on the same first split"""
     solo, fork = defaultdict(list), defaultdict(list)
     for r in runs:
-        if not r.pins:
+        if bool(r.pins) == pinned:
             (solo[r.plan] if r.agents == 1 else fork[r.plan, r.agents, tuple(r.mine)]).append(r)
     teams = {}
     for name, plan in plans.items():
@@ -44,11 +44,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("logs", nargs="+")
     ap.add_argument("--draws", type=int, default=200, help="merges per plan, width and kind")
+    ap.add_argument("--pinned", action="store_true", help="score the runs that saw the interfaces, not the others")
     a = ap.parse_args()
     plans, sandbox = read_plans(), Sandbox()
     for log in a.logs:
         runs = load(log, plans, sandbox)
-        teams = teams_of(plans, runs, a.draws)
+        teams = teams_of(plans, runs, a.draws, a.pinned)
         check([t for ts in teams.values() for t in ts], sandbox)
         alive = {k: survival(ts) for k, ts in teams.items()}
         print(f"\n{Path(log).stem}")

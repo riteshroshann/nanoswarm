@@ -109,3 +109,26 @@ Written on 24 December 2026, before any of these calls.
 **Second model.** Sonnet 5.6, the same four arms, plans, split and run counts as Opus. Predictions: (a) a solo half fits a blind half at least 0.10 less often than the average of solo with solo and blind with blind, with a 95 percent interval over plans that excludes zero; (b) `told` and `part` halves both fit blind halves better than solo halves do; (c) `told` programs forecast the survival of blind pairs plan by plan with a smaller mean miss than `solo` programs. Point (c) was noticed in the Opus data after the fact, so Sonnet is its first real test.
 
 **Fix.** Opus blind teams of two and of eight on the same splits, with every interface written into the plan (`--pin all`). Prediction: survival above 0.95 at both widths.
+
+### Result so far
+
+24 December 2026, runs at commit 851a9db. A usage limit stopped two logs early: `sonnet-part` at 230 of 256 and `opus-pinned` at 617 of 768. The rest is being filled in and the numbers will be scored again.
+
+`python dialect.py runs/claude-sonnet-5-6.jsonl runs/sonnet-told.jsonl runs/sonnet-part.jsonl`. Every demo passes at home.
+
+| Sonnet half from | With a blind half | With its own kind |
+|---|---|---|
+| `solo` | 0.377 [0.202, 0.570] | 0.551 [0.389, 0.720] |
+| `told` | 0.503 [0.373, 0.643] | 0.520 [0.398, 0.649] |
+| `part` | 0.571 [0.434, 0.712] | 0.548 [0.415, 0.689] |
+| `fork` | 0.583 [0.439, 0.731] | same |
+
+- (a) **Held.** Mixed teams survive 0.192 [0.078, 0.323] less often than the average of the pure ones.
+- (b) **Held.** Against blind halves, `told` gains 0.127 [0.047, 0.211] over `solo` and `part` gains 0.194 [0.094, 0.306].
+- (c) **Not confirmed.** The forecast from `told` misses by 0.144 per plan and the one from `solo` by 0.152, a difference of -0.008 [-0.109, 0.091]. For Opus the same comparison was 0.159 against 0.314, seen after the fact.
+
+**Fix**, `python score.py --pinned runs/opus-pinned.jsonl`: with every interface written into the plan, every sampled Opus team survives: 1.000 with two agents over 16 plans and 1.000 with eight agents over the 15 plans that have enough runs. Without them it was 0.650 and 0.359. The interfaces were written together with the plan and its reference solution, so this shows what a good contract is worth, not that a swarm would write one.
+
+## Experiment 4: can a lead write the contract?
+
+Written on 24 December 2026, before any of these calls. One Opus call per plan sees the plan without interfaces and writes one interface line per module (`lead.py`). Eight blind Opus agents then build from the plan with those lines, 4 runs per module. Two independent leads per plan, scored separately and then averaged. Prediction: survival with eight agents above 0.90, against 0.36 without a lead.
