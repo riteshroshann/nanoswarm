@@ -12,6 +12,7 @@ from typing import NamedTuple
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import font_manager
 from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
@@ -88,7 +89,7 @@ UNITS = {  # who stores numbers in the unit of the plan: logs with the original 
     "Haiku": (["haiku"], [], []),
 }
 TURNED = {"Opus": (OPUS, "opus-turned"), "Sonnet": (SONNET, "sonnet-turned")}
-BLUE, ORANGE, WRONG, SLATE, INK, GREY = "#1c7ed6", "#e8590c", "#c2255c", "#ced4da", "#1f2933", "#66707a"
+BLUE, ORANGE, WRONG, SLATE, INK, GREY = "#1f6fb5", "#d1541a", "#b01e55", "#ced4da", "#1f2933", "#66707a"
 Cell = tuple[float, float, float]
 
 
@@ -275,9 +276,27 @@ def copied() -> dict[str, dict[str, dict[str, list[int]]]]:
     return out
 
 
+def look() -> None:
+    """the typeface and the quiet frame of every chart; they are drawn as wide as the text, so sizes are true"""
+    for file in Path("paper/fonts").glob("*.ttf"):
+        font_manager.fontManager.addfont(file)
+    mpl.rcParams |= {
+        "font.family": "Source Sans 3",
+        "font.size": 8.5,
+        "text.color": INK,
+        "axes.titlesize": 9.5,
+        "axes.titleweight": 600,
+        "axes.titlecolor": INK,
+        "legend.fontsize": 8.5,
+        "pdf.fonttype": 42,
+        "ytick.alignment": "center_baseline",
+        "figure.constrained_layout.wspace": 0.08,
+    }
+
+
 def draw_units(count: dict) -> None:
     """the same modules under three prompts that differ only in the test"""
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.1), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(6, 2.35), sharey=True, layout="constrained")
     shown = ("bare", "plan", "other")
     for ax, model in zip(axes, MODELS, strict=True):
         for arm, color, name, side in (("solo", ORANGE, "works alone", -0.18), ("fork", BLUE, "in a blind team", 0.18)):
@@ -285,7 +304,7 @@ def draw_units(count: dict) -> None:
             ax.bar([i + side for i in range(3)], y, 0.32, color=color, label=name)
             for i, v in enumerate(y):
                 ax.annotate(
-                    f"{v:.0%}", (i + side, v), (0, 2), textcoords="offset points", ha="center", color=INK, fontsize=7
+                    f"{v:.0%}", (i + side, v), (0, 2), textcoords="offset points", ha="center", color=INK, fontsize=8
                 )
         ax.set_ylim(0, 1.12)
         ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
@@ -294,8 +313,8 @@ def draw_units(count: dict) -> None:
         ax.set_axisbelow(True)
         ax.tick_params(length=0, colors=GREY)
         ax.spines[:].set_visible(False)
-        ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
-    fig.supylabel("code keeps the plan's unit", fontsize=8, color=GREY)
+        ax.set_title(f"{model} 5.6", loc="left", color=INK)
+    fig.supylabel("code keeps the plan's unit", fontsize=8.5, color=GREY)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
     save(fig, "units", picture=True)
 
@@ -303,7 +322,7 @@ def draw_units(count: dict) -> None:
 def style(ax, labels: list[str]) -> None:
     ax.set_yticks(range(len(labels)), labels)
     ax.invert_yaxis()
-    ax.set_xlim(0, 1.02)
+    ax.set_xlim(-0.02, 1.02)
     ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0", "0.25", "0.5", "0.75", "1"])
     ax.grid(axis="x", color="#e6e6e6", lw=0.6)
     ax.set_axisbelow(True)
@@ -321,11 +340,11 @@ def save(fig, name: str, picture: bool = False) -> None:
 
 def draw_fit(shape: dict) -> None:
     """the main result under every condition"""
-    fig, ax = plt.subplots(figsize=(5.5, 3.6), layout="constrained")
+    fig, ax = plt.subplots(figsize=(6, 3.8), layout="constrained")
     y, places, names = 0.0, [], []
     for title, rows in FIT.items():
         ax.annotate(title, (0, y), (-4, 0), textcoords="offset points", ha="right", va="center", color=INK,
-                    fontsize=8, fontweight="bold", annotation_clip=False)  # fmt: skip
+                    fontsize=8.5, fontweight=600, annotation_clip=False)  # fmt: skip
         for name, label in rows.items():
             y += 1
             alone, mixed, team = (shape[f"{name}{kind}"] for kind in ("Alone", "Mixed", "Team"))
@@ -338,17 +357,17 @@ def draw_fit(shape: dict) -> None:
                 ax.plot([low, high], [y + lift] * 2, color=color, lw=1.3, alpha=0.38, zorder=1, solid_capstyle="round")
                 ax.plot(value, y + lift, mark, color=color, ms=size, mec="white", mew=0.7, zorder=2)
             gap = shape[f"{name}Distance"][0]
-            ax.annotate(f"{gap:.2f}", (0.9, y), ha="center", va="center", color=INK, fontsize=8, fontweight="bold")
+            ax.annotate(f"{gap:.2f}", (0.9, y), ha="center", va="center", color=INK, fontsize=8.5, fontweight=600)
             places.append(y)
             names.append(label)
         y += 1.25
     style(ax, names)
     ax.set_yticks(places, names)
     ax.set_ylim(y - 0.6, -0.6)
-    ax.annotate("distance", (0.9, 0), ha="center", va="center", color=GREY, fontsize=8)
-    ax.set_xlim(0, 0.95)
+    ax.annotate("distance", (0.9, 0), ha="center", va="center", color=GREY, fontsize=8.5)
+    ax.set_xlim(-0.01, 0.95)
     ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8], ["0", "0.2", "0.4", "0.6", "0.8"])
-    ax.set_xlabel("share of merges in which every test still passes", fontsize=8, color=GREY)
+    ax.set_xlabel("share of merges in which every test still passes", fontsize=8.5, color=GREY)
     marks = [
         Line2D([], [], ls="", marker=m, color=c, ms=s, mec="white", label=name)
         for m, c, s, name in (
@@ -362,7 +381,7 @@ def draw_fit(shape: dict) -> None:
 
 
 def draw_plans(by: dict) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 3.1), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(6, 3.5), sharey=True, layout="constrained")
     order = sorted(by["Opus solo fork"], key=lambda p: by["Opus solo fork"][p] - by["Opus fork fork"][p])
     for ax, model in zip(axes, MODELS, strict=True):
         for i, p in enumerate(order):
@@ -382,8 +401,8 @@ def draw_plans(by: dict) -> None:
                 label=None if i else "solo half with team half",
             )
         style(ax, order)
-        ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
-    fig.supxlabel("share of merges in which every test still passes", fontsize=8, color=GREY)
+        ax.set_title(f"{model} 5.6", loc="left", color=INK)
+    fig.supxlabel("share of merges in which every test still passes", fontsize=8.5, color=GREY)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
     save(fig, "plans")
 
@@ -391,7 +410,7 @@ def draw_plans(by: dict) -> None:
 def draw_contracts(by: dict) -> None:
     """how merges end when the agents share nothing, only signatures, or whole interface lines"""
     rows = {"none": "nothing", "signatures": "signatures only", "reference": "signatures, units\nand return values"}
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.0), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(6, 2.2), sharey=True, layout="constrained")
     for ax, n in zip(axes, (2, 8), strict=True):
         for i, k in enumerate(rows):
             left = 0.0
@@ -411,13 +430,13 @@ def draw_contracts(by: dict) -> None:
                             if color == WRONG
                             else (left + 0.75 * value, i - 0.44, "right", GREY)
                         )
-                    ax.annotate(f"{value:.2f}", (x, y), ha=align, va="center", color=ink, fontsize=7.5)
+                    ax.annotate(f"{value:.2f}", (x, y), ha=align, va="center", color=ink, fontsize=8.2)
                 left += value
         style(ax, list(rows.values()))
         ax.grid(visible=False)
         ax.set_xticks([])
         ax.set_ylim(2.45, -0.65)
-        ax.set_title(f"{n} blind agents", loc="left", fontsize=9, color=INK)
+        ax.set_title(f"{n} blind agents", loc="left", color=INK)
     marks = [
         Rectangle((0, 0), 1, 1, color=c, label=name)
         for c, name in ((INK, "works"), (SLATE, "crashes"), (WRONG, "wrong answer, no error"))
@@ -429,7 +448,7 @@ def draw_contracts(by: dict) -> None:
 def draw_dialects(every: dict[str, Table], show: list[str], name: str) -> None:
     """the raw merges of some plans; runs that fit the same partners stand next to each other"""
     high = len(show) // 4
-    fig, axes = plt.subplots(high, 4, figsize=(5.5, 0.35 + 1.4 * high), layout="constrained")
+    fig, axes = plt.subplots(high, 4, figsize=(6, 0.4 + 1.5 * high), layout="constrained")
     for i, (ax, p) in enumerate(zip(axes.flat, show, strict=True)):
         t = every[p]
         rows, cols = (by_dialect(m, side == "fork") for m, side in ((t.fits, t.left), (t.fits.T, t.right)))
@@ -448,9 +467,9 @@ def draw_dialects(every: dict[str, Table], show: list[str], name: str) -> None:
         ax.tick_params(length=0, colors=GREY)
         ax.tick_params(axis="y", pad=8)
         ax.spines[:].set_visible(False)
-        ax.set_title(p, loc="left", fontsize=8.5, color=INK, pad=8)
-    fig.supxlabel("second half", fontsize=8, color=GREY)
-    fig.supylabel("first half", fontsize=8, color=GREY)
+        ax.set_title(p, loc="left", color=INK, pad=8)
+    fig.supxlabel("second half", fontsize=8.5, color=GREY)
+    fig.supylabel("first half", fontsize=8.5, color=GREY)
     save(fig, name, picture=name == "dialects")
 
 
@@ -459,12 +478,17 @@ def by_dialect(fits: np.ndarray, team: np.ndarray) -> list[int]:
     return sorted(range(len(fits)), key=lambda i: (team[i], -fits[i].sum(), tuple(-fits[i])))
 
 
+def signed(x: float) -> str:
+    """two decimals and a real minus sign; adding zero turns -0.0 into 0.0"""
+    return f"{round(x, 2) + 0.0:.2f}".replace("-", r"\ensuremath{-}")
+
+
 def numbers(by: dict, extra: dict, shape: dict, count: dict, taken: dict) -> str:
     """LaTeX macros, so that no number in the text is typed by hand"""
     out = {}
 
     def put(name: str, cell: Cell) -> None:
-        value, low, high = (f"{round(x, 2) + 0.0:.2f}" for x in cell)  # adding zero turns -0.0 into 0.0
+        value, low, high = (signed(x) for x in cell)
         out[name], out[name + "CI"] = value, f"{value} [{low}, {high}]"
 
     for model in MODELS:
@@ -503,13 +527,7 @@ def numbers(by: dict, extra: dict, shape: dict, count: dict, taken: dict) -> str
 
 
 def main() -> None:
-    mpl.rcParams |= {
-        "font.family": "Arial",
-        "font.size": 8,
-        "pdf.fonttype": 42,
-        "legend.fontsize": 8,
-        "figure.constrained_layout.wspace": 0.08,
-    }
+    look()
     by_plan, extra = measure()
     shape, count, taken = geometry() | words() | blame(), units(), copied()
     out = json.dumps(

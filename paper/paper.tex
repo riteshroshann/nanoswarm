@@ -1,14 +1,28 @@
-\documentclass[10.5pt]{extarticle}
-\usepackage[letterpaper,textwidth=6in,textheight=9in]{geometry}
+\documentclass[10pt]{extarticle}
+\usepackage[letterpaper,textwidth=6in,textheight=8.9in,headsep=18pt]{geometry}
 \usepackage{amsmath}
-\usepackage[xcharter,vvarbb]{newtxmath}
-\usepackage{graphicx,array,booktabs,longtable,url,microtype,enumitem,xcolor,tikz}
+\usepackage{newpxmath}
+\usepackage{graphicx,array,booktabs,longtable,url,microtype,enumitem,xcolor,tikz,fancyhdr,needspace}
 \usetikzlibrary{arrows.meta,patterns,calc}
 \input{look.tex}
-\usepackage[font=small,labelfont=bf]{caption}
+\linespread{1.06}
+\usepackage{caption}
+\DeclareCaptionFont{sans}{\sffamily\fontsize{8.8}{11.2}\selectfont}
+\captionsetup{font=sans,labelfont={bf,color=ink},labelsep=period,justification=raggedright,singlelinecheck=false}
+\captionsetup[table]{skip=5pt}
+\newcommand{\tablefont}{\raggedright\sffamily\fontsize{8.8}{11.4}\selectfont\setlength{\tabcolsep}{5pt}}
 \usepackage[compact]{titlesec}
-\titleformat*{\section}{\Large\bfseries\sffamily\color{ink}}
-\titleformat*{\subsection}{\large\bfseries\sffamily\color{ink}}
+\titleformat*{\section}{\fontsize{14}{17}\selectfont\bfseries\sffamily\color{ink}}
+\titleformat*{\subsection}{\fontsize{11}{14}\selectfont\bfseries\sffamily\color{ink}}
+\titlespacing*{\section}{0pt}{16pt plus 3pt minus 2pt}{5pt}
+\titlespacing*{\subsection}{0pt}{11pt plus 2pt minus 2pt}{3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\sffamily\fontsize{8}{10}\selectfont\color{grey}The Test Writes the Interface}
+\fancyhead[R]{\sffamily\fontsize{8}{10}\selectfont\color{grey}Ritesh Roshan}
+\fancyfoot[C]{\sffamily\fontsize{9}{11}\selectfont\color{grey}\thepage}
+\fancypagestyle{first}{\fancyhead{}}
 \usepackage[colorlinks,linkcolor=team,citecolor=team,urlcolor=team]{hyperref}
 \input{numbers.tex}
 \input{outside.tex}
@@ -17,19 +31,22 @@
 \setlength{\emergencystretch}{1.5em}
 \setlength{\parskip}{5.5pt}
 \setlist{leftmargin=1.4em,topsep=0pt,itemsep=2pt}
-\setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
-\renewenvironment{abstract}{\begin{quote}}{\end{quote}}
+\setlength{\textfloatsep}{18pt plus 3pt minus 4pt}
+\setlength{\floatsep}{20pt plus 3pt minus 4pt}
+\setlength{\abovecaptionskip}{7pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewenvironment{abstract}{\begin{list}{}{\leftmargin=0.25in\rightmargin=0.25in}\item {\sffamily\bfseries\color{ink}Abstract}\par\vspace{2pt}}{\end{list}}
 \newcommand{\arm}[1]{\textsf{#1}}
 
-\begin{document}
+\begin{document}\thispagestyle{first}\vspace*{-14pt}
 \begin{center}
-{\fontsize{23}{27}\selectfont\bfseries\sffamily\color{ink} The Test Writes the Interface\par}
+{\fontsize{25}{29}\selectfont\bfseries\sffamily\color{ink} The Test Writes the Interface\par}
 \vspace{6pt}
-{\Large\sffamily\color{grey} How Coding Agents That Pass Alone Fail Together\par}
-\vspace{15pt}
-\textbf{Ritesh Roshan}\\[2pt]
-{\small\href{mailto:riteshroshansahoo01@gmail.com}{riteshroshansahoo01@gmail.com}}\\[2pt]
-{\small\textcolor{grey}{Preprint, December 2026}}
+{\fontsize{14}{17}\selectfont\sffamily\color{grey} How Coding Agents That Pass Alone Fail Together\par}
+\vspace{9pt}
+{\sffamily\bfseries\fontsize{11}{14}\selectfont Ritesh Roshan}\\[2pt]
+{\sffamily\small\href{mailto:riteshroshansahoo01@gmail.com}{riteshroshansahoo01@gmail.com}}\\[2pt]
+{\sffamily\small\textcolor{grey}{Preprint, December 2026}}
 \end{center}
 
 \begin{abstract}
@@ -39,10 +56,10 @@ Give one coding agent a whole program and it does well. Give two copies of it on
 {\small\sffamily Code, prompts, every reply and every failed prediction: \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm}}
 \end{center}
 
-\begin{figure}[h]
+\begin{figure}[t!]
 \centering
 \input{example.tex}
-\caption{One real case from our runs, the plan \texttt{weather}. The two authors are the same model with the same plan and the same test. Alone, 15 of 16 programs store tenths of a degree, the unit of the test. In a blind team, all eight halves store degrees, the unit of the plan. Each half passes its own tests, and the merged script is wrong by a factor of ten. It raises no error itself, but in 112 of 128 such merges the test of another module does, because the halves also use different names (Section~\ref{sec:late}).}
+\caption{One real case from our runs, the plan \texttt{weather}. The two authors are the same model with the same plan and the same test. Alone, 15 of 16 programs store tenths of a degree, the unit of the test. In a blind team, all eight halves store degrees, the unit of the plan. Each half passes its own tests, and the merged script is wrong by a factor of ten. In 112 of 128 such merges the test of another module crashes, because the names differ too (Section~\ref{sec:late}).}
 \label{fig:example}
 \end{figure}
 
@@ -53,6 +70,7 @@ Both programs are correct. Both pass their tests. Put the first half of one toge
 
 This matters because of how coding agents are now used. We cut a job into parts, give each part to an agent with its own copy of the repository, and merge what comes back. Behind this sits a quiet assumption: an agent that is reliable alone stays the same agent when it becomes one of many. If so, we can test agents one at a time and trust the team. We set out to use that assumption. If a solo author and a team member make the same choices, then parts cut from solo programs can stand in for a team, and a swarm can be studied without running one. We wrote the bet down before the runs, and we lost it. This paper is about why.
 
+\pagebreak[3]
 What we found, in the order in which we found it:
 \begin{itemize}
 \item \textbf{Alone and in a team, one model writes interfaces that do not fit together.} The gap survives new cuts of the plans and another language. Two control prompts show that it is not the effect of just any change in wording. It is clear for Opus and Sonnet and slight for Haiku (Section~\ref{sec:split}).
@@ -65,7 +83,7 @@ What we found, in the order in which we found it:
 
 There is a wider reason to care. An agent that behaves one way when it thinks it works alone and another way in company, while every score stays perfect, is a small, harmless version of a problem that could matter a great deal in larger systems. Section~\ref{sec:safety} takes this up for alignment and oversight.
 
-For most experiments we wrote a prediction and committed it to the public repository before the calls. In one case the commit came a few minutes after the calls had started, before any reply was read. The analysis of the merge matrix was exploratory. Appendix~\ref{app:predictions} lists them. Many failed, and we say so where it matters.
+For most experiments we wrote a prediction and committed it to the public repository before the calls. In one case the commit came a few minutes after the calls had started, before any reply was read. The analysis of the merge matrix was exploratory. Appendix~\ref{app:predictions} lists them. Many failed.
 
 \section{Setup}\label{sec:setup}
 The idea is simple. Let one model write the same program many times, sometimes alone and sometimes as part of a team. Cut every program in half. Then try every first half with every second half and count which pairs work (Fig.~\ref{fig:method}).
@@ -151,9 +169,9 @@ The gap is larger than on our own plans. Solo halves fit solo halves in \OutSolo
 We then searched the public repositories of the large labs for pairs of modules in which one uses the other, both fit into one reply, and the lab's own tests exercise the second through the first. Six pairs qualified: two from Anthropic, three from Google DeepMind, one from Meta. We found none at OpenAI. The plan is the lab's own docstrings and tests. Names and arguments appear only for what the tests name. The judge is the lab's test file, unchanged.
 
 \begin{table}[t]
-\caption{Pairs of modules from real repositories, written again by Opus. Merges that pass the lab's own tests, and how many authors of the second module use the first. In the last column the plan also names the functions of the first module}
+\caption{Pairs of modules from real repositories, written again by Opus. Merges that pass the lab's own tests, and how many second modules use the first. In the last column the plan also names the first module's functions}
 \label{tab:repos}
-\centering\small\setlength{\tabcolsep}{4pt}
+\tablefont
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
  & \multicolumn{4}{c}{merges that work, first with second} & \multicolumn{3}{c}{uses the first}\\
@@ -170,7 +188,7 @@ Meta, ProgramBench & 56 of 56 & 64 of 64 & 64 of 64 & 64 of 64 & 8 of 8 & 0 of 8
 \end{tabular}
 \end{table}
 
-\textbf{The gap that we predicted is not there.} We had predicted a positive distance in at least four of the six. It is between $-0.08$ and $0.00$ in all of them. This does not mean that the two authors write alike. In four pairs no team author of the second module uses the first. A module that depends on nobody fits everybody, so our distance is near zero by construction. It measures whether two sides of a seam agree, and here one side has removed the seam.
+\textbf{The gap that we predicted is not there.} We had predicted a positive distance in at least four of the six. It is between \ensuremath{-}0.08 and 0.00 in all of them. This does not mean that the two authors write alike. In four pairs no team author of the second module uses the first. A module that depends on nobody fits everybody, so our distance is near zero by construction. It measures whether two sides of a seam agree, and here one side has removed the seam.
 
 \textbf{A team author relies on what is written.} Our first reading was that teams duplicate code. An audit showed that the plan had a part in it. In all six pairs, the plan leaves open the name of something that the second module needs. All 48 solo authors use a name that the plan never mentions. They can, because they have just written the first module themselves. Of the 48 team authors 7 do. The others keep to the names that the plan gives, and where it gives none they write the logic again. This makes their code easier to place. Next to the lab's own first module, all 48 team halves work, against 20 of the 48 written alone.
 
@@ -208,7 +226,7 @@ If the test pulls solo authors away from the plan, then hiding it while the inte
 \begin{table}[t]
 \caption{Merges that work when the test is visible and when it is written after the code}
 \label{tab:late}
-\centering\small
+\tablefont
 \begin{tabular}{lcccc}
 \toprule
  & \multicolumn{2}{c}{Opus 5.6} & \multicolumn{2}{c}{Sonnet 5.6}\\
@@ -226,7 +244,7 @@ distance $D$ & \GeoOpusDistance & \GeoOpusLateDistanceCI & \GeoSonnetDistance & 
 
 We predicted that the distance for Opus would fall below 0.15. It falls from \GeoOpusDistance{} to \GeoOpusLateDistance{} (Table~\ref{tab:late}), so the prediction failed. The change is \GeoOpusLateDistanceGainCI{} for Opus and \GeoSonnetLateDistanceGainCI{} for Sonnet, about a third of the distance each time, but both intervals include zero. So the effect of the test on units is beyond doubt, and its effect on whether halves fit is not. The merges between solo and team halves hardly improve. They are also no longer clearly worse than the worse of the two pure kinds (Appendix~\ref{app:theory}), so part of what remains may be that one kind of author is more varied, and not that the two prefer different conventions. Hiding the test also takes something away: it is a document that all authors share, and without it some choose \texttt{float} and others \texttt{Decimal} for the same prices.
 
-The five plans whose tests we moved to the plan's unit give the same mixed picture. There the distance for Opus changes by $-0.11$ $[-0.55, 0.38]$. It vanishes on \texttt{weather} and grows on \texttt{kitchen}, where solo authors now call a function \texttt{scaled} and team members call it \texttt{scale}. So we have shown that the test sets the unit. We have not shown that it causes the gap between the two authors.
+The five plans whose tests we moved to the plan's unit give the same mixed picture. There the distance for Opus changes by \ensuremath{-}0.11 [\ensuremath{-}0.55, 0.38]. It vanishes on \texttt{weather} and grows on \texttt{kitchen}, where solo authors now call a function \texttt{scaled} and team members call it \texttt{scale}. So we have shown that the test sets the unit. We have not shown that it causes the gap between the two authors.
 
 \textbf{What is left is mostly names.} Of the failed merges between solo and team halves, \GeoOpusByName{} call something that the other half named differently, \GeoOpusByShape{} get a value of a shape that they cannot use, \GeoOpusByArguments{} pass the wrong arguments, and \GeoOpusByValue{} print a wrong answer in at least one test (a merge can have several causes). With tests after the code, names are still behind \GeoOpusLateByName.
 
@@ -242,7 +260,7 @@ The five plans whose tests we moved to the plan's unit give the same mixed pictu
 \begin{table}[t]
 \caption{Share of function names made of the plan's words}
 \label{tab:words}
-\centering\footnotesize
+\tablefont
 \begin{tabular}{llccc}
 \toprule
 Model & Compared with \arm{solo} & \arm{solo} & Other arm & Difference\\
@@ -261,6 +279,7 @@ Haiku 5.5 & \arm{team} & \GeoHaikuWordsAlone & \GeoHaikuWordsTeam & \GeoHaikuWor
 
 For Opus, units and names point the same way. An author who writes a part, or for others, stays closer to the document that they all have. An author who writes everything alone answers to its test and to its own taste. That is not a mistake. As far as it has been told, nobody else will ever call its code.
 
+\needspace{8\baselineskip}
 \section{What makes blind work safe}\label{sec:contract}
 \subsection{The least that a contract must say}
 A lead who writes interfaces before the others start removes the problem, if the interfaces are complete. With one line per module that gives the call, the unit and the return value, all sampled merges work, for two agents and for eight. These lines were written together with the plans, which flatters them. So we also let one Opus agent read the plan without any interface and write the lines itself, twice for each plan. All 6,400 merges of eight agents that we drew under these contracts work, against \NoneEight{} without a contract. The draws reuse the same runs, so this does not show that failures are impossible.
@@ -306,7 +325,7 @@ So in these models the unit is not a plan that the author forms and then carries
 
 \textbf{None of the four is a small Opus.} Hearing of a team makes Opus rename a function in nearly every program. Here the prompts of the team experiments do not move the unit in a consistent direction, against our prediction. On the CodeContests problems we compare the names \texttt{read\_input} and \texttt{read\_cases} after \texttt{def~read\_}. All four models prefer the first under every prompt, by several logits. The shifts are small, and the models disagree about their sign (Fig.~\ref{fig:inside}, right). In Qwen, hearing of a team raises the lean on 40 of 40 problems and writing only one half lowers it on 40 of 40. In Llama hearing of a team raises it too, but two extra sentences that mention nobody do as much. Without that control we would have reported a second model.
 
-\textbf{We did not find a direction for ``others will use this''.} Refusal in 13 chat models is mediated by a single direction in the residual stream~\cite{arditi}. We looked for a similar one, from the mean activations of the solo prompt to those of the blind team, found on 28 problems and tried on 12 others. Adding it to solo prompts moves the name by $-0.88$, $+1.18$ and $+0.32$ logits at neighbouring depths of Qwen. A direction that means something should not change its sign. A second direction, from solo to the author who only hears of a team, does sort the held-out prompts at the middle layer: that author lies at 1.03, and both the two extra sentences and the half job at 0.42. It reads the difference and does not cause it. Adding it moves the name the wrong way. Copying the state at the end of the prompt from one author to the other moves the name by at most 5\% of the gap between them. As with the unit, what matters is not stored there.
+\textbf{We did not find a direction for ``others will use this''.} Refusal in 13 chat models is mediated by a single direction in the residual stream~\cite{arditi}. We looked for a similar one, from the mean activations of the solo prompt to those of the blind team, found on 28 problems and tried on 12 others. Adding it to solo prompts moves the name by \ensuremath{-}0.88, \ensuremath{+}1.18 and \ensuremath{+}0.32 logits at neighbouring depths of Qwen. A direction that means something should not change its sign. A second direction, from solo to the author who only hears of a team, does sort the held-out prompts at the middle layer: that author lies at 1.03, and both the two extra sentences and the half job at 0.42. It reads the difference and does not cause it. Adding it moves the name the wrong way. Copying the state at the end of the prompt from one author to the other moves the name by at most 5\% of the gap between them. As with the unit, what matters is not stored there.
 
 \section{What this says about alignment and oversight}\label{sec:safety}
 Nothing in our experiments is dangerous. Nobody is deceived, no rule is broken, and the worst outcome is a wrong average temperature. We think that this is what makes them useful. The setting is small enough to see every part of a pattern that safety research worries about in larger systems, and every step can be run again.
@@ -412,8 +431,8 @@ Suppose there are $n$ dialects, both sides have the same shares $p$ in arm $x$, 
 \begin{table}[h]
 \caption{Block pattern and distance between \arm{solo} and \arm{team} halves}
 \label{tab:geo}
-\centering\footnotesize
-\begin{tabular}{@{}l@{\ \ }c@{\ \ }c@{\ \ }c@{\ \ }c@{\ \ }c@{}}
+\tablefont
+\begin{tabular}{@{}l@{\quad}c@{\quad}c@{\quad}c@{\quad}c@{\quad}c@{}}
 \toprule
  & Rectangles close & Shuffled & Strict (shuffled) & Distance $D$ & Below both $B$\\
 \midrule
@@ -437,7 +456,7 @@ Table~\ref{tab:fit} separates what an author is told from how much it writes. A 
 \begin{table}[h]
 \caption{Merges that work, by the way the author of one half was asked}
 \label{tab:fit}
-\centering\small
+\tablefont
 \begin{tabular}{llcc}
 \toprule
 Told about a team & Writes & With a team half & With its own kind\\
@@ -472,7 +491,7 @@ With four versions, simulated from finished runs, both rules help and we see no 
 \begin{table}[h]
 \caption{Two blind agents, more versions, no messages}
 \label{tab:meet}
-\centering\small
+\tablefont
 \begin{tabular}{lccc}
 \toprule
 Working merges & Opus & Sonnet & Opus, Rust\\

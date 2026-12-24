@@ -7,12 +7,11 @@ The numbers and figures of the two later parts of the paper: tasks that other pe
 import json
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 
-from results import BLUE, GREY, INK, ORANGE, SLATE, Cell, mean, save
+from results import BLUE, GREY, INK, ORANGE, SLATE, Cell, look, mean, save, signed
 
 ARMS = {
     "solo": "works alone",
@@ -24,9 +23,9 @@ ARMS = {
 
 MODELS = {"coder": "Qwen2.5-Coder 7B", "gemma": "Gemma 3 4B", "phi": "Phi-4-mini", "llama": "Llama 3.2 3B"}
 MARKS = dict(zip(MODELS, "osD^", strict=True))
-CUTS = {"number": "from the number", "number, line": "and its line of code", "control": "control: other text"}
+CUTS = {"number": "from the number", "number, line": "and from its line", "control": "control"}
 CUES = {
-    "calm": "two more sentences",
+    "calm": "extra sentences",
     "part": "writes one half",
     "told": "hears of a team",
     "fork": "blind team",
@@ -52,7 +51,7 @@ def distance(pair: dict, arm: str) -> Cell:
 
 
 def bare(ax, title: str) -> None:
-    ax.set_title(title, loc="left", fontsize=8, fontweight="bold", color=INK, pad=8)
+    ax.set_title(title, loc="left", color=INK, pad=8)
     ax.spines[:].set_visible(False)
     ax.tick_params(length=0, colors=GREY)
     ax.tick_params(axis="y", colors=INK)
@@ -61,7 +60,7 @@ def bare(ax, title: str) -> None:
 
 def draw_outside(free: dict, named: dict) -> None:
     fig, (one, two, three) = plt.subplots(
-        1, 3, figsize=(5.5, 2.15), layout="constrained", sharey=True, width_ratios=[1.2, 0.7, 1.15]
+        1, 3, figsize=(6, 2.55), layout="constrained", sharey=True, width_ratios=[1.2, 0.7, 1.15]
     )
     for y, arm in enumerate(ARMS):
         color = ORANGE if arm == "solo" else BLUE
@@ -74,7 +73,7 @@ def draw_outside(free: dict, named: dict) -> None:
             left += part
         share = told["search"] / told["solvers"]
         two.barh(y, share, height=0.52, color=color)
-        two.text(share + 0.04, y, f"{share:.0%}", va="center", color=INK, fontsize=8)
+        two.text(share + 0.04, y, f"{share:.0%}", va="center", color=INK, fontsize=8.5)
         if arm != "solo":
             for pair, lift, mark in ((free, 0, "o"), (named, 0.27, "D")):
                 if arm in pair["pairs"]:
@@ -83,7 +82,7 @@ def draw_outside(free: dict, named: dict) -> None:
                     three.plot(value, y + lift, mark, color=BLUE, ms=5.5 if mark == "o" else 4.6, mec="white", mew=0.7)
                     note = f"{value:.2f}" + (" with the name given" if mark == "D" else "")
                     three.annotate(
-                        note, (high, y + lift), (4, 0), textcoords="offset points", va="center", fontsize=7.5
+                        note, (high, y + lift), (4, 0), textcoords="offset points", va="center", fontsize=8.2
                     )
     one.set_yticks(range(len(ARMS)), list(ARMS.values()))
     one.invert_yaxis()
@@ -91,7 +90,7 @@ def draw_outside(free: dict, named: dict) -> None:
     one.set_xlim(0, 1)
     one.set_xticks([])
     for x, name, color in ((0, "read_input", BLUE), (0.42, "read_cases", ORANGE), (0.85, "other", GREY)):
-        one.annotate(name, (x, -0.1), xycoords="axes fraction", color=color, fontsize=7.5, fontweight="bold", va="top")
+        one.annotate(name, (x, -0.1), xycoords="axes fraction", color=color, fontsize=8.2, fontweight=600, va="top")
     bare(two, "Looks inside")
     two.set_xlim(0, 1.25)
     two.set_xticks([])
@@ -122,7 +121,7 @@ def moved(found: dict, arm: str) -> float:
 
 def draw_inside(unit: dict[str, list[dict]], name: dict[str, dict]) -> None:
     fig, (one, two, three) = plt.subplots(
-        1, 3, figsize=(5.5, 2.35), layout="constrained", width_ratios=[0.8, 1.05, 1.05]
+        1, 3, figsize=(6, 2.75), layout="constrained", width_ratios=[0.95, 1.15, 0.95]
     )
     colors = dict(zip(MODELS, (BLUE, ORANGE, GREY, INK), strict=True))
     for lift, (m, mark) in zip((-0.24, -0.08, 0.08, 0.24), MARKS.items(), strict=True):
@@ -136,33 +135,33 @@ def draw_inside(unit: dict[str, list[dict]], name: dict[str, dict]) -> None:
         ax.grid(axis="x", color="#e6e6e6", lw=0.6)
     one.set_xlim(-0.08, 1.4)
     one.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
-    one.set_xlabel("share of the effect", fontsize=7.5, color=GREY)
+    one.set_xlabel("share of the effect", fontsize=8.2, color=GREY)
     three.axvline(0, color=GREY, lw=0.8, zorder=0)
     three.set_xlim(-3.1, 1.2)
     three.set_xticks([-2, 0], ["\u22122", "0"])
-    three.set_xlabel("logits", fontsize=7.5, color=GREY)
+    three.set_xlabel("logits", fontsize=8.2, color=GREY)
     grid = patched(unit["coder"])
     two.imshow(grid, cmap=LinearSegmentedColormap.from_list("ink", ["#f1f3f5", INK]), vmin=0, vmax=1, aspect="auto")
     for (y, x), v in np.ndenumerate(grid):
         if v > 0.095:
             text = "1" if v > 0.95 else f"{v:.1f}".lstrip("0")
-            two.text(x, y, text, ha="center", va="center", fontsize=6.5, color="white" if v > 0.5 else INK)
+            two.text(x, y, text, ha="center", va="center", fontsize=7.5, color="white" if v > 0.5 else INK)
     two.set_yticks(range(len(PLACES)), list(PLACES.values()))
     two.set_xticks(range(0, grid.shape[1], 2), [str(d) for d in unit["coder"][0]["depth"][::2]])
     bare(two, "Brought back by a patch")
-    two.set_xlabel("layer of Qwen2.5-Coder", fontsize=7.5, color=GREY)
-    fig.legend(loc="outside lower center", ncols=4, frameon=False, fontsize=7.5, handletextpad=0.1)
+    two.set_xlabel("layer of Qwen2.5-Coder", fontsize=8.2, color=GREY)
+    fig.legend(loc="outside lower center", ncols=4, frameon=False, fontsize=8.2, handletextpad=0.1)
     save(fig, "inside", picture=True)
 
 
 def main() -> None:
-    mpl.rcParams |= {"font.family": "Arial", "font.size": 8, "pdf.fonttype": 42}
+    look()
     free, named = read("contests"), read("contests-named")
     out = {}
 
     def put(name: str, cell: Cell) -> None:
-        out[name] = f"{cell[0]:.2f}"
-        out[f"{name}CI"] = f"{cell[0]:.2f} [{cell[1]:.2f}, {cell[2]:.2f}]"
+        out[name] = signed(cell[0])
+        out[f"{name}CI"] = f"{signed(cell[0])} [{signed(cell[1])}, {signed(cell[2])}]"
 
     for prefix, log in (("Out", free), ("OutNamed", named), ("OutSonnet", read("contests-sonnet"))):
         for arm, pair in log["pairs"].items():

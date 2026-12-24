@@ -4,7 +4,7 @@
   \node[title] at (1.90,0) {(b) Write each half many times};
   \node[title] at (4.10,0) {(c) Merge every pair and run it};
   % module graph
-  \tikzset{module/.style={draw=ink, rounded corners=2pt, minimum height=0.19in, minimum width=0.64in, font=\sffamily\fontsize{6.4}{7}\selectfont}}
+  \tikzset{module/.style={draw=ink, rounded corners=2pt, minimum height=0.19in, minimum width=0.66in, text height=5.2pt, text depth=1.4pt, font=\sffamily\fontsize{7.4}{8}\selectfont}}
   \foreach \n/\y in {thermometer/-0.42, sirens/-0.90, heaters/-1.38, summaries/-1.86}
     \node[module, fill=ink, text=white] (\n) at (0.34,\y) {\n};
   \foreach \n/\y in {nights/-0.42, spreads/-0.90, averages/-1.38, trends/-1.86}
@@ -13,7 +13,7 @@
     \foreach \n in {nights, spreads, averages} \draw (thermometer.east) -- (\n.west);
     \foreach \n in {spreads, averages} \draw (\n.west) -- (summaries.east);
   \end{scope}
-  \node[small, text width=1.6in] at (0,-2.26) {first half (dark), second half (white), and the interfaces that \textcolor{wrong}{cross the cut}};
+  \node[small, text width=1.6in] at (0,-2.26) {first half dark, second half white; red interfaces \textcolor{wrong}{cross the cut}};
   % authors
   \foreach \y/\c/\t/\w/\d in {-0.26/alone/alonetint/alone/{writes all eight modules}, -1.24/team/teamtint/in a blind team/{writes one half, sees only the plan}} {
     \fill[\t, panel] (1.90,\y) rectangle (3.76,\y-0.90);
@@ -99,5 +99,5 @@
     \node[anchor=south, text=alone] at (0.35,0.08) {alone}; \node[anchor=south, text=team] at (1.07,0.08) {team};
     \node[anchor=south, text=alone, rotate=90] at (-0.08,-0.35) {alone}; \node[anchor=south, text=team, rotate=90] at (-0.08,-1.07) {team};
   \end{scope}
-  \node[small, text width=1.85in] at (4.10,-2.03) {schematic: rows are first halves, columns second halves; dark means that all eight tests pass after the merge. Blocks are groups of authors who chose the same conventions.};
+  \node[small, text width=1.85in] at (4.10,-2.03) {schematic; rows are first halves, columns second halves. Dark: all eight tests pass. Blocks: shared conventions};
 \end{tikzpicture}

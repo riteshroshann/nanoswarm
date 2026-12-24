@@ -6,8 +6,8 @@
   % plan and test
   \draw[sheet] (0,-0.20) rectangle (1.42,-2.62);
   \node[small] at (0.10,-0.29) {plan};
-  \node[tl, text width=1.22in] at (0.10,-0.43) {Holds the temperatures [\dots] in \key{degrees}: \key{8.5}, \key{15.0} and \key{11.0} on the first day; [\dots]};
-  \node[tl, text width=1.22in] at (0.10,-1.10) {\textcolor{grey}{Other modules use it: averages, spreads, sirens, \dots}};
+  \node[tl, text width=1.22in] at (0.10,-0.43) {Holds the temperatures [\dots] in \key{degrees}: \key{8.5}, \key{15.0} and \key{11.0} on the first day};
+  \node[tl, text width=1.22in] at (0.10,-1.10) {\textcolor{grey}{Other modules use it, such as averages and sirens}};
   \draw[rule, line width=0.5pt] (0.10,-1.58) -- (1.32,-1.58);
   \node[small] at (0.10,-1.68) {test};
   \node[tl, text width=1.22in] at (0.10,-1.82) {Print the temperature at noon on the third day, in \key{tenths of a degree}.};
@@ -35,7 +35,7 @@
   \node[code, text=white] at (4.46,-0.29) {\textcolor{rule}{\$ python demo\_averages.py}};
   \node[tl, text=white, font=\ttfamily\bfseries\fontsize{19}{19}\selectfont] at (4.46,-0.50) {450};
   \node[code, text=white] at (4.46,-0.83) {\textcolor{rule}{right: 45, no error}};
-  \node[small, text=rule, text width=1.45in] at (4.46,-1.02) {thermometer from the author alone, averages from the team member};
+  \node[small, text=rule, text width=1.5in] at (4.46,-1.04) {thermometer written alone,\\averages written in the team};
   % who works with whom
   \node[title] at (4.36,-1.50) {(d) All 16 plans};
   \foreach \x/\y/\v/\s/\c in {4.96/-1.90/\GeoOpusAlone/70/white, 5.50/-1.90/\GeoOpusMixed/14/wrong, 4.96/-2.20/\GeoOpusMixed/14/wrong, 5.50/-2.20/\GeoOpusTeam/88/white} {
