@@ -10,10 +10,13 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import ListedColormap
 
 from dialect import fits
+from geometry import DEALS, Table, closes, deal, shuffled, tables
 from law import survival
 from merge import Sandbox, check, load, read_plans
+from rehearse import RULES, meet
 from score import teams_of
 from typecheck import outcome
 
@@ -26,6 +29,13 @@ ARMS = {
 MODELS = {
     "Opus": ["claude-opus-5-6", "opus-told", "opus-part"],
     "Sonnet": ["claude-sonnet-5-6", "sonnet-told", "sonnet-part"],
+}
+PAIRS = {  # logs, language and the two arms to compare
+    "Opus": (["claude-opus-5-6"], "python", "solo", "fork"),
+    "Sonnet": (["claude-sonnet-5-6"], "python", "solo", "fork"),
+    "Rust": (["opus-rust", "opus-rust-fork"], "rust", "solo", "fork"),
+    "OpusGuess": (["claude-opus-5-6", "opus-guess"], "python", "fork", "guess"),
+    "SonnetGuess": (["claude-sonnet-5-6", "sonnet-guess"], "python", "fork", "guess"),
 }
 BLUE, ORANGE, INK, GREY = "#257de0", "#f47230", "#191919", "#666666"
 Cell = tuple[float, float, float]
@@ -65,6 +75,57 @@ def measure() -> tuple[dict, dict]:
     leads = by_plan["lead 0 8"], by_plan["lead 1 8"]
     by_plan["lead 8"] = {p: (leads[0][p] + leads[1][p]) / 2 for p in leads[0] if p in leads[1]}
     return by_plan, extra
+
+
+def usable(t: Table, groups: tuple[str, ...]) -> bool:
+    """at least two halves that work at home on each side of every group"""
+    return all((side == g).sum() >= 2 for side in (t.left, t.right) for g in groups)
+
+
+def geometry() -> dict[str, Cell | float]:
+    """what the matrices of all merges say: dialects, distances, how merges fail, and what rehearsing alone is worth"""
+    out, rng = {}, np.random.default_rng(0)
+    plans, boxes = read_plans(), {"python": Sandbox(), "rust": Sandbox("rust")}
+    for name, (logs, lang, x, y) in PAIRS.items():
+        every = tables([f"runs/{log}.jsonl" for log in logs], plans, boxes[lang], [x, y])
+        every = {p: t for p, t in every.items() if usable(t, (x, y))}
+        if name == "Opus":
+            draw_dialects(every, ["weather", "genome", "library", "courier"], "dialects")
+            draw_dialects(every, list(every), "every-plan")
+        fit = {
+            (a, b): np.array([(t.fit(a, b) + t.fit(b, a)) / 2 for t in every.values()]) for a in (x, y) for b in (x, y)
+        }
+        hard = [t.fits for t in every.values() if t.fits.mean() < 0.95 and not np.isnan(closes(t.fits))]
+        seen, dealt = map(sum, zip(*(deal(t, x, y, rng) for t in every.values()), strict=True))
+        ends = np.concatenate([t.between(y, y) for t in every.values()])
+        out |= {
+            f"{name}Plans": len(every),
+            f"{name}Hard": len(hard),
+            f"{name}Closes": mean([closes(m) for m in hard]),
+            f"{name}Shuffled": mean([closes(shuffled(m, rng)) for m in hard]),
+            f"{name}Alone": mean(fit[x, x]),
+            f"{name}Mixed": mean(fit[x, y]),
+            f"{name}Team": mean(fit[y, y]),
+            f"{name}Distance": mean((fit[x, x] + fit[y, y]) / 2 - fit[x, y]),
+            f"{name}Itself": mean(fit[y, y] - fit[x, x]),
+            f"{name}Chance": float((1 + np.sum(dealt >= seen - 1e-9)) / (1 + DEALS)),
+            **{f"{name}{end.title()}": int((ends == end).sum()) for end in ("works", "compile", "crash", "silent")},
+        }
+        if y == "fork":
+            pure = [t.fits[np.ix_(t.left == y, t.right == y)] for t in every.values()]
+            for m, word in ((1, "One"), (2, "Two"), (4, "Four")):
+                pools = [f for f in pure if min(f.shape) >= 2 * m]
+                for rule in RULES:
+                    if len(pools) == len(pure):
+                        out[f"{name}{rule.title()}{word}"] = mean([meet(f, m, rule, rng) for f in pools])
+    both = tables([f"{m}=runs/{PAIRS[m][0][0]}.jsonl" for m in MODELS], plans, boxes["python"], ["solo", "fork"])
+
+    def far(a: str, b: str) -> np.ndarray:
+        return np.array([(t.fit(a, a) + t.fit(b, b) - t.fit(a, b) - t.fit(b, a)) / 2 for t in both.values()])
+
+    prompt = (far("Opus solo", "Opus fork") + far("Sonnet solo", "Sonnet fork")) / 2
+    model = (far("Opus solo", "Sonnet solo") + far("Opus fork", "Sonnet fork")) / 2
+    return out | {"ChangePrompt": mean(prompt), "ChangeModel": mean(model), "ChangeGap": mean(prompt - model)}
 
 
 def style(ax, labels: list[str]) -> None:
@@ -145,7 +206,35 @@ def draw_contracts(by: dict) -> None:
     fig.savefig("paper/contracts.pdf")
 
 
-def numbers(by: dict, extra: dict) -> str:
+def draw_dialects(every: dict[str, Table], show: list[str], name: str) -> None:
+    """the raw merges of some plans; runs that fit the same partners stand next to each other"""
+    high = len(show) // 4
+    fig, axes = plt.subplots(high, 4, figsize=(5.5, 0.35 + 1.4 * high), layout="constrained")
+    for i, (ax, p) in enumerate(zip(axes.flat, show, strict=True)):
+        t = every[p]
+        rows, cols = (by_dialect(m, side == "fork") for m, side in ((t.fits, t.left), (t.fits.T, t.right)))
+        ax.imshow(t.fits[np.ix_(rows, cols)], cmap=ListedColormap(["#eeeeee", BLUE]), vmin=0, vmax=1)
+        ends = []
+        for side, line in ((t.left, ax.axhline), (t.right, ax.axvline)):
+            alone = int((side == "solo").sum())
+            line(alone - 0.5, color=ORANGE, lw=1.2)
+            ends.append([alone / 2 - 0.5, (alone + len(side)) / 2 - 0.5])
+        ax.set_yticks(ends[0], ["alone", "team"] if i % 4 == 0 else ["", ""])
+        ax.set_xticks(ends[1], ["alone", "team"] if i >= len(show) - 4 else ["", ""])
+        ax.tick_params(length=0, colors=GREY)
+        ax.spines[:].set_visible(False)
+        ax.set_title(p, loc="left", fontsize=8.5, color=INK)
+    fig.supxlabel("second half", fontsize=8, color=GREY)
+    fig.supylabel("first half", fontsize=8, color=GREY)
+    fig.savefig(f"paper/{name}.pdf")
+
+
+def by_dialect(fits: np.ndarray, team: np.ndarray) -> list[int]:
+    """solo runs first; inside an arm the halves with the most partners first, and equal rows together"""
+    return sorted(range(len(fits)), key=lambda i: (team[i], -fits[i].sum(), tuple(-fits[i])))
+
+
+def numbers(by: dict, extra: dict, shape: dict) -> str:
     """LaTeX macros, so that no number in the text is typed by hand"""
     out = {}
 
@@ -170,6 +259,11 @@ def numbers(by: dict, extra: dict) -> str:
                     "lead 8": "LeadEight", "lead 0 8": "LeadA", "lead 1 8": "LeadB"}.items():  # fmt: skip
         put(name, mean(list(by[k].values())))
     out |= {"SilentTwo": f"{extra['none 2 silent']:.0%}", "SilentEight": f"{extra['none 8 silent']:.0%}"}
+    for k, v in shape.items():
+        if isinstance(v, tuple):
+            put(f"Geo{k}", v)
+        else:
+            out[f"Geo{k}"] = f"{v:.5f}" if isinstance(v, float) else f"{v:,}"
     out["PerfectLead"] = str(sum(v == 1 for v in by["lead 8"].values()))
     return "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n".replace("%", "\\%") for k, v in out.items())
 
@@ -183,9 +277,10 @@ def main() -> None:
         "figure.constrained_layout.wspace": 0.08,
     }
     by_plan, extra = measure()
-    out = json.dumps({"by plan": by_plan, "extra": extra}, indent=1)
+    shape = geometry()
+    out = json.dumps({"by plan": by_plan, "extra": extra, "geometry": shape}, indent=1)
     Path("results/survival.json").write_text(out, encoding="utf-8", newline="\n")
-    Path("paper/numbers.tex").write_text(numbers(by_plan, extra), encoding="utf-8", newline="\n")
+    Path("paper/numbers.tex").write_text(numbers(by_plan, extra, shape), encoding="utf-8", newline="\n")
     draw_arms(by_plan)
     draw_plans(by_plan)
     draw_contracts(by_plan)

@@ -272,3 +272,25 @@ One sentence about guessing the others moves the conventions again (distance 0.1
 Written on 24 December 2026 at 14:27. `Qwen4-35B-A3B`, build `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` Q3_K, sha256 `9dfb9b46...` and `537fac73...`, on llama.cpp b13638 with a 6 GB GPU. Temperature 0.7, no thinking, at most 6,000 tokens. A trial of one `solo` program per plan has been run and scored: 103 of 128 demos are right at home, 8 of 16 programs are right in full, 19 of 32 halves can be used. No `fork` reply exists yet and nothing has been merged.
 
 Fixed now: 12 `solo` runs per plan, the trial included, and `fork` with two agents and 8 runs per share. As before, only a half whose own demos all pass at home is merged. A plan counts if each arm has at least two such halves on each side. Predictions (g), (h) and (i) above apply. Unlike Claude, this model often fails at home, so its merges describe the runs that worked.
+
+## Experiment 9: search instead of talk
+
+Written on 24 December 2026 at 14:29, before the calculation, which uses only merges that were already made. Each of two blind agents hands in m versions of its half and the integrator runs every pair until one works. No model is called for the search, and it needs tests that catch a wrong merge.
+
+- (o) With m = 4, at least 0.85 of the teams contain a working pair, on average over Opus and Sonnet (`fork`).
+- (p) Because of the dialects, the 16 pairs are far from 16 independent tries: the share is at least 0.05 lower than it would be if every pair of a plan worked independently with that plan's fit.
+
+### Result of Experiment 9
+
+From the merges of the `fork` halves in `runs/claude-opus-5-6.jsonl` and `runs/claude-sonnet-5-6.jsonl`, 4,000 draws per plan. `rehearse.py` has the same calculation as its rule `search`.
+
+| Versions from each agent | Opus | Sonnet |
+|---|---|---|
+| 1 | 0.652 [0.497, 0.801] | 0.581 [0.441, 0.732] |
+| 2 | 0.868 [0.757, 0.958] | 0.826 [0.707, 0.914] |
+| 4 | 0.975 [0.932, 0.999] | 0.957 [0.881, 0.997] |
+
+- (o) **Held.** With four versions 0.966 [0.907, 0.997] of the teams contain a working pair, on average over the models. `trains` is the hard case, with 0.67 and 0.40.
+- (p) **Failed.** At m = 4 the difference from independent tries is -0.001 [-0.004, 0.001]. Only at m = 2 are the dialects visible, by 0.015 and 0.042.
+
+The search needs tests that notice a silently wrong merge. Here the demos do, because the right answers are known.

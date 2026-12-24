@@ -100,10 +100,23 @@ def test_geometry_of_two_dialects():
     assert geometry.deal(table, "solo", "fork", rng)[0] == -2
 
 
+def test_geometry_never_pairs_a_run_with_itself():
+    """solo runs may work at home on one side only; the exact test still uses each run on one side"""
+    left, right = [0, 1, 2, 3, 8, 9], [2, 3, 9, 10]  # which solo run each half comes from
+    names = [np.array(["solo"] * len(runs) + ["fork"] * 4) for runs in (left, right)]
+    same = np.zeros((10, 8), bool)
+    same[:6, :4] = np.array(left)[:, None] == right
+    table = geometry.Table(np.full((10, 8), "works"), names[0], names[1], same)
+    seen, dealt = geometry.deal(table, "solo", "fork", np.random.default_rng(0))
+    assert abs(seen) < 1e-9
+    assert abs(dealt).max() < 1e-9
+
+
 def test_rehearsing_finds_the_common_dialect():
     """when most halves speak one dialect, agents who rehearse alone meet more often than agents who do not"""
     speaks = np.array([0] * 12 + [1] * 4)
     fits = (speaks[:, None] == speaks).astype(float)
-    first, reply, pair = (rehearse.meet(fits, 4, r, np.random.default_rng(0)) for r in rehearse.RULES)
+    first, reply, pair, search = (rehearse.meet(fits, 4, r, np.random.default_rng(0)) for r in rehearse.RULES)
     assert abs(first - 0.625) < 0.04
     assert min(reply, pair) > first + 0.1
+    assert search > max(reply, pair)

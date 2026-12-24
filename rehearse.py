@@ -7,6 +7,7 @@ hands in one version of its own half. Two agents never share a version. Drawn fr
 first   hand in any version
 reply   the version that fits most of my own versions of the other half
 pair    among my pairs that fit, the one whose two halves fit the most versions; hand in my side of it
+search  both hand in all m versions, and whoever merges tries the pairs until one works
 """
 
 import argparse
@@ -19,7 +20,7 @@ from merge import Sandbox, read_plans
 from swarm import LANGS
 
 DRAWS = 3000
-RULES = ("first", "reply", "pair")
+RULES = ("first", "reply", "pair", "search")
 
 
 def choose(fits: np.ndarray, side: int, rule: str, rng: np.random.Generator) -> int:
@@ -40,6 +41,9 @@ def meet(fits: np.ndarray, m: int, rule: str, rng: np.random.Generator) -> float
     won = 0.0
     for _ in range(DRAWS):
         left, right = (rng.permutation(n)[: 2 * m].reshape(2, m) for n in fits.shape)
+        if rule == "search":
+            won += float(fits[np.ix_(left[0], right[1])].any())
+            continue
         i, j = (choose(fits[np.ix_(left[a], right[a])], a, rule, rng) for a in (0, 1))
         won += float(fits[left[0, i], right[1, j]])
     return won / DRAWS

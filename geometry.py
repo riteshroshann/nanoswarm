@@ -102,22 +102,23 @@ def shuffled(fits: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 
 def deal(table: Table, x: str, y: str, rng: np.random.Generator) -> tuple[float, np.ndarray]:
     """twice the distance on independent halves, and what it becomes when the labels are dealt again"""
-
-    def side(groups: np.ndarray, first: bool) -> tuple[np.ndarray, np.ndarray]:
-        picks, signs = [], []
-        for g, sign in ((x, -1), (y, 1)):
-            mine = np.flatnonzero(groups == g)
-            mine = mine[: len(mine) // 2] if first and g in shared else mine[len(mine) // 2 :] if g in shared else mine
-            picks.append(mine)
-            signs.append(np.full(len(mine), sign / len(mine)))
-        return np.concatenate(picks), np.concatenate(signs)
-
-    shared = {g for g in (x, y) if table.same[np.ix_(table.left == g, table.right == g)].any()}
-    (rows, a), (cols, b) = side(table.left, True), side(table.right, False)
+    rows, cols, a, b = [], [], [], []
+    for g, sign in ((x, -1), (y, 1)):
+        left, right = np.flatnonzero(table.left == g), np.flatnonzero(table.right == g)
+        same = table.same[np.ix_(left, right)]
+        if same.any():  # half of the runs give a first half, starting with those that have no usable second half
+            keep = np.argsort(same.any(1), kind="stable")[: len(left) // 2]
+            left, right = left[keep], right[~same[keep].any(0)]
+        rows += [*left]
+        cols += [*right]
+        a += [sign / len(left)] * len(left)
+        b += [sign / len(right)] * len(right)
     cells = np.ix_(rows, cols)
     assert not table.same[cells].any()
     deals = [rng.permuted(np.tile(v, (DEALS, 1)), axis=1) for v in (a, b)]
-    return float(a @ table.fits[cells] @ b), np.einsum("ij,ij->i", deals[0] @ table.fits[cells], deals[1])
+    return float(np.array(a) @ table.fits[cells] @ np.array(b)), np.einsum(
+        "ij,ij->i", deals[0] @ table.fits[cells], deals[1]
+    )
 
 
 def main() -> None:

@@ -6,7 +6,7 @@
 \usepackage[compact]{titlesec}
 \usepackage[hidelinks]{hyperref}
 \input{numbers.tex}
-\hypersetup{pdftitle={Coding Agents Write Differently in a Team}, pdfauthor={Ritesh Roshan}}
+\hypersetup{pdftitle={Dialects of Code: Why Agents That Work Alone Fail Together}, pdfauthor={Ritesh Roshan}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5.5pt}
 \setlist{leftmargin=1.4em,topsep=0pt,itemsep=2pt}
@@ -15,7 +15,7 @@
 \begin{document}
 \begin{center}
 \rule{\textwidth}{1.5pt}\\[10pt]
-{\LARGE\bfseries Coding Agents Write Differently in a Team:\\[4pt] Why Solo Tests Do Not Predict Swarms\par}
+{\LARGE\bfseries Dialects of Code:\\[4pt] Why Agents That Work Alone Fail Together\par}
 \vspace{8pt}\rule{\textwidth}{0.6pt}\\[14pt]
 \textbf{Ritesh Roshan}\\[2pt]
 \texttt{riteshroshansahoo01@gmail.com}\\[8pt]
@@ -24,32 +24,31 @@ Preprint, December 2026
 \vspace{4pt}
 
 \begin{abstract}
-A swarm of coding agents splits a plan, builds the parts in parallel and merges them. We ask whether tests of one agent say anything about that merge. On 16 small software plans, Claude Opus 5.6 and Claude Sonnet 5.6 pass every test when they work alone, and so does every part that they write as members of a blind team. The merged parts often fail: two blind Opus agents produce a working project in \NoneTwo{} of merges, and eight in \NoneEight{}. The cause is not only chance disagreement. A half taken from a solo program fits a half from a real team far less often than either kind fits itself (\OpusSoloFork{} against \OpusSoloSolo{} and \OpusForkFork{} for Opus; \SonnetSoloFork{} against \SonnetSoloSolo{} and \SonnetForkFork{} for Sonnet). The same model settles on different interfaces when it works alone and when it works in a team. Telling an agent that teammates exist, or giving it only a part of the project, is each enough to move it most of the way to the team's conventions. A type checker flags most merges that crash but almost none that silently give wrong answers. Writing the interfaces down first removes the failures: with a contract drafted by a single lead agent, every sampled merge of eight blind agents works, on all 16 plans. Evaluations of agent swarms should therefore sample agents under the prompt that the team will use, and should score the contract as well as the code.
+A swarm of coding agents splits a plan, builds the parts in parallel and merges them. Parts that each pass their own tests often fail together. We merge every first half of a program with every second half written for the same plan, and study the matrix that records which pairs work. The matrix is almost made of blocks: if $a$ works with $c$ and $d$, and $b$ works with $c$, then $b$ works with $d$ in \GeoOpusCloses{} of cases for Claude Opus 5.6 and \GeoSonnetCloses{} for Claude Sonnet 5.6, against \GeoOpusShuffled{} and \GeoSonnetShuffled{} in shuffled matrices. So hidden interface conventions behave like dialects, and they can be found without reading the code. The dialect depends on the prompt. Asking for one part as a member of a team, instead of the whole program, moves the authors of both halves to other conventions, and in the same direction, although they write different modules and cannot talk (exact test, $p=\GeoOpusChance$ for both models). Code written alone then fits code written in a team in only \GeoOpusMixed{} of merges for Opus, against \GeoOpusAlone{} and \GeoOpusTeam{} within each kind. This gap is about as large as the gap between the two models. The effect returns in Rust, where the compiler stops every crash before the program runs and leaves the number of silently wrong merges almost unchanged. Asking agents to guess what the others will choose does not reliably help. Three things do: agents that rehearse alone and submit their own most compatible version, an integrator that tries pairs of versions, and a contract that one lead agent writes first.
 \end{abstract}
 
 \section{Introduction}
 Parallel coding agents promise speed: cut a plan into parts, give each part to an agent with its own copy of the repository, and merge. The promise rests on an assumption that is rarely tested. If an agent is reliable alone, we expect several copies of it to be reliable together, up to some loss from parts that disagree.
 
-We test this assumption in a setting where the agents themselves cannot be blamed. Every part in this study passes its own tests in its author's copy. Whatever breaks at the merge breaks because two parts that each work do not agree on how to talk to each other: one counts from zero and the other from one, one returns cents and the other dollars.
+We test this assumption where the agents themselves cannot be blamed. Every part that we merge passes its own tests in its author's copy. What breaks at the merge breaks because two parts that each work do not agree on how to talk to each other: one counts from zero and the other from one, one returns cents and the other dollars.
 
-We began with a bet, written down before the runs. If a solo author and a team member make the same choices, then parts cut from solo programs can stand in for a real team, and swarms can be simulated without running them. The bet failed. The way it failed is the main result of this paper: \emph{the same model uses different interface conventions alone and in a team, and the two do not fit together}.
-
-Our contributions are:
+We began with a bet, written down before the runs. If a solo author and a team member make the same choices, then parts cut from solo programs can stand in for a real team, and swarms can be simulated without running them. The bet failed, and the way it failed led to the results of this paper:
 \begin{itemize}
-\item a controlled measurement, on two frontier models, showing that solo and team code from one model are less compatible with each other than either is with itself (Section~\ref{sec:split});
-\item an ablation showing that being told about teammates, or being given only a part of the work, is each enough to cause most of the shift (Section~\ref{sec:cause});
-\item a comparison of two defences, in which a type checker misses silent failures and a contract written by one lead agent prevents every failure that we could sample (Section~\ref{sec:defence}).
+\item \textbf{Conventions are dialects.} Which halves work together follows an almost perfect block pattern (Section~\ref{sec:dialects}). This gives a way to detect and count conventions by running merges only.
+\item \textbf{The prompt selects the dialect.} The same model writes one set of conventions alone and another in a team, and the two do not fit together. Both sides of an interface move together, which chance disagreement cannot explain (Section~\ref{sec:split}). Either being told about teammates or being given only a part is enough (Section~\ref{sec:cause}).
+\item \textbf{A strict compiler changes how merges fail more than whether they fail silently} (Section~\ref{sec:rust}).
+\item \textbf{Agents can meet without talking,} by rehearsing with themselves or by handing in several versions, while asking them to guess does not reliably work (Section~\ref{sec:meet}). One contract written in advance still beats both (Section~\ref{sec:defence}).
 \end{itemize}
 
 \section{Method}
 \subsection{Plans}
 We use 16 plans for small programs, such as a grocery till, a chess tournament and a train timetable. Each has eight modules and between 7 and 12 dependencies. A plan says what every module does and gives all the data it needs. It leaves open part of how the modules talk to each other, as plans usually do. Each module comes with a \emph{demo}: a short script that must print one fixed answer. The expected answers are never shown to an agent. A reference solution confirms that every demo can be passed.
 
-\subsection{Four ways to ask}
-Every agent receives the plan and writes modules with their demos. The arms differ in two respects only (Table~\ref{tab:arms}). An agent that writes a part also writes small stand-ins for the modules it needs but does not own, so that its demos can run. Stand-ins are deleted at the merge.
+\subsection{Ways to ask}
+Every agent receives the plan and writes modules with their demos. The four main arms differ in two respects only (Table~\ref{tab:arms}). An agent that writes a part also writes small stand-ins for the modules it needs but does not own, so that its demos can run. Stand-ins are deleted at the merge.
 
 \begin{table}[t]
-\caption{The Four Arms}
+\caption{The Four Main Arms}
 \label{tab:arms}
 \centering
 \begin{tabular}{llll}
@@ -64,19 +63,44 @@ Arm & Told about a team & Writes & Runs per plan\\
 \end{tabular}
 \end{table}
 
-The \texttt{fork} arm is a real blind team: agents start from the same plan, work at the same time and cannot communicate. For teams of eight, each agent writes one module. Models are called through Claude Code 2.1.322 at low effort, with no tools and no project files. The service offers no seed or temperature.
+The \texttt{fork} arm is a real blind team: agents start from the same plan, work at the same time and cannot communicate. For teams of eight, each agent writes one module. A fifth arm, \texttt{guess}, adds one sentence to \texttt{fork}: ``Wherever the plan leaves a name, an argument, a return value or a unit open, choose what you expect the other engineers to choose from this same plan.'' Claude models are called through Claude Code at low effort, with no tools and no project files. The service offers no seed or temperature.
+
+In a second set of runs Opus writes the same plans in Rust, with 8 \texttt{solo} runs per plan and 8 \texttt{fork} runs per half. All files are modules of one crate. A demo is compiled together with the modules that it reaches, and it must compile before it can run.
 
 \subsection{Merging and scoring}
 We take one half from one run and the other half from another run, and execute all eight demos in a container without network access. A merge \emph{survives} if every demo prints the right answer. For two agents we test every pair of runs, in both directions when the halves come from different arms, and never pair a run with itself. For eight agents we draw 200 teams per plan.
 
-We average within a plan first and then over plans. Intervals are 95\% bootstrap intervals over the 16 plans, so they describe other plans of this kind and not only other runs. In this study every demo of every run passes in its author's copy, so no run had to be excluded.
+We average within a plan first and then over plans. Intervals are 95\% bootstrap intervals over the 16 plans, so they describe other plans of this kind and not only other runs. Only halves whose own demos all pass in the author's copy are merged. In Python every Claude run qualifies. In Rust one run of 384 has demos that fail at home.
 
 \subsection{Predictions}
-Each experiment was preceded by a dated prediction in the repository's notebook, committed before the first call. Section~\ref{sec:forecast} and the notebook list the predictions that failed.
+Most experiments were preceded by a dated prediction in the repository's notebook. The exceptions are stated: the block pattern and the exact test were first seen in finished runs, and were then predicted for the Rust runs before any Rust merge was made. The notebook lists every prediction that failed.
+
+\subsection{What the merge matrix can show}\label{sec:theory}
+Fix a plan and let $M_{ac}=1$ if first half $a$ and second half $c$ survive the merge. Three facts turn this matrix into a measuring instrument.
+
+\textbf{Dialects are a testable claim.} Suppose every half speaks one dialect and two halves work together exactly when they speak the same one. Then $M_{ac}=M_{ad}=M_{bc}=1$ implies $M_{bd}=1$. The converse also holds. A relation with this property is called difunctional, and it is difunctional if and only if it is a union of completely disjoint rectangles~\cite{difunctions}. We therefore measure how often three working corners close the rectangle. As a baseline we shuffle the matrix by swaps that keep every row and column sum.
+
+\textbf{Distance between two ways to ask.} Let $F(x,y)$ be the share of working merges between halves from arms $x$ and $y$, averaged over both directions, and
+\[ D(x,y)=\tfrac12\bigl(F(x,x)+F(y,y)\bigr)-F(x,y). \]
+Let $C$ say which first-half convention works with which second-half convention. If the change from $x$ to $y$ changes the convention shares of the first authors by the vector $u$ and those of the second authors by $v$, then expanding the four terms gives $D=\tfrac12\,u^{\!\top}Cv$. With dialects this is $\tfrac12\sum_k u_kv_k$. If a prompt only made one side change, or made both sides noisier without a common direction, $D$ would be zero or could be negative. A positive $D$ means that the two sides moved to conventions that fit each other. Under the hypothesis that the arm does not matter, arm labels can be exchanged, which gives an exact permutation test. For this test each solo program supplies either a first or a second half, so that all halves are independent.
+
+\textbf{Meeting without talking.} Let $x_k$ and $y_k$ be the shares of first and second halves in dialect $k$. An agent can estimate both alone, by writing several versions of each half and merging them with each other. Two rules suggest themselves. Under the \emph{reply} rule each author submits the version of its half that fits most of its own versions of the other half. With many versions, the first author picks the dialect with the largest $y_k$ and the second author the one with the largest $x_k$. If these differ, the two never meet. Under the \emph{pair} rule each author looks for the working pair of its own versions that maximises the number of partners of the one times the number of partners of the other, and submits its side of that pair. With many versions both then pick the dialect with the largest $x_ky_k$. If it is unique, the authors always meet, although nothing was communicated.
 
 \section{Results}
 \subsection{Parts that work do not add up}
 Alone, both models pass every demo of every plan. Two blind Opus agents produce a working merge in \NoneTwoCI{} of cases, and eight in \NoneEightCI{}. Most failures are loud, for example a call to a function that has another name. In \SilentTwo{} of the failed two-agent merges and \SilentEight{} of the failed eight-agent merges, however, every demo runs to the end and at least one prints a wrong answer.
+
+\subsection{Conventions are dialects}\label{sec:dialects}
+Fig.~\ref{fig:dialects} shows the raw merges for four plans, and Fig.~\ref{fig:every} in the appendix shows all 16. Nothing in the figure was chosen by looking at the code, and the rows and columns are only sorted. In \texttt{genome}, solo authors fall into several small dialects. Team members all speak one dialect, and no solo half speaks it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{dialects.pdf}
+\caption{Who works with whom. Each row is a first half and each column a second half, all written by Opus for one plan. Blue: the merge passes every demo. The orange lines separate halves written alone from halves written in a blind team. Blocks on the diagonal are dialects. The plans were chosen to show the range.}
+\label{fig:dialects}
+\end{figure}
+
+Three working corners close the rectangle in \GeoOpusClosesCI{} of cases for Opus and \GeoSonnetClosesCI{} for Sonnet, averaged over the plans on which fewer than 95\% of merges work. Shuffled matrices give \GeoOpusShuffled{} and \GeoSonnetShuffled. The remaining cases are real exceptions: some halves accept two conventions, and a demo does not exercise every part of an interface.
 
 \subsection{Solo code and team code do not fit}\label{sec:split}
 If team members chose like solo authors, it would not matter where a half came from. It does (Fig.~\ref{fig:arms}, Table~\ref{tab:fit}). For Opus, solo halves fit solo halves in \OpusSoloSolo{} of merges and team halves fit team halves in \OpusForkFork{}, but a solo half fits a team half in only \OpusSoloFork{}. The mixed merges fall short of the average of the two pure kinds by \OpusSplitCI{}. For Sonnet the shortfall, predicted in advance, is \SonnetSplitCI{}.
@@ -110,6 +134,10 @@ Half from & With a team half & With its own kind\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Table~\ref{tab:geo} gives the exact test. No deal of the arm labels out of 20,000 reaches the observed distance, for either model. The two authors write different modules and never exchange a message, and still move in the same direction. The move buys no clear gain in agreement: team halves fit each other \GeoOpusItselfCI{} more often than solo halves do for Opus and \GeoSonnetItselfCI{} for Sonnet.
+
+How large is the effect? Keeping the model and changing the prompt from \texttt{solo} to \texttt{fork} gives a distance of \GeoChangePromptCI. Keeping the prompt and changing the model from Opus to Sonnet gives \GeoChangeModelCI. The difference is \GeoChangeGapCI. We cannot tell which is larger.
 
 The two conventions are each coherent. In the \texttt{weather} plan, for instance, 15 of 16 solo Opus programs pass temperatures between modules in tenths of a degree, while all eight team halves that write this module use degrees. Every team merge of that plan works, every module is correct, and a solo half almost never fits a team half. Fig.~\ref{fig:plans} shows that the size of the shift varies widely between plans.
 
@@ -146,7 +174,52 @@ mean of the other plans & \OpusMissMean & \SonnetMissMean\\
 \end{tabular}
 \end{table}
 
-\subsection{What helps}\label{sec:defence}
+\subsection{A strict compiler}\label{sec:rust}
+Rust fixes more in a signature than Python does, and a merged program must compile before it runs. Table~\ref{tab:geo} shows the same two effects as in Python. The block pattern and the distance were predicted for these runs in advance. Half of the blind Rust merges work (\GeoRustTeamCI), fewer than in Python.
+
+\begin{table}[t]
+\caption{Dialects and Distance Between \texttt{solo} and \texttt{fork}}
+\label{tab:geo}
+\centering
+\begin{tabular}{lccccr}
+\toprule
+ & Rectangles close & Shuffled & Mixed fit & Distance & $p$\\
+\midrule
+Opus, Python & \GeoOpusClosesCI & \GeoOpusShuffled & \GeoOpusMixed & \GeoOpusDistanceCI & \GeoOpusChance\\
+Sonnet, Python & \GeoSonnetClosesCI & \GeoSonnetShuffled & \GeoSonnetMixed & \GeoSonnetDistanceCI & \GeoSonnetChance\\
+Opus, Rust & \GeoRustClosesCI & \GeoRustShuffled & \GeoRustMixed & \GeoRustDistanceCI & \GeoRustChance\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The compiler moves failures forward in time. Of 1,024 blind Python merges, \GeoOpusCrash{} crash and \GeoOpusSilent{} run to the end with a wrong answer. In Rust \GeoRustCompile{} do not compile, \GeoRustCrash{} crash and \GeoRustSilent{} are silently wrong. All silent failures in Rust come from one plan, in which one author returns a point as $(x,y)$ and the other as (row, column). Both are pairs of integers. The number of silent failures barely changed, but with one plan behind it we draw no conclusion about its size elsewhere.
+
+\subsection{Meeting without talking}\label{sec:meet}
+Can blind agents do better without a channel? We first asked them to. One sentence that tells each agent to choose what it expects the others to choose moves the conventions again (distance \GeoOpusGuessDistance{} for Opus and \GeoSonnetGuessDistance{} for Sonnet, $p=\GeoOpusGuessChance$ for both). Agreement changes by \GeoOpusGuessItselfCI{} for Opus and \GeoSonnetGuessItselfCI{} for Sonnet. We had predicted a gain of at least 0.05 on average, and it did not appear.
+
+\begin{table}[t]
+\caption{Two Blind Agents, More Versions, No Messages}
+\label{tab:meet}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Working merges & Opus & Sonnet & Opus, Rust\\
+\midrule
+one version each & \GeoOpusFirstOneCI & \GeoSonnetFirstOneCI & \GeoRustFirstOneCI\\
+4 versions, reply rule & \GeoOpusReplyFourCI & \GeoSonnetReplyFourCI & \GeoRustReplyFourCI\\
+4 versions, pair rule & \GeoOpusPairFourCI & \GeoSonnetPairFourCI & \GeoRustPairFourCI\\
+\midrule
+2 versions, try all pairs & \GeoOpusSearchTwoCI & \GeoSonnetSearchTwoCI & \GeoRustSearchTwoCI\\
+4 versions, try all pairs & \GeoOpusSearchFourCI & \GeoSonnetSearchFourCI & \GeoRustSearchFourCI\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Rehearsal works better than reflection. Table~\ref{tab:meet} uses the finished runs to simulate two agents who each write four versions of both halves, merge their own versions with each other, and submit one. The gain is moderate on average and uneven: on a few plans rehearsal makes things worse. The pair rule has the better guarantee in theory, but with four versions we see no clear advantage over the reply rule, and our prediction that it would rescue the plan \texttt{election} failed.
+
+The larger gain comes from the integrator. If each agent submits two versions of its half and the integrator runs all four merges, most teams contain a working pair, and with four versions nearly all do. The extra merges cost no model calls, but writing the versions does. The search also needs tests that notice a wrong answer. A silent failure would be accepted as a success by an integrator without them.
+
+\subsection{Type checkers and contracts}\label{sec:defence}
 \textbf{A type checker is not enough.} We ran \texttt{basedpyright} on 320 merges from blind Opus teams, up to ten distinct merges per plan and team size. It flagged 123 of the 139 that crash (0.88 [0.66, 1.00]) but 1 of the 27 that fail silently (0.04 [0.00, 0.25]). It also raised false alarms on 26 of the 154 that work (0.17 [0.01, 0.41]). Degrees and tenths of a degree are both numbers.
 
 \textbf{A contract is.} We then wrote one line per module into the plan that fixes its interface (Fig.~\ref{fig:contracts}). With the interfaces of the reference solution, all sampled merges survive, for two agents and for eight. These lines were written together with the plans, which flatters them. The fairer test lets one Opus agent, the \emph{lead}, read the plan without any interface and write the lines itself. We sampled two leads for each plan, and four agents per module under each lead. All 6,400 merges that we drew survive, against \NoneEight{} without a contract. The draws reuse the same runs, so this does not show that failures are impossible: with four agents per module, a choice that one agent in ten makes would often go unseen.
@@ -161,7 +234,9 @@ mean of the other plans & \OpusMissMean & \SonnetMissMean\\
 \section{Related Work}
 That parts which pass alone can fail together is established. Xia et al.~\cite{xia} report it for LLM agents working in parallel, Mediratta et al.~\cite{parallact} study communication between agents in a shared codebase, and Muku~\cite{npbench} verifies coordination against the merged result. CooperBench~\cite{cooperbench} finds that agents cooperate poorly on real repositories. Sartori~\cite{specgap} shows that two agents integrate less often as the specification says less. Our merge failures confirm this work. We add the comparison between code written alone and code written for a team.
 
-A second line studies whether copies of a model agree without talking. Models are used as players in coordination games~\cite{aharon,ballestero}, and Ballestero et al. separate the similarity that models show by default from the similarity they adopt when coordination pays. Tan et al.~\cite{tan} predict how swarms converge from the behaviour of pairs. We study open-ended choices inside working code, where the shift has a cost that can be measured by running the merge.
+A second line studies whether copies of a model agree without talking. Models are used as players in coordination games~\cite{aharon,ballestero}, and Ballestero et al. separate the similarity that models show by default from the similarity they adopt when coordination pays. Tan et al.~\cite{tan} predict how swarms converge from the behaviour of pairs. Yuan et al.~\cite{scene} argue that agents which predict each other recover only their own reasoning, which agrees with the failure of our \texttt{guess} arm. We study open-ended choices inside working code, where the shift has a cost that can be measured by running the merge.
+
+In multi-agent reinforcement learning, Hu et al.~\cite{otherplay} show that agents trained with themselves form conventions that do not carry over to partners they were not trained with, and measure this by letting separately trained agents play together. Our merge matrix is the same instrument applied to programs. Chirra et al.~\cite{chirra} let coding agents write game policies and ask them to do well with independently written partners. They report mean scores. We study the pattern of who works with whom, how a prompt moves it, and the interfaces of ordinary software.
 
 Co-Coder~\cite{cocoder} reduces the damage by choosing which files share an agent. Recent studies of led teams, in which a main agent briefs its helpers and repairs the result, find modest gains from parallel work~\cite{lyu} and few failures caused by missing contracts~\cite{hanli}. That agrees with our last result: once somebody writes the contract, blind work is safe on these plans.
 
@@ -172,14 +247,24 @@ Co-Coder~\cite{cocoder} reduces the damage by choosing which files share an agen
 \item \textbf{The plans were written and audited with Opus}, one of the models tested. This may raise its agreement with itself.
 \item \textbf{One split per plan} for two agents. A different cut changes the result for a single plan.
 \item \textbf{One merge and no repair.} A real system would run the tests and fix the merge. Survival measures how much there is to repair.
+\item \textbf{Rehearsal and search were simulated} from finished runs with eight versions per half, not run as a live system.
 \item \textbf{A contract was tested with one model as both lead and team}, on plans whose data is complete.
 \end{itemize}
 
 \section{Conclusion}
-A model that passes every test alone can still fail to build a working program with copies of itself, and its solo code is a poor guide to what those copies will write. Three practical rules follow. Test agents under the prompt that the team will use. Do not take a clean type check for a working merge. Have one agent write the interfaces before the others start.
+A model that passes every test alone can still fail to build a working program with copies of itself, and its solo code is a poor guide to what those copies will write. The reason is a hidden dialect that the prompt selects and that no module states. Four practical rules follow. Test agents under the prompt that the team will use. Do not take a clean type check, or a clean compile, for a working merge. If agents must work blind, collect two versions of each part and try the pairs. Best of all, have one agent write the interfaces before the others start.
 
 \section*{Reproducibility}
 The repository holds the plans, the prompts, all replies, the notebook with dated predictions, and one script that computes the numbers and figures of the main experiments from the logs without calling a model.
+
+\appendix
+\section{All Merge Matrices}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{every-plan.pdf}
+\caption{As Fig.~\ref{fig:dialects}, for all 16 plans written by Opus in Python.}
+\label{fig:every}
+\end{figure}
 
 \begin{thebibliography}{10}
 \bibitem{xia} H. Xia, E. Wu, and Y. Park, ``Passes alone, fails together: Benchmarking semantic coordination in parallel LLM-agent development,'' arXiv:2609.25396, 2026.
@@ -193,5 +278,9 @@ The repository holds the plans, the prompts, all replies, the notebook with date
 \bibitem{cocoder} X. Yang, L. Nie, E. Chandra, S. Gannutin, F. Lin, and S. Chaudhuri, ``When parallelism pays off: Cohesion-aware task partitioning for multi-agent coding,'' arXiv:2606.00953, 2026.
 \bibitem{lyu} Z. Lyu, C. Yin, and L. Zhang, ``When are parallel subagents effective for coding? An empirical study on repository construction,'' arXiv:2611.33893, 2026.
 \bibitem{hanli} H. Li, H. Li, Z. Jiang, and Y. Lou, ``When sub-agents work in parallel: The promises and pitfalls of dynamic concurrency in long-horizon coding tasks,'' arXiv:2610.10263, 2026.
+\bibitem{difunctions} R. Backhouse and J. N. Oliveira, ``On difunctions,'' \emph{Journal of Logical and Algebraic Methods in Programming}, vol. 134, 100878, 2023.
+\bibitem{otherplay} H. Hu, A. Lerer, A. Peysakhovich, and J. Foerster, ```Other-Play' for zero-shot coordination,'' in \emph{Proc. ICML}, 2020. arXiv:2003.02979.
+\bibitem{chirra} S. R. Chirra, R. Nakahashi, S. Whiteson, and J. Foerster, ``Coding agents are zero-shot coordinators,'' arXiv:2611.37528, 2026.
+\bibitem{scene} L. Yuan, W. Fang, S. Wang, and C. G. Brinton, ``Theory of scene: Breaking the symmetry trap in multi-agent LLM coordination,'' arXiv:2609.32939, 2026.
 \end{thebibliography}
 \end{document}
