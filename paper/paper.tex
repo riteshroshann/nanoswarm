@@ -1,4 +1,4 @@
-\documentclass[11pt]{article}
+\documentclass[10pt]{article}
 \usepackage[letterpaper,textwidth=6.3in,textheight=8.9in,headsep=14pt,footskip=30pt]{geometry}
 \usepackage{amsmath}
 \usepackage[charter]{newtxmath}
@@ -7,15 +7,15 @@
 \input{look.tex}
 \linespread{1.04}
 \usepackage{caption}
-\DeclareCaptionFont{note}{\fontsize{9.6}{12}\selectfont}
+\DeclareCaptionFont{note}{\fontsize{8.6}{10.8}\selectfont}
 \DeclareCaptionLabelSeparator{bar}{ | }
 \captionsetup{font=note,labelsep=bar,justification=justified,singlelinecheck=false}
-\newcommand{\tablefont}{\centering\fontsize{9.4}{12}\selectfont\setlength{\tabcolsep}{6pt}}
+\newcommand{\tablefont}{\centering\fontsize{8.4}{10.6}\selectfont\setlength{\tabcolsep}{6pt}}
 \usepackage[compact]{titlesec}
-\titleformat{\section}{\fontsize{13}{16}\selectfont\bfseries}{\thesection.}{0.5em}{}
-\titleformat{\subsection}{\fontsize{11}{14}\selectfont\bfseries}{\thesubsection.}{0.5em}{}
-\titlespacing*{\section}{0pt}{16pt plus 4pt minus 2pt}{5pt}
-\titlespacing*{\subsection}{0pt}{11pt plus 3pt minus 2pt}{3pt}
+\titleformat{\section}{\fontsize{12}{15}\selectfont\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\fontsize{10}{13}\selectfont\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{13pt plus 3pt minus 2pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 2pt}{3pt}
 \newcommand{\hair}{{\color{grey}\hrule height 0.5pt}}
 \pagestyle{fancy}
 \fancyhf{}
@@ -23,9 +23,9 @@
 \renewcommand{\footrulewidth}{0.5pt}
 \renewcommand{\headrule}{\hair}
 \renewcommand{\footrule}{\hair\vspace{4pt}}
-\fancyhead[C]{\fontsize{8.4}{10}\selectfont The Test Writes the Interface: How Coding Agents That Pass Alone Fail Together}
-\fancyfoot[R]{\fontsize{8.4}{10}\selectfont\thepage}
-\fancypagestyle{first}{\fancyhead{}\fancyhead[L]{\fontsize{8.4}{10}\selectfont Preprint}\fancyhead[R]{\fontsize{8.4}{10}\selectfont\itshape December 2026}\fancyfoot[L]{\fontsize{8.4}{10}\selectfont\itshape Corresponding author: \href{mailto:riteshroshansahoo01@gmail.com}{riteshroshansahoo01@gmail.com}}}
+\fancyhead[C]{\fontsize{7.6}{9}\selectfont The Test Writes the Interface: How Coding Agents That Pass Alone Fail Together}
+\fancyfoot[R]{\fontsize{7.6}{9}\selectfont\thepage}
+\fancypagestyle{first}{\fancyhead{}\fancyhead[L]{\fontsize{7.6}{9}\selectfont Preprint}\fancyhead[R]{\fontsize{7.6}{9}\selectfont\itshape December 2026}\fancyfoot[L]{\fontsize{7.6}{9}\selectfont\itshape Corresponding author: \href{mailto:riteshroshansahoo01@gmail.com}{riteshroshansahoo01@gmail.com}}}
 \usepackage[colorlinks,linkcolor=link,citecolor=link,urlcolor=link]{hyperref}
 \input{numbers.tex}
 \input{outside.tex}
@@ -33,9 +33,9 @@
 \setlength{\parindent}{1.4em}
 \setlength{\parskip}{2pt plus 1pt}
 \setlength{\emergencystretch}{1.5em}
-\setlength{\textfloatsep}{16pt plus 3pt minus 4pt}
-\setlength{\floatsep}{16pt plus 3pt minus 4pt}
-\setlength{\abovecaptionskip}{7pt}
+\setlength{\textfloatsep}{12pt plus 3pt minus 3pt}
+\setlength{\floatsep}{18pt plus 3pt minus 3pt}
+\setlength{\abovecaptionskip}{6pt}
 \setlength{\belowcaptionskip}{0pt}
 \setlength{\intextsep}{11pt plus 2pt minus 2pt}
 \clubpenalty=10000
@@ -45,13 +45,13 @@
 
 \begin{document}\thispagestyle{first}\suppressfloats[t]
 {\raggedright\vspace*{6pt}
-{\fontsize{20}{25}\selectfont\bfseries The Test Writes the Interface: How Coding Agents That Pass Alone Fail Together\par}
+{\fontsize{18}{22}\selectfont\bfseries The Test Writes the Interface: How Coding Agents That Pass Alone Fail Together\par}
 \vspace{11pt}
-{\fontsize{10.4}{13}\selectfont\bfseries Ritesh Roshan\par}
+{\fontsize{9.6}{12}\selectfont\bfseries Ritesh Roshan\par}
 \vspace{3pt}
-{\fontsize{9.4}{12}\selectfont Code, prompts and every reply: \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm}\par}}
+{\fontsize{8.6}{11}\selectfont Code, prompts and every reply: \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm}\par}}
 \vspace{13pt}
-{\bfseries\fontsize{10.4}{13.4}\selectfont\noindent
+{\bfseries\fontsize{9.5}{12.2}\selectfont\noindent
 When a program is divided between two copies of one coding agent, the halves often fail to fit, although each passes its own tests. We show that part of the failure lies in the author, who changes with the company. On 16 small plans, a half that Claude Opus 5.6 writes alone works with a half that it writes as one of a blind team in \GeoOpusMixed{} of merges, against \GeoOpusAlone{} and \GeoOpusTeam{} within each kind. The gap is wider on 62 programming problems that other people wrote, narrower for Sonnet 5.6, nearly gone for Haiku 5.5, and absent in six pairs of modules from repositories of Anthropic, Google DeepMind and Meta. One of the choices behind it can be switched by the test that the agent sees. Where plan and test use different units, Opus alone keeps the unit of the plan in \UnitOpusOtherSolo{} cases, and in \UnitOpusBareSolo{} when no test is shown. Sharing function signatures raises the success of teams of eight from \NoneEight{} to \SigEight, but about half of the failures that remain are wrong answers without an error. In four open models the unit is looked up in the test while the number is being written, and is not settled when the prompt has been read.\par}
 
 \begin{figure}[t]
@@ -124,14 +124,14 @@ It is not (Figure~\ref{fig:fit}). For Opus, solo halves fit solo halves in \GeoO
 \lead{The size of the effect.} Keeping the model and changing the prompt from \arm{solo} to \arm{team} moves the interfaces by \GeoChangePromptCI. Keeping the prompt and replacing Opus by Sonnet moves them by \GeoChangeModelCI. We cannot tell which is the larger.
 
 \subsection{Conventions made visible}\label{sec:dialects}
-Figure~\ref{fig:dialects} shows the raw merges for four plans. The rows and columns have been sorted, without any reference to the code, and squares appear of themselves. Each square is a group of authors who chose the same conventions without knowing of one another. We call such a group a \emph{dialect}. In \texttt{genome} the solo authors fall into several small dialects, while the members of teams all speak one, and no solo half speaks it.
+Figure~\ref{fig:dialects} shows the raw merges for all 16 plans. The rows and columns have been sorted, without any reference to the code, and squares appear of themselves. Each square is a group of authors who chose the same conventions without knowing of one another. We call such a group a \emph{dialect}. In \texttt{genome} the solo authors fall into several small dialects, while the members of teams all speak one, and no solo half speaks it.
 
 If every half spoke one dialect, and two halves worked together exactly when they spoke the same one, then three working corners of a rectangle would always imply the fourth. This holds in \GeoOpusCloses{} of cases for Opus, \GeoSonnetCloses{} for Sonnet and \GeoRustCloses{} in Rust, against \GeoOpusShuffled, \GeoSonnetShuffled{} and \GeoRustShuffled{} in matrices that are shuffled with all row and column sums kept. Such block patterns are known from agents that learn to play together~\cite{treutlein,conventionplay}. Here they offer a way to find hidden conventions in ordinary software.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{dialects.pdf}
-\caption{\textbf{Authors fall into dialects.} Each row is a first half and each column a second half, all written by Opus for one plan. A coloured cell is a merge that passes every test, and the colour says who wrote its two halves. Squares are groups of authors who chose the same conventions. The plans were chosen to show the range; all 16 are given in Figure~\ref{fig:every}.}
+\caption{\textbf{Authors fall into dialects.} Each row is a first half and each column a second half, all written by Opus for one plan. A coloured cell is a merge that passes every test, and the colour says who wrote its two halves. Squares are groups of authors who chose the same conventions.}
 \label{fig:dialects}
 \end{figure}
 
@@ -201,7 +201,7 @@ We found this by reading replies, and with a pattern found by reading it is easy
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{units.pdf}
-\caption{\textbf{The visible test decides the unit.} How often a module stores its numbers in the unit of the plan. The same eight modules of five plans; only the test in the prompt differs. A test in the plan's unit adds nothing to having no test. A test in another unit overrules the plan, and it overrules solo authors more often. Each bar counts 64 modules, or 128 for solo authors with the original test. They come from only five plans, so the bars are less certain than the counts suggest.}
+\caption{\textbf{The visible test decides the unit.} How often a module stores its numbers in the unit of the plan. \textbf{Left, middle:} the same eight modules of five plans; only the test in the prompt differs. A test in the plan's unit adds nothing to having no test. A test in another unit overrules the plan, and it overrules solo authors more often. Each bar counts 64 modules, or 128 for solo authors with the original test; they come from only five plans, so the bars are less certain than the counts suggest. \textbf{Right:} all 15 modules of ten plans with the original tests, 120 or 240 per bar.}
 \label{fig:units}
 \end{figure}
 
@@ -374,7 +374,7 @@ We began with the prediction that one agent could stand in for many. It failed, 
 \section*{Code and data}
 The repository \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm} holds the plans, the prompts, every reply, and the notebook with dated predictions. Every table and figure can be computed again from the stored replies and measurements without calling Claude, with the commands given in the README.
 
-\begin{thebibliography}{99}\fontsize{9.6}{12}\selectfont\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{2.5pt}
+\begin{thebibliography}{99}\fontsize{8.6}{10.8}\selectfont\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{2.5pt}
 \bibitem{xia} H. Xia, E. Wu, and Y. Park. Passes alone, fails together: Benchmarking semantic coordination in parallel LLM-agent development. \emph{arXiv preprint} \href{https://arxiv.org/abs/2609.25396}{arXiv:2609.25396}, 2026.
 \bibitem{cooperbench} A. Khatua et al. CooperBench: Why coding agents cannot be your teammates yet. \emph{arXiv preprint} \href{https://arxiv.org/abs/2601.13295}{arXiv:2601.13295}, 2026.
 \bibitem{specgap} C. Chac\'on Sartori. The specification gap: Coordination failure under partial knowledge in code agents. \emph{arXiv preprint} \href{https://arxiv.org/abs/2603.24284}{arXiv:2603.24284}, 2026.
@@ -403,7 +403,7 @@ The repository \href{https://github.com/riteshroshann/nanoswarm}{github.com/rite
 \bibitem{difunctions} R. Backhouse and J. N. Oliveira. On difunctions. \emph{Journal of Logical and Algebraic Methods in Programming}, 134:100878, 2023.
 \end{thebibliography}
 \appendix
-\titleformat{\section}{\fontsize{13}{16}\selectfont\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\section}{\fontsize{12}{15}\selectfont\bfseries}{\thesection.}{0.5em}{}
 \section{What the merge matrix can show}\label{app:theory}
 Fix a plan and let $M_{ac}=1$ if first half $a$ and second half $c$ work together.
 
@@ -465,7 +465,7 @@ yes (\arm{team}) & one half & \SonnetForkForkCI & same\\
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{plans.pdf}
-\caption{\textbf{The gap by plan.} Where the red bar is shorter than the blue one, code written alone fits a team worse than the team fits itself. Plans are sorted by the gap for Opus.}
+\caption{\textbf{The gap by plan.} Where the red bar is shorter than the dark blue one, code written alone fits a team worse than the team fits itself. Plans are sorted by the gap for Opus.}
 \label{fig:plans}
 \end{figure}
 
@@ -494,12 +494,4 @@ one version each & \GeoOpusTeamCI & \GeoSonnetTeamCI & \GeoRustTeamCI\\
 
 \input{predictions.tex}
 
-\clearpage
-\section{All merge matrices}
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\textwidth]{every-plan.pdf}
-\caption{\textbf{All merge matrices.} As Figure~\ref{fig:dialects}, for all 16 plans written by Opus in Python.}
-\label{fig:every}
-\end{figure}
 \end{document}
