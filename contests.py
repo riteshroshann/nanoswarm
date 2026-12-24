@@ -15,7 +15,7 @@ import io
 import json
 import re
 import urllib.request
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -92,20 +92,21 @@ def prompt(text: str, mine: list[str], arm: str, named: bool = False) -> str:
 
 @dataclass(eq=False)
 class Half:
+    problem: str
     arm: str
     files: dict[str, str]
     mine: list[str]
 
 
-def ends(tests: list, merges: list[tuple[str, str]], sandbox: Sandbox) -> list[str]:
-    """how every (reader, solver) ended: works, crash or silent"""
+def ends(merges: list[tuple[list, str, str]], sandbox: Sandbox) -> list[str]:
+    """how every (tests, reader, solver) ended: works, crash or silent"""
     jobs = [
         ({"reader": reader, "main": MAIN.format(text=text, solver=solver)}, "main")
-        for reader, solver in merges
+        for tests, reader, solver in merges
         for text, _ in tests
     ]
     answers, out = iter(sandbox(jobs)), []
-    for _ in merges:
+    for tests, _, _ in merges:
         got = [(next(answers), want.split()) for _, want in tests]
         right = [
             len(a["out"].split()) == len(want) and all(map(same, a["out"].split(), want)) and not a["err"]
@@ -117,32 +118,39 @@ def ends(tests: list, merges: list[tuple[str, str]], sandbox: Sandbox) -> list[s
 
 def tables(log: str, part: str, sandbox: Sandbox) -> dict[str, Table]:
     """every solver that passes with the reader it was written with, against every reader; one table per problem"""
-    runs = defaultdict(list)
+    tests = {name: p["tests"] for name, p in problems(part).items()}
+    runs = []
     for line in Path(log).read_text(encoding="utf-8").splitlines():
         r = json.loads(line)
-        runs[r["plan"]].append(Half(r["arm"], read_files(r["reply"]), r["mine"]))
-    out, tried, passed, names = {}, Counter(), Counter(), defaultdict(Counter)
-    for name, problem in problems(part).items():
-        whole = [r for r in runs[name] if "solver" in r.mine and {"reader", "solver"} <= set(r.files)]
-        home = ends(problem["tests"], [(r.files["reader"], r.files["solver"]) for r in whole], sandbox)
-        right = [r for r, end in zip(whole, home, strict=True) if end == "works"]
-        # a reader that was written on its own has no test at home
-        left = [r for r in runs[name] if r in right or r.mine == ["reader"]]
-        left = [r for r in left if "reader" in r.mine and "reader" in r.files]
-        tried.update(r.arm for r in whole)
-        passed.update(r.arm for r in right)
-        for r in left:
-            names[r.arm].update(re.findall(r"^def ([a-z]\w*)", r.files["reader"], re.M))
-        merges = [(a.files["reader"], b.files["solver"]) for a in left for b in right]
-        grid = np.array(ends(problem["tests"], merges, sandbox), dtype="<U7").reshape(len(left), len(right))
-        same_run = np.array([[a is b for b in right] for a in left], dtype=bool).reshape(grid.shape)
-        faces = np.arange(len(left)), np.arange(len(right))
-        out[name] = Table(grid, np.array([r.arm for r in left]), np.array([r.arm for r in right]), same_run, faces)
-    for arm in tried:
-        print(
-            f"{arm}: {passed[arm]} of {tried[arm]} pass at home; functions of the reader: {names[arm].most_common(5)}"
+        if r["plan"] in tests:
+            runs.append(Half(r["plan"], r["arm"], read_files(r["reply"]), r["mine"]))
+    whole = [r for r in runs if "solver" in r.mine and {"reader", "solver"} <= set(r.files)]
+    home = ends([(tests[r.problem], r.files["reader"], r.files["solver"]) for r in whole], sandbox)
+    right = [r for r, end in zip(whole, home, strict=True) if end == "works"]
+    # a reader that was written on its own has no test at home
+    left = [r for r in runs if "reader" in r.mine and "reader" in r.files and (r in right or r.mine == ["reader"])]
+    for arm in dict.fromkeys(r.arm for r in runs):
+        names = Counter(
+            n for r in left if r.arm == arm for n in re.findall(r"^def ([a-z]\w*)", r.files["reader"], re.M)
         )
-    return out
+        passed, tried = (sum(r.arm == arm for r in some) for some in (right, whole))
+        print(f"{arm}: {passed} of {tried} pass at home; functions of the reader: {names.most_common(5)}")
+
+    sides = {p: ([r for r in left if r.problem == p], [r for r in right if r.problem == p]) for p in tests}
+    pairs = [
+        (tests[p], a.files["reader"], b.files["solver"]) for p, (one, two) in sides.items() for a in one for b in two
+    ]
+    end = iter(ends(pairs, sandbox))
+    return {
+        p: Table(
+            np.array([[next(end) for _ in two] for _ in one], dtype="<U7").reshape(len(one), len(two)),
+            np.array([r.arm for r in one]),
+            np.array([r.arm for r in two]),
+            np.array([[a is b for b in two] for a in one], dtype=bool).reshape(len(one), len(two)),
+            (np.arange(len(one)), np.arange(len(two))),
+        )
+        for p, (one, two) in sides.items()
+    }
 
 
 def score(log: str, part: str) -> None:

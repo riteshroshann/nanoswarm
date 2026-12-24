@@ -1,0 +1,4 @@
+# the sandbox for real repositories: Python, pytest and the few libraries that the cases import
+FROM python:3.12-slim-bookworm
+RUN pip install --no-cache-dir --no-compile \
+    pytest==9.2.0 pytest-asyncio==1.5.0 numpy==2.5.5 scipy==1.18.1 absl-py==2.5.1 pydantic==2.14.4 pyyaml==6.0.5

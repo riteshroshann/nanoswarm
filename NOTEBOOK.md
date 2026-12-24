@@ -528,3 +528,12 @@ Written on 24 December 2026, before any of these numbers was seen. `inside.py`, 
 - (ww) Step 0: the lean under `fork` is further towards the unit of the plan than under `solo`, on average over the 14 modules. Haiku hardly shows this, so a small model may not.
 - (xx) On the five plans that did not give the direction, `reword` lies nearer to `fork` than to `solo`, and `calm` nearer to `solo`, in the middle layer. `told` lies further towards `fork` than `part` if the direction is about the audience, and the other way round if it is about the size of the job.
 - (yy) Adding the direction moves the lean of `solo` towards the unit of the plan more than a random direction of the same length. If (ww) fails, this one has nothing to explain.
+
+## Experiment 20: real repositories
+
+Written on 24 December 2026, before any of these calls. `repos.py` cuts two modules, A and B, out of six public repositories of frontier labs at pinned commits: Anthropic's defending-code-reference-harness and commerce-agents, Google DeepMind's seese3, funsearch and gbench, Meta's ProgramBench. No usable case was found at OpenAI. The plan is the labs' own docstrings and the upstream tests of B, cut out by a rule. Names and arguments are given only where the tests use them, so how B calls A stays open. The judge is the unchanged test files. Upstream code passes all of them, and an A with one other name or convention fails in all six cases.
+
+Opus, 8 solo programs and 8 team runs per module, 144 calls. Six cases are too few for an interval over repositories, so they are reported one by one. In gbench and ProgramBench a single function crosses. funsearch may be known by heart. The tests are shown in full, unlike before.
+
+- (zz) The distance is positive in at least four of the six, and p over all of them is below 0.05.
+- (aaa) At least one merge of two parts that pass at home is silently wrong.

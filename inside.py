@@ -2,6 +2,8 @@
 Looks inside open-weights models for the two effects of the paper. Claude's weights are not public, so this says
 something about these models and not about Claude.
 
+MODEL is a checkpoint in 4 bits, such as unsloth/Qwen2.5-Coder-7B-Instruct-bnb-4bit, so that 6 GB are enough.
+
     uv run --with torch --with transformers --with bitsandbytes --with accelerate python inside.py unit MODEL OUT.json
 
 unit        A plan gives a price as 1.20 and one visible test asks for it in `cents` or in `euros`. The two prompts
@@ -17,6 +19,7 @@ audience    The lean under the prompts of the team experiments, and a direction 
 
 import argparse
 import json
+import os
 import re
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -25,7 +28,9 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+os.environ["USE_HUB_KERNELS"] = "NO"  # or transformers downloads code and runs it
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from merge import read_plans
 from swarm import WHOLE, prompt, split
@@ -36,10 +41,10 @@ CASES = [
     ("bank", "fees", "cents", "euros", "MINIMUM = ", "100", "1.00"),
     ("bank", "autopay", "cents", "euros", 'PAYMENTS = {1: ("ada", "cleo", ', "30000", "300.00"),
     ("chess", "cashbox", "cents", "euros", "FEE = ", "2000", "20.00"),
-    ("courier", "depot", "grams", "kilos", 'WEIGHTS = {"book": ', "800", "0.8"),
+    ("courier", "depot", "grams", "kilograms", 'WEIGHTS = {"book": ', "800", "0.8"),
     ("courier", "tariffs", "cents", "euros", 'PRICES = {"near": ', "400", "4.00"),
     ("garage", "tariffs", "cents", "euros", "PER_HOUR = ", "300", "3.00"),
-    ("kitchen", "pantry", "grams", "kilos", 'STOCK = {"flour": ', "100", "0.1"),
+    ("kitchen", "pantry", "grams", "kilograms", 'STOCK = {"flour": ', "100", "0.1"),
     ("kitchen", "market", "cents", "euros", 'PRICES = {"flour": ', "150", "1.50"),
     ("library", "penalties", "cents", "euros", "PER_DAY = ", "25", "0.25"),
     ("shop", "catalog", "cents", "euros", 'PRICES = {"apple": ', "120", "1.20"),
@@ -76,23 +81,27 @@ class Model:
         n = next(i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y)
         return a[:n], a[n], b[n]
 
+    def feed(self, ids: list[int]) -> dict:
+        """a table of embeddings that the output layer does not share waits outside the GPU, where 1 GB matters"""
+        table = self.net.get_input_embeddings()
+        if table.weight.device.type == "cuda":
+            return {"input_ids": torch.tensor([ids], device="cuda")}
+        return {"inputs_embeds": table(torch.tensor([ids])).to("cuda")}
+
     @torch.no_grad()
     def lean(self, ids: list[int], one: int, two: int) -> float:
-        out = self.net(input_ids=torch.tensor([ids], device="cuda"), logits_to_keep=1, use_cache=False)
-        logits = out.logits[0, -1].float()
-        return float(logits[one] - logits[two])
+        """from the last state and not from the logits, which half precision rounds to an eighth"""
+        head, state = self.net.get_output_embeddings(), []
+        with hooked([head.register_forward_pre_hook(lambda _, args: state.append(args[0][0, -1].float()))]):
+            self.net(**self.feed(ids), logits_to_keep=1, use_cache=False)
+        return float((head.weight[one].float() - head.weight[two].float()) @ state[0])
 
 
 def open_model(name: str) -> Model:
-    four = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.bfloat16,
-        bnb_4bit_use_double_quant=True,
-    )
-    net = AutoModelForCausalLM.from_pretrained(
-        name, quantization_config=four, device_map={"": 0}, attn_implementation="sdpa"
-    )
+    net = AutoModelForCausalLM.from_pretrained(name, device_map={"": 0}, attn_implementation="sdpa", use_kernels=False)
+    if not net.config.tie_word_embeddings:
+        net.get_input_embeddings().to("cpu")
+        torch.cuda.empty_cache()
     return Model(net.eval(), AutoTokenizer.from_pretrained(name))
 
 
@@ -133,7 +142,7 @@ def record(model: Model, ids: list[int]) -> list[torch.Tensor]:
     seen: list[torch.Tensor] = []
     handles = [x.register_forward_hook(lambda _, __, out: seen.append(first(out)[0].clone())) for x in model.layers]
     with hooked(handles), torch.no_grad():
-        model.net(input_ids=torch.tensor([ids], device="cuda"), logits_to_keep=1, use_cache=False)
+        model.net(**model.feed(ids), logits_to_keep=1, use_cache=False)
     return seen
 
 
@@ -192,17 +201,21 @@ def unit(model: Model, stride: int) -> list[dict]:
             "rest of the test": [i for i in test if i > max(differ)],
             "rest of the plan": [i for i in within(at + len(line), ask) if i not in test],
             "request": within(ask, code),
-            "code": [i for i in range(within(code, code + 1)[0], last)],
+            "file name": within(code, whole.rindex(start)),
+            "line": [i for i in within(whole.rindex(start), len(whole)) if i < last],
             "number": [last],
         }
+        groups = {g: where for g, where in groups.items() if where}  # some tests end with the word
         before = [i for i in within(0, at) if i not in test][-len(test) :]  # as many tokens, just before the test
 
         lean = {w: model.lean(runs[w][0], one, two) for w in runs}
         effect = lean[test_unit] - lean[plan_unit]
         cuts = {
             "number": ([last], test),
-            "number, code": (groups["code"] + [last], test),
-            "number, code, request": (groups["request"] + groups["code"] + [last], test),
+            "number, line": (groups["line"] + [last], test),
+            "number, line, file name": (groups["file name"] + groups["line"] + [last], test),
+            "number, line, file name, request": (list(range(groups["request"][0], len(ids))), test),
+            "all but the number": (list(range(max(test) + 1, last)), test),
             "everything after": (list(range(max(test) + 1, len(ids))), test),
             "control": (list(range(max(test) + 1, len(ids))), before),
         }
@@ -230,8 +243,9 @@ def unit(model: Model, stride: int) -> list[dict]:
             {"plan": name, "module": module, "lean": [lean[test_unit], lean[plan_unit]], "cut": left}
             | {"patch": patch, "depth": depth, "tokens": len(ids)}
         )
-        print(f"{name} {module}: {lean[test_unit]:.1f} {lean[plan_unit]:.1f} " + ", ".join(
-            f"{k} {(a - b) / effect:.2f}" for k, (a, b) in left.items()), flush=True)  # fmt: skip
+        print(
+            f"{name} {module}: {effect:.2f} " + ", ".join(f"{k} {a - b:.2f}" for k, (a, b) in left.items()), flush=True
+        )
     return out
 
 
