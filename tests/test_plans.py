@@ -58,7 +58,7 @@ def test_changed_plans_differ_only_in_demos(folder, count):
         pairs = [(a, b) for a, b in lines if a != b]
         assert pairs
         assert all(a.startswith("demo:") and b.startswith("demo:") for a, b in pairs)
-        assert plan.brief([], demos=False) == PLANS[name].brief([], demos=False)
+        assert plan.brief([], "solo-bare") == PLANS[name].brief([], "solo-bare")
         for m in plan.modules:
             for a, b in zip(PLANS[name].expect[m].split(), plan.expect[m].split(), strict=True):
                 assert a == b or round(max(float(a) / float(b), float(b) / float(a))) in (10, 60, 100, 1000)

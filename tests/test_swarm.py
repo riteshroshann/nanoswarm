@@ -54,7 +54,7 @@ def test_each_arm_changes_only_what_it_should():
     plan = swarm.read_plan(HERE / "plans" / "shop.md")
     half = plan.modules[:4]
     text = {a: swarm.prompt(plan, plan.modules if a in swarm.WHOLE else half, 2, [], a) for a in swarm.ARMS}
-    assert {a for a, t in text.items() if "engineers" in t} == {"fork", "told", "guess", "fork-bare"}
+    assert {a for a, t in text.items() if "engineers" in t} == {"fork", "told", "guess", "fork-bare", "fork-named"}
     assert {a for a, t in text.items() if "stand-in" in t} == set(swarm.ARMS) - swarm.WHOLE
     assert "developers" in text["reword"]
     extra = swarm.GUESS.removeprefix(swarm.FORK)
@@ -62,6 +62,8 @@ def test_each_arm_changes_only_what_it_should():
     assert text["guess"].replace(extra, "") == text["fork"]
     assert {a for a, t in text.items() if "demo_loyalty.py" in t} == swarm.WHOLE - set(swarm.BARE)
     assert {a for a, t in text.items() if "demo" not in t} == set(swarm.BARE)
+    assert {a for a, t in text.items() if "interface:" in t} == set(swarm.NAMED)
+    assert "\ninterface: left(product); take(product, quantity)\n" in text["fork-named"]
 
 
 def test_logs_are_plain_json():

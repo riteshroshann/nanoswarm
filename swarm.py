@@ -86,8 +86,12 @@ BARE = {
     ),
 }
 
-ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART, "guess": GUESS, "calm": CALM, "reword": REWORD} | BARE
-WHOLE = {"solo", "told", "calm", "solo-bare"}  # arms that write every module
+# the two main prompts with half a contract: what to call and with which arguments, but not what comes back
+NAMED = {"solo-named": SOLO, "fork-named": FORK}
+
+ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART, "guess": GUESS, "calm": CALM, "reword": REWORD}
+ARMS |= BARE | NAMED
+WHOLE = {"solo", "told", "calm", "solo-bare", "solo-named"}  # arms that write every module
 
 DEMOS = """Each demo file is a short script that uses its module to do what the module's demo line says and prints \
 only the answer."""
@@ -123,16 +127,19 @@ class Plan:
     def modules(self) -> list[str]:
         return list(self.uses)
 
-    def brief(self, pins: list[str], demos: bool = True) -> str:
-        """what every agent sees: no answers, only the pinned interfaces, and in two arms no demos"""
+    def brief(self, pins: list[str], arm: str = "solo") -> str:
+        """what an agent sees: no answers, only the pinned interfaces, and more or less than that in some arms"""
         lines, module = [], None
         for line in self.text.splitlines():
             if line.startswith("## "):
                 module = line[3:].split()[0]
-            if line.startswith("expect:") or (line.startswith("demo:") and not demos):
+            if line.startswith("expect:") or (line.startswith("demo:") and arm in BARE):
                 continue
-            if module in pins or not line.startswith("interface:"):
-                lines.append(line)
+            if line.startswith("interface:") and module not in pins:
+                if arm not in NAMED:
+                    continue
+                line = "interface: " + "; ".join(re.findall(r"\b[a-z_]+\([^)]*\)", line))
+            lines.append(line)
         return "\n".join(lines).strip()
 
 
@@ -148,7 +155,7 @@ def read_plan(path: str | Path) -> Plan:
 def prompt(plan: Plan, mine: list[str], agents: int, pins: list[str], arm: str, lang: str = "python") -> str:
     end, form = LANGS[lang]
     files = ", ".join(f"`{m}.{end}`" if arm in BARE else f"`{m}.{end}`, `demo_{m}.{end}`" for m in mine)
-    head = ARMS[arm].format(plan=plan.brief(pins, arm not in BARE), files=files, agents=agents, demos=DEMOS)
+    head = ARMS[arm].format(plan=plan.brief(pins, arm), files=files, agents=agents, demos=DEMOS)
     return head + "\n" + form.format(example=plan.modules[0])
 
 

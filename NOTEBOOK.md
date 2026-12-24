@@ -432,3 +432,23 @@ Written on 24 December 2026 at 18:05. Reading the names that differ in the Opus 
 - (ii) Opus without a test (`fork-bare` against `solo-bare`): `fork` still above `solo`, because the test is not the reason here.
 - (jj) Opus `told` and `part`: both above `solo`.
 - (kk) Haiku, whose runs are not finished: `fork` above `solo`.
+
+### Result of Experiment 16, finished logs
+
+`python names.py LOG --arms ...`, share of names made of the plan's words, difference to `solo`:
+
+- (gg) **Failed.** Sonnet 0.022 [-0.021, 0.069].
+- (hh) **Held.** Opus in Rust 0.082 [0.028, 0.153], higher on 9 plans and lower on none.
+- (ii) **Held, barely.** Opus without a test 0.039 [0.001, 0.082]. About half of the difference goes away with the test, for example the endings in `average_tenths` and `price_cents`.
+- (jj) **Held.** `told` 0.112 [0.041, 0.199], `part` 0.068 [0.025, 0.128].
+
+It is a rule for Opus. For Sonnet it is not shown.
+
+## Experiment 17: the least that a contract must say
+
+Written on 24 December 2026 at 18:07, before any of these calls. With full interface lines every merge works. Names cause most crashes, so half a contract is tempting: `fork-named` and `solo-named` show each module's signature, such as `fee(amount)`, cut by a rule out of the reference interface, and not what comes back or in which unit. Opus, 8 runs per half and 8 solo programs, and then teams of eight with 4 runs per module.
+
+- (ll) Two blind agents: at least 0.75 of merges work, against 0.65 without a contract.
+- (mm) At least half of the merges that still fail are silent, against 0.18 without a contract. Signatures take away the crash that gives a wrong unit away.
+- (nn) The distance between `solo-named` and `fork-named` stays above 0.05, because the test still decides the unit.
+- (oo) Teams of eight: fewer than 0.80 of merges work, so signatures alone are not a safe contract.
