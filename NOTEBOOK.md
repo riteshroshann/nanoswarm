@@ -462,3 +462,15 @@ Written on 24 December 2026 at 18:07, before any of these calls. With full inter
 - (mm) At least half of the merges that still fail are silent, against 0.18 without a contract. Signatures take away the crash that gives a wrong unit away.
 - (nn) The distance between `solo-named` and `fork-named` stays above 0.05, because the test still decides the unit.
 - (oo) Teams of eight: fewer than 0.80 of merges work, so signatures alone are not a safe contract.
+
+### Result of Experiment 13, and (kk)
+
+512 runs in `runs/haiku.jsonl`, complete. `geometry.py --arms solo fork`, `units.py`, `names.py`.
+
+Haiku halves fit in 0.285 (solo with solo), 0.303 (team with team) and 0.246 (mixed) of merges.
+
+- (bb) **Held, but the effect is small.** Distance 0.047 [0.014, 0.088], p = 0.00005. For Opus it is 0.30. Mixed merges do not fall clearly below the worse pure kind (-0.021 [-0.055, 0.018]).
+- (cc) **Held in direction only.** `fork` keeps the unit of the plan in 15 of 120 cases and `solo` in 25 of 240, 0.125 against 0.104.
+- (kk) **Failed.** 0.012 [-0.015, 0.040].
+
+So the gap between solo and team code is large for Opus and Sonnet and small for Haiku, which follows the test in both arms.
