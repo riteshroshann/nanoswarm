@@ -163,13 +163,15 @@ def dialects(every: list[Table], rng: np.random.Generator) -> dict[str, np.ndarr
     """how often rectangles close, per plan, for the real matrices and for shuffled ones"""
     mixed = [shuffled(t, rng) for t in every]
     out = {
-        "closes": [closes(t.fits) for t in every],
-        "shuffled": [closes(m) for m in mixed],
-        "strict": [closes(t.fits, *t.faces) for t in every],
-        "strict, shuffled": [closes(m, *t.faces) for t, m in zip(every, mixed, strict=True)],
+        "closes": np.array([closes(t.fits) for t in every]),
+        "shuffled": np.array([closes(m) for m in mixed]),
+        "strict": np.array([closes(t.fits, *t.faces) for t in every]),
+        "strict, shuffled": np.array([closes(m, *t.faces) for t, m in zip(every, mixed, strict=True)]),
     }
-    seen = ~np.isnan(out["strict"]) & ~np.isnan(out["strict, shuffled"])
-    return {k: np.array(v)[seen] if "strict" in k else np.array(v) for k, v in out.items()}
+    for real, mix in (("closes", "shuffled"), ("strict", "strict, shuffled")):
+        seen = ~np.isnan(out[real]) & ~np.isnan(out[mix])  # a matrix without three working corners says nothing
+        out |= {k: out[k][seen] for k in (real, mix)}
+    return out
 
 
 def main() -> None:

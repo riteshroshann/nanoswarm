@@ -50,7 +50,8 @@ def main() -> None:
     ap.add_argument("logs", nargs="+")
     ap.add_argument("--arms", nargs=2, default=["solo", "fork"])
     a = ap.parse_args()
-    dead = broken(a.logs, *a.arms, Sandbox())
+    x, y = a.arms
+    dead = broken(a.logs, x, y, Sandbox())
     print(f"{len(dead)} failed merges")
     for cause, n in Counter(c for found in dead for c in found).most_common():
         print(f"  {cause:10s} {n / len(dead):.2f}, alone {sum(found == {cause} for found in dead) / len(dead):.2f}")

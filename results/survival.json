@@ -594,6 +594,42 @@
    "trains": 0.055,
    "weather": 1.0
   },
+  "none 2 silent": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.425,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.51,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "none 2 crash": {
+   "bank": 0.26,
+   "chess": 0.635,
+   "courier": 0.31,
+   "dungeon": 0.585,
+   "election": 0.84,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.27,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.31,
+   "shop": 0.14,
+   "thermostat": 0.37,
+   "trains": 0.945,
+   "weather": 0.0
+  },
   "none 8": {
    "bank": 0.455,
    "chess": 0.0,
@@ -611,6 +647,150 @@
    "thermostat": 0.085,
    "trains": 0.0,
    "weather": 1.0
+  },
+  "none 8 silent": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.075,
+   "genome": 0.03,
+   "kitchen": 0.15,
+   "library": 0.09,
+   "pixels": 0.99,
+   "playlist": 0.0,
+   "robot": 0.095,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "none 8 crash": {
+   "bank": 0.545,
+   "chess": 1.0,
+   "courier": 0.675,
+   "dungeon": 0.87,
+   "election": 0.83,
+   "garage": 0.485,
+   "genome": 0.88,
+   "kitchen": 0.095,
+   "library": 0.38,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.815,
+   "shop": 0.33,
+   "thermostat": 0.915,
+   "trains": 1.0,
+   "weather": 0.0
+  },
+  "signatures 2": {
+   "bank": 1.0,
+   "chess": 1.0,
+   "courier": 1.0,
+   "dungeon": 1.0,
+   "election": 1.0,
+   "garage": 0.75,
+   "genome": 0.87,
+   "kitchen": 1.0,
+   "library": 1.0,
+   "pixels": 1.0,
+   "playlist": 1.0,
+   "robot": 1.0,
+   "shop": 1.0,
+   "thermostat": 1.0,
+   "trains": 1.0,
+   "weather": 1.0
+  },
+  "signatures 2 silent": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "signatures 2 crash": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.25,
+   "genome": 0.13,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "signatures 8": {
+   "bank": 1.0,
+   "chess": 0.275,
+   "courier": 0.48,
+   "dungeon": 0.785,
+   "election": 1.0,
+   "garage": 0.71,
+   "genome": 0.06,
+   "kitchen": 1.0,
+   "library": 1.0,
+   "pixels": 1.0,
+   "playlist": 1.0,
+   "robot": 1.0,
+   "shop": 1.0,
+   "thermostat": 1.0,
+   "trains": 1.0,
+   "weather": 0.905
+  },
+  "signatures 8 silent": {
+   "bank": 0.0,
+   "chess": 0.725,
+   "courier": 0.52,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.095
+  },
+  "signatures 8 crash": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.215,
+   "election": 0.0,
+   "garage": 0.29,
+   "genome": 0.94,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
   },
   "reference 2": {
    "bank": 1.0,
@@ -630,6 +810,42 @@
    "trains": 1.0,
    "weather": 1.0
   },
+  "reference 2 silent": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "reference 2 crash": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
   "reference 8": {
    "bank": 1.0,
    "chess": 1.0,
@@ -647,6 +863,42 @@
    "thermostat": 1.0,
    "trains": 1.0,
    "weather": 1.0
+  },
+  "reference 8 silent": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "reference 8 crash": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
   },
   "lead 0 8": {
    "bank": 1.0,
@@ -666,6 +918,42 @@
    "trains": 1.0,
    "weather": 1.0
   },
+  "lead 0 8 silent": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "lead 0 8 crash": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
   "lead 1 8": {
    "bank": 1.0,
    "chess": 1.0,
@@ -683,6 +971,42 @@
    "thermostat": 1.0,
    "trains": 1.0,
    "weather": 1.0
+  },
+  "lead 1 8 silent": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
+  },
+  "lead 1 8 crash": {
+   "bank": 0.0,
+   "chess": 0.0,
+   "courier": 0.0,
+   "dungeon": 0.0,
+   "election": 0.0,
+   "garage": 0.0,
+   "genome": 0.0,
+   "kitchen": 0.0,
+   "library": 0.0,
+   "pixels": 0.0,
+   "playlist": 0.0,
+   "robot": 0.0,
+   "shop": 0.0,
+   "thermostat": 0.0,
+   "trains": 0.0,
+   "weather": 0.0
   },
   "lead 8": {
    "bank": 1.0,
@@ -709,6 +1033,9 @@
   "none home": 1.0,
   "none 2 silent": 0.1669642857142857,
   "none 8 silent": 0.13951219512195123,
+  "signatures home": 1.0,
+  "signatures 2 silent": 0.0,
+  "signatures 8 silent": 0.48114901256732495,
   "reference home": 1.0,
   "reference 2 silent": 0,
   "reference 8 silent": 0,
@@ -1168,6 +1495,366 @@
    -0.10281203884590816,
    -0.0038700234749818735
   ],
+  "OpusCutBPlans": 16,
+  "OpusCutBHard": 14,
+  "OpusCutBCloses": [
+   0.9216051984934538,
+   0.8751745336589257,
+   0.963528511830412
+  ],
+  "OpusCutBShuffled": [
+   0.7104505901171941,
+   0.6078646302739098,
+   0.8090868967431506
+  ],
+  "OpusCutBStrict": [
+   0.8090929642262799,
+   0.6978671618780552,
+   0.9103343566982758
+  ],
+  "OpusCutBStrictShuffled": [
+   0.5865905347768832,
+   0.47951434600900517,
+   0.7075456740920697
+  ],
+  "OpusCutBStrictPlans": 10,
+  "OpusCutBAlone": [
+   0.5315104166666667,
+   0.3981705729166667,
+   0.6786458333333333
+  ],
+  "OpusCutBMixed": [
+   0.273193359375,
+   0.129388427734375,
+   0.4428771972656249
+  ],
+  "OpusCutBTeam": [
+   0.513671875,
+   0.384765625,
+   0.64453125
+  ],
+  "OpusCutBDistance": [
+   0.24939778645833335,
+   0.15413289388020834,
+   0.3458691406249999
+  ],
+  "OpusCutBItself": [
+   -0.017838541666666676,
+   -0.17540201822916668,
+   0.14726725260416665
+  ],
+  "OpusCutBBelow": [
+   0.11938476562500001,
+   0.03907755533854167,
+   0.2192061360677083
+  ],
+  "OpusCutBChance": 4.999750012499375e-05,
+  "OpusCutBChanceFirst": 4.999750012499375e-05,
+  "OpusCutBChanceSecond": 4.999750012499375e-05,
+  "OpusCutBWorks": 526,
+  "OpusCutBCompile": 0,
+  "OpusCutBCrash": 454,
+  "OpusCutBSilent": 44,
+  "OpusCutCPlans": 16,
+  "OpusCutCHard": 15,
+  "OpusCutCCloses": [
+   0.9569503642095987,
+   0.9109732142789755,
+   0.9921572886170357
+  ],
+  "OpusCutCShuffled": [
+   0.6345038518057312,
+   0.484459439222912,
+   0.7792536798245111
+  ],
+  "OpusCutCStrict": [
+   0.8583951270577007,
+   0.7259362454759928,
+   0.9676032165274809
+  ],
+  "OpusCutCStrictShuffled": [
+   0.49486281052439923,
+   0.32937574739356845,
+   0.6718266018126418
+  ],
+  "OpusCutCStrictPlans": 11,
+  "OpusCutCAlone": [
+   0.5236979166666667,
+   0.3807291666666667,
+   0.6682356770833332
+  ],
+  "OpusCutCMixed": [
+   0.1923828125,
+   0.062255859375,
+   0.3518188476562498
+  ],
+  "OpusCutCTeam": [
+   0.4755859375,
+   0.333984375,
+   0.630859375
+  ],
+  "OpusCutCDistance": [
+   0.3072591145833333,
+   0.20328206380208336,
+   0.42114420572916667
+  ],
+  "OpusCutCItself": [
+   -0.048111979166666666,
+   -0.19049641927083333,
+   0.09180013020833329
+  ],
+  "OpusCutCBelow": [
+   0.1977864583333333,
+   0.08092203776041666,
+   0.3258369954427082
+  ],
+  "OpusCutCChance": 4.999750012499375e-05,
+  "OpusCutCChanceFirst": 4.999750012499375e-05,
+  "OpusCutCChanceSecond": 4.999750012499375e-05,
+  "OpusCutCWorks": 487,
+  "OpusCutCCompile": 0,
+  "OpusCutCCrash": 459,
+  "OpusCutCSilent": 78,
+  "HaikuPlans": 16,
+  "HaikuHard": 16,
+  "HaikuCloses": [
+   0.9111687613378893,
+   0.8192459340601047,
+   0.9720575489208375
+  ],
+  "HaikuShuffled": [
+   0.43838748608548816,
+   0.29801089382605617,
+   0.5870337393517391
+  ],
+  "HaikuStrict": [
+   0.8751602752519464,
+   0.7324541988029739,
+   0.9646120509546394
+  ],
+  "HaikuStrictShuffled": [
+   0.4199913213655915,
+   0.2808327942425776,
+   0.5695317352454184
+  ],
+  "HaikuStrictPlans": 15,
+  "HaikuAlone": [
+   0.2848090277777778,
+   0.1733463541666667,
+   0.4121549479166667
+  ],
+  "HaikuMixed": [
+   0.24638671875,
+   0.145555419921875,
+   0.36474731445312497
+  ],
+  "HaikuTeam": [
+   0.302734375,
+   0.181640625,
+   0.4462890625
+  ],
+  "HaikuDistance": [
+   0.047384982638888885,
+   0.013964029947916656,
+   0.08835828993055556
+  ],
+  "HaikuItself": [
+   0.01792534722222222,
+   -0.08164876302083333,
+   0.10141059027777777
+  ],
+  "HaikuBelow": [
+   -0.020562065972222224,
+   -0.05485148111979167,
+   0.01824178059895832
+  ],
+  "HaikuChance": 4.999750012499375e-05,
+  "HaikuChanceFirst": 4.999750012499375e-05,
+  "HaikuChanceSecond": 4.999750012499375e-05,
+  "HaikuWorks": 310,
+  "HaikuCompile": 0,
+  "HaikuCrash": 638,
+  "HaikuSilent": 76,
+  "OpusLatePlans": 16,
+  "OpusLateHard": 15,
+  "OpusLateCloses": [
+   0.9590225798434544,
+   0.9222333976663731,
+   0.990717299578059
+  ],
+  "OpusLateShuffled": [
+   0.736945731422318,
+   0.5963467153665002,
+   0.8563193052197909
+  ],
+  "OpusLateStrict": [
+   0.8942257327251333,
+   0.7085293971417681,
+   1.0
+  ],
+  "OpusLateStrictShuffled": [
+   0.6291632381870148,
+   0.4041999117432726,
+   0.8340328695175193
+  ],
+  "OpusLateStrictPlans": 11,
+  "OpusLateAlone": [
+   0.4942602040816327,
+   0.3348214285714286,
+   0.6640864158163262
+  ],
+  "OpusLateMixed": [
+   0.32645089285714285,
+   0.19607979910714285,
+   0.4661725725446428
+  ],
+  "OpusLateTeam": [
+   0.5810546875,
+   0.4296630859375,
+   0.7275390625
+  ],
+  "OpusLateDistance": [
+   0.21120655293367346,
+   0.13581169284119896,
+   0.2884249940210459
+  ],
+  "OpusLateItself": [
+   0.08679448341836735,
+   -0.14477439413265306,
+   0.3009347098214284
+  ],
+  "OpusLateBelow": [
+   0.029994419642857144,
+   -0.07359444754464285,
+   0.12095424107142858
+  ],
+  "OpusLateChance": 4.999750012499375e-05,
+  "OpusLateChanceFirst": 4.999750012499375e-05,
+  "OpusLateChanceSecond": 4.999750012499375e-05,
+  "OpusLateWorks": 578,
+  "OpusLateCompile": 0,
+  "OpusLateCrash": 300,
+  "OpusLateSilent": 106,
+  "SonnetLatePlans": 16,
+  "SonnetLateHard": 14,
+  "SonnetLateCloses": [
+   0.9549476713106898,
+   0.9197167253066443,
+   0.9874242064225431
+  ],
+  "SonnetLateShuffled": [
+   0.6722454169844151,
+   0.5385198208067222,
+   0.8018669901211758
+  ],
+  "SonnetLateStrict": [
+   0.903818142846356,
+   0.8205170830562681,
+   0.9772727272727273
+  ],
+  "SonnetLateStrictShuffled": [
+   0.519446034800116,
+   0.36511538660496157,
+   0.6857000104500032
+  ],
+  "SonnetLateStrictPlans": 11,
+  "SonnetLateAlone": [
+   0.5267857142857142,
+   0.35379464285714285,
+   0.7064732142857142
+  ],
+  "SonnetLateMixed": [
+   0.4162992931547619,
+   0.2547655087425595,
+   0.5911709449404762
+  ],
+  "SonnetLateTeam": [
+   0.5479724702380953,
+   0.3866331845238095,
+   0.707880859375
+  ],
+  "SonnetLateDistance": [
+   0.12107979910714287,
+   0.052705078125000006,
+   0.2222272600446428
+  ],
+  "SonnetLateItself": [
+   0.02118675595238095,
+   -0.11760602678571427,
+   0.15865001860119046
+  ],
+  "SonnetLateBelow": [
+   0.0039015997023809576,
+   -0.06673688616071428,
+   0.10204508463541662
+  ],
+  "SonnetLateChance": 4.999750012499375e-05,
+  "SonnetLateChanceFirst": 4.999750012499375e-05,
+  "SonnetLateChanceSecond": 4.999750012499375e-05,
+  "SonnetLateWorks": 484,
+  "SonnetLateCompile": 0,
+  "SonnetLateCrash": 386,
+  "SonnetLateSilent": 18,
+  "OpusNamedPlans": 16,
+  "OpusNamedHard": 5,
+  "OpusNamedCloses": [
+   0.8925302733247655,
+   0.8277674208967539,
+   0.9633144971655776
+  ],
+  "OpusNamedShuffled": [
+   0.8781807849855465,
+   0.8120282493340287,
+   0.9443333206370644
+  ],
+  "OpusNamedStrict": [
+   NaN,
+   NaN,
+   NaN
+  ],
+  "OpusNamedStrictShuffled": [
+   NaN,
+   NaN,
+   NaN
+  ],
+  "OpusNamedStrictPlans": 0,
+  "OpusNamedAlone": [
+   0.9107142857142857,
+   0.7991071428571428,
+   1.0
+  ],
+  "OpusNamedMixed": [
+   0.86181640625,
+   0.72900390625,
+   0.96875
+  ],
+  "OpusNamedTeam": [
+   0.978515625,
+   0.94140625,
+   1.0
+  ],
+  "OpusNamedDistance": [
+   0.08279854910714285,
+   0.0,
+   0.19484863281249964
+  ],
+  "OpusNamedItself": [
+   0.06780133928571429,
+   -0.005859375,
+   0.15403878348214256
+  ],
+  "OpusNamedBelow": [
+   0.04303850446428571,
+   -0.04952566964285715,
+   0.15048304966517823
+  ],
+  "OpusNamedChance": 4.999750012499375e-05,
+  "OpusNamedChanceFirst": 4.999750012499375e-05,
+  "OpusNamedChanceSecond": 9.99950002499875e-05,
+  "OpusNamedWorks": 1002,
+  "OpusNamedCompile": 0,
+  "OpusNamedCrash": 22,
+  "OpusNamedSilent": 0,
   "OpusGuessPlans": 16,
   "OpusGuessHard": 12,
   "OpusGuessCloses": [
@@ -1176,9 +1863,9 @@
    0.9957200402819737
   ],
   "OpusGuessShuffled": [
-   0.710927248644215,
-   0.5562696092528078,
-   0.8507700896262506
+   0.7211547463234954,
+   0.5655036013888145,
+   0.8589169769974908
   ],
   "OpusGuessStrict": [
    0.9332949643236089,
@@ -1186,9 +1873,9 @@
    0.9952780186951914
   ],
   "OpusGuessStrictShuffled": [
-   0.576256882001441,
-   0.3535145426652188,
-   0.7952081675372301
+   0.6230561532117292,
+   0.41502803169208624,
+   0.8225764628287054
   ],
   "OpusGuessStrictPlans": 9,
   "OpusGuessAlone": [
@@ -1236,9 +1923,9 @@
    0.999243038659097
   ],
   "SonnetGuessShuffled": [
-   0.7426911235531929,
-   0.6420416834908768,
-   0.843874474718777
+   0.7325912129440901,
+   0.6215648474679976,
+   0.8404108710918412
   ],
   "SonnetGuessStrict": [
    0.8353054527551173,
@@ -1246,9 +1933,9 @@
    1.0
   ],
   "SonnetGuessStrictShuffled": [
-   0.6610351267829963,
-   0.4820468656211596,
-   0.8189935230746183
+   0.6712115251542767,
+   0.5288052863541833,
+   0.8123586400198636
   ],
   "SonnetGuessStrictPlans": 11,
   "SonnetGuessAlone": [
@@ -1296,9 +1983,9 @@
    0.9822492094536484
   ],
   "OpusCalmShuffled": [
-   0.5870763999784454,
-   0.44515219495406505,
-   0.7343002698856296
+   0.5852692088593661,
+   0.4459170701118827,
+   0.729664121509882
   ],
   "OpusCalmStrict": [
    0.8408973373754695,
@@ -1306,9 +1993,9 @@
    0.9559082892416226
   ],
   "OpusCalmStrictShuffled": [
-   0.41528638769392623,
-   0.33420679240426493,
-   0.5163978910805265
+   0.41924723527169494,
+   0.3289181513435471,
+   0.5250215686347943
   ],
   "OpusCalmStrictPlans": 7,
   "OpusCalmAlone": [
@@ -1341,9 +2028,9 @@
    -0.06441359747023809,
    -0.0072030203683035865
   ],
-  "OpusCalmChance": 0.0679466026698665,
-  "OpusCalmChanceFirst": 0.07354632268386581,
-  "OpusCalmChanceSecond": 0.06614669266536673,
+  "OpusCalmChance": 0.06884655767211639,
+  "OpusCalmChanceFirst": 0.07789610519474026,
+  "OpusCalmChanceSecond": 0.06129693515324234,
   "OpusCalmWorks": 484,
   "OpusCalmCompile": 0,
   "OpusCalmCrash": 384,
@@ -1356,9 +2043,9 @@
    0.993777303667581
   ],
   "OpusRewordShuffled": [
-   0.6672166837733439,
-   0.5327634242244764,
-   0.7916899720105297
+   0.6788072161558182,
+   0.5627467426007324,
+   0.7934721302500597
   ],
   "OpusRewordStrict": [
    0.9483283185203427,
@@ -1366,9 +2053,9 @@
    0.9888888888888889
   ],
   "OpusRewordStrictShuffled": [
-   0.622349977580285,
-   0.49034869871885894,
-   0.7441667491423636
+   0.6358473782756465,
+   0.5182088665099305,
+   0.7510929895395454
   ],
   "OpusRewordStrictPlans": 6,
   "OpusRewordAlone": [
@@ -1401,9 +2088,9 @@
    -0.107421875,
    -0.0341796875
   ],
-  "OpusRewordChance": 0.3572321383930803,
-  "OpusRewordChanceFirst": 0.3959802009899505,
-  "OpusRewordChanceSecond": 0.3348832558372081,
+  "OpusRewordChance": 0.35883205839708016,
+  "OpusRewordChanceFirst": 0.38508074596270186,
+  "OpusRewordChanceSecond": 0.3346332683365832,
   "OpusRewordWorks": 141,
   "OpusRewordCompile": 0,
   "OpusRewordCrash": 98,
@@ -1416,9 +2103,9 @@
    1.0
   ],
   "OpusFiveShuffled": [
-   0.6857973168113194,
-   0.5134046894308343,
-   0.8519579231729603
+   0.690752590382709,
+   0.5317392266103139,
+   0.8494083750166996
   ],
   "OpusFiveStrict": [
    0.8479505381268606,
@@ -1426,9 +2113,9 @@
    1.0
   ],
   "OpusFiveStrictShuffled": [
-   0.4395644636198594,
-   0.29709364908503766,
-   0.5820352781546811
+   0.4326345550572208,
+   0.2891844997108155,
+   0.5760846104036261
   ],
   "OpusFiveStrictPlans": 2,
   "OpusFiveAlone": [
@@ -1476,9 +2163,9 @@
    0.9996209728363865
   ],
   "OpusPlainShuffled": [
-   0.8675130491738307,
-   0.7465728223858576,
-   0.9707150906080398
+   0.8711454105628939,
+   0.7542798903413378,
+   0.9706300929975601
   ],
   "OpusPlainStrict": [
    0.9862839163082909,
@@ -1486,8 +2173,8 @@
    1.0
   ],
   "OpusPlainStrictShuffled": [
-   0.8111607032941756,
-   0.6188181587623637,
+   0.8405451299888664,
+   0.6344758568926695,
    1.0
   ],
   "OpusPlainStrictPlans": 3,
@@ -1536,9 +2223,9 @@
    1.0
   ],
   "SonnetFiveShuffled": [
-   0.7376037577717824,
-   0.5124542378320036,
-   0.9627532777115615
+   0.7256873724421216,
+   0.4879510261714898,
+   0.9634237187127532
   ],
   "SonnetFiveStrict": [
    1.0,
@@ -1546,9 +2233,9 @@
    1.0
   ],
   "SonnetFiveStrictShuffled": [
-   0.6188243102225652,
-   0.22500917655695582,
-   0.9500183531139117
+   0.6138237777508735,
+   0.2217127277233858,
+   0.9434254554467716
   ],
   "SonnetFiveStrictPlans": 4,
   "SonnetFiveAlone": [
@@ -1596,9 +2283,9 @@
    1.0
   ],
   "SonnetPlainShuffled": [
-   0.8816861375653052,
-   0.7939328065751323,
-   0.9659383033419023
+   0.851779160370786,
+   0.7499480141401538,
+   0.9536103066014181
   ],
   "SonnetPlainStrict": [
    1.0,
@@ -1606,9 +2293,9 @@
    1.0
   ],
   "SonnetPlainStrictShuffled": [
-   0.6549353652653293,
-   0.21898581346211893,
-   0.937971626924238
+   0.6559703466941247,
+   0.21929824561403508,
+   0.9385964912280702
   ],
   "SonnetPlainStrictPlans": 4,
   "SonnetPlainAlone": [
@@ -1643,7 +2330,7 @@
   ],
   "SonnetPlainChance": 4.999750012499375e-05,
   "SonnetPlainChanceFirst": 4.999750012499375e-05,
-  "SonnetPlainChanceSecond": 9.99950002499875e-05,
+  "SonnetPlainChanceSecond": 4.999750012499375e-05,
   "SonnetPlainWorks": 219,
   "SonnetPlainCompile": 0,
   "SonnetPlainCrash": 101,
@@ -1653,10 +2340,50 @@
    -0.084465234375,
    0.09002708333333331
   ],
+  "OpusLateAloneGain": [
+   -0.05183354591836735,
+   -0.15212146577380953,
+   0.05117293792517001
+  ],
+  "OpusLateMixedGain": [
+   0.026890345982142856,
+   -0.11304757254464284,
+   0.16653878348214285
+  ],
+  "OpusLateTeamGain": [
+   -0.0712890625,
+   -0.27734375,
+   0.119140625
+  ],
+  "OpusLateDistanceGain": [
+   -0.0884516501913265,
+   -0.20699541779602468,
+   0.02393994804953232
+  ],
   "SonnetReplyOverGuess": [
    0.14255282738095237,
    -0.03744220610119045,
    0.30734303385416656
+  ],
+  "SonnetLateAloneGain": [
+   -0.024516369047619054,
+   -0.19587332589285716,
+   0.1450539434523809
+  ],
+  "SonnetLateMixedGain": [
+   0.039590308779761905,
+   -0.1722220284598214,
+   0.22497273763020822
+  ],
+  "SonnetLateTeamGain": [
+   -0.035035342261904766,
+   -0.1981508091517857,
+   0.11842447916666665
+  ],
+  "SonnetLateDistanceGain": [
+   -0.0693661644345238,
+   -0.22306547619047615,
+   0.09654546828497024
   ],
   "ChangePrompt": [
    0.24505208333333334,
@@ -1672,7 +2399,135 @@
    0.03564453125,
    -0.08740692138671874,
    0.15558166503906246
-  ]
+  ],
+  "OpusWordsAlone": [
+   0.6837329175401258,
+   0.5786386231909061,
+   0.7856915616968634
+  ],
+  "OpusWordsTeam": [
+   0.7630652225378788,
+   0.6893371212121212,
+   0.8357104492187499
+  ],
+  "OpusWordsGain": [
+   0.07933230499775301,
+   0.024346154666584498,
+   0.15134099004527482
+  ],
+  "OpusToldWordsAlone": [
+   0.691480313373459,
+   0.5829539461859591,
+   0.7969494389744206
+  ],
+  "OpusToldWordsTeam": [
+   0.803726992408633,
+   0.7414530520748782,
+   0.8661696704174732
+  ],
+  "OpusToldWordsGain": [
+   0.11224667903517391,
+   0.041002859310922304,
+   0.19924685235198422
+  ],
+  "OpusPartWordsAlone": [
+   0.6862719800401258,
+   0.5804588825973231,
+   0.787889248395519
+  ],
+  "OpusPartWordsTeam": [
+   0.7544258067810458,
+   0.6662467128778594,
+   0.8336139833537581
+  ],
+  "OpusPartWordsGain": [
+   0.06815382674091996,
+   0.02504152664435884,
+   0.12755206009213937
+  ],
+  "OpusBareWordsAlone": [
+   0.7387542643045361,
+   0.6440687927900903,
+   0.8248416656373517
+  ],
+  "OpusBareWordsTeam": [
+   0.7782457550292665,
+   0.6884359149691105,
+   0.8628680831772726
+  ],
+  "OpusBareWordsGain": [
+   0.0394914907247305,
+   0.0009296649374411411,
+   0.08235584202956586
+  ],
+  "RustWordsAlone": [
+   0.6957148898555149,
+   0.5656200913525132,
+   0.8152556471306471
+  ],
+  "RustWordsTeam": [
+   0.778125,
+   0.6895833333333333,
+   0.8643261718749999
+  ],
+  "RustWordsGain": [
+   0.08241011014448515,
+   0.028494730457621086,
+   0.15256553342490844
+  ],
+  "SonnetWordsAlone": [
+   0.7684144150765062,
+   0.6735179616333502,
+   0.8556012620192308
+  ],
+  "SonnetWordsTeam": [
+   0.7902994791666667,
+   0.726171875,
+   0.8574235026041667
+  ],
+  "SonnetWordsGain": [
+   0.021885064090160354,
+   -0.021206975820755928,
+   0.06902717040763673
+  ],
+  "SonnetBareWordsAlone": [
+   0.770510349025974,
+   0.6698035037878788,
+   0.8663340012851731
+  ],
+  "SonnetBareWordsTeam": [
+   0.7751657864476532,
+   0.6887708979702453,
+   0.8622032737427732
+  ],
+  "SonnetBareWordsGain": [
+   0.004655437421679204,
+   -0.02752956832777967,
+   0.0386559282617054
+  ],
+  "HaikuWordsAlone": [
+   0.7486226857930672,
+   0.6705469472943327,
+   0.8214672416019919
+  ],
+  "HaikuWordsTeam": [
+   0.7605955351072538,
+   0.6853828896797647,
+   0.8338543544671474
+  ],
+  "HaikuWordsGain": [
+   0.011972849314186618,
+   -0.014939592730407396,
+   0.04040304817244831
+  ],
+  "OpusByName": 0.6821192052980133,
+  "OpusByArguments": 0.14708957825026142,
+  "OpusByShape": 0.17950505402579295,
+  "OpusByValue": 0.17845939351690485,
+  "OpusLateByName": 0.6384558277654045,
+  "OpusLateByArguments": 0.09651076466221233,
+  "OpusLateByShape": 0.23533778767631774,
+  "OpusLateByValue": 0.0779510022271715
  },
  "units": {
   "Opus": {
@@ -1691,6 +2546,16 @@
     ],
     "part": [
      37,
+     120
+    ]
+   },
+   "none": {
+    "solo": [
+     106,
+     120
+    ],
+    "fork": [
+     104,
      120
     ]
    },
@@ -1721,6 +2586,16 @@
      64,
      64
     ]
+   },
+   "bare": {
+    "solo": [
+     61,
+     64
+    ],
+    "fork": [
+     63,
+     64
+    ]
    }
   },
   "Sonnet": {
@@ -1739,6 +2614,16 @@
     ],
     "part": [
      46,
+     120
+    ]
+   },
+   "none": {
+    "solo": [
+     105,
+     120
+    ],
+    "fork": [
+     96,
      120
     ]
    },
@@ -1769,6 +2654,16 @@
      63,
      64
     ]
+   },
+   "bare": {
+    "solo": [
+     61,
+     64
+    ],
+    "fork": [
+     59,
+     64
+    ]
    }
   },
   "Rust": {
@@ -1782,6 +2677,7 @@
      120
     ]
    },
+   "none": {},
    "other": {
     "solo": [
      0,
@@ -1796,6 +2692,163 @@
     "solo": [
      0,
      0
+    ]
+   },
+   "bare": {}
+  },
+  "Haiku": {
+   "all": {
+    "fork": [
+     15,
+     120
+    ],
+    "solo": [
+     25,
+     240
+    ]
+   },
+   "none": {},
+   "other": {
+    "fork": [
+     0,
+     0
+    ],
+    "solo": [
+     0,
+     0
+    ]
+   },
+   "plan": {
+    "solo": [
+     0,
+     0
+    ]
+   },
+   "bare": {}
+  }
+ },
+ "copied": {
+  "Opus": {
+   "wordsold": {
+    "solo": [
+     0,
+     160
+    ],
+    "fork": [
+     1,
+     80
+    ]
+   },
+   "unitsold": {
+    "solo": [
+     0,
+     64
+    ],
+    "fork": [
+     0,
+     32
+    ]
+   },
+   "percentold": {
+    "solo": [
+     0,
+     32
+    ],
+    "fork": [
+     0,
+     16
+    ]
+   },
+   "wordsnew": {
+    "solo": [
+     27,
+     80
+    ],
+    "fork": [
+     13,
+     40
+    ]
+   },
+   "unitsnew": {
+    "solo": [
+     16,
+     32
+    ],
+    "fork": [
+     8,
+     16
+    ]
+   },
+   "percentnew": {
+    "solo": [
+     16,
+     16
+    ],
+    "fork": [
+     8,
+     8
+    ]
+   }
+  },
+  "Sonnet": {
+   "wordsold": {
+    "solo": [
+     0,
+     160
+    ],
+    "fork": [
+     0,
+     80
+    ]
+   },
+   "unitsold": {
+    "solo": [
+     0,
+     64
+    ],
+    "fork": [
+     7,
+     32
+    ]
+   },
+   "percentold": {
+    "solo": [
+     0,
+     32
+    ],
+    "fork": [
+     7,
+     16
+    ]
+   },
+   "wordsnew": {
+    "solo": [
+     35,
+     80
+    ],
+    "fork": [
+     9,
+     40
+    ]
+   },
+   "unitsnew": {
+    "solo": [
+     15,
+     32
+    ],
+    "fork": [
+     8,
+     16
+    ]
+   },
+   "percentnew": {
+    "solo": [
+     15,
+     16
+    ],
+    "fork": [
+     8,
+     8
     ]
    }
   }

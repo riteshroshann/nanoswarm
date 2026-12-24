@@ -474,3 +474,18 @@ Haiku halves fit in 0.285 (solo with solo), 0.303 (team with team) and 0.246 (mi
 - (kk) **Failed.** 0.012 [-0.015, 0.040].
 
 So the gap between solo and team code is large for Opus and Sonnet and small for Haiku, which follows the test in both arms.
+
+### Result of Experiment 17
+
+896 runs in `runs/opus-named.jsonl`, complete, `python swarm.py {fork-named,solo-named} plans/*.md --claude --model claude-opus-5-6`. Scored by `results.py` and by `geometry.py runs/opus-named.jsonl --arms solo-named fork-named`.
+
+- (ll) **Held.** Two agents: 0.976 [0.937, 1.000] of merges work, against 0.650 without a contract.
+- (mm) **Failed.** None of the 76 failures of two agents is silent. With eight agents 0.48 are, against 0.14 without a contract, all of them in three plans.
+- (nn) **Held in the point value.** Distance 0.083 [0.000, 0.195], p = 0.00005. Half of the failed mixed merges (146 of 283) are silent.
+- (oo) **Failed.** Eight agents: 0.826 [0.670, 0.954], against 0.359 without a contract.
+
+Signatures are a better contract than expected. They take away crashes more than wrong answers.
+
+The runs with an open-weights model (g to i, v) are not finished: 70 of 448 are in, and nothing is reported from them. Prediction (dd), on plans by another author, was not run.
+
+Correction to Experiment 15: the change of the distance is -0.09 [-0.21, 0.02] for Opus and -0.07 [-0.22, 0.10] for Sonnet. "About a third" is a point estimate, and both intervals include zero.

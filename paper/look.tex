@@ -1,3 +1,9 @@
+% typefaces, by file name because the TeX engine brings its own fonts
+\usepackage[no-math]{fontspec}
+\setmainfont{XCharter}[Extension=.otf, UprightFont=*-Roman, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, Scale=0.92]
+\setmonofont{SourceCodePro}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.86]
+
 % colours and shapes that every figure shares: orange is always the author who works alone, blue the team
 \definecolor{alone}{HTML}{E8590C}
 \definecolor{team}{HTML}{1C7ED6}
@@ -8,7 +14,7 @@
 \definecolor{paper}{HTML}{F6F7F9}
 \colorlet{alonetint}{alone!7}
 \colorlet{teamtint}{team!7}
-\newcommand{\mono}{\ttfamily\fontsize{6.6}{8.4}\selectfont}
+\newcommand{\mono}{\ttfamily\fontsize{7.2}{8.6}\selectfont}
 \newcommand{\fig}{\sffamily\fontsize{7.4}{9.2}\selectfont\color{ink}}
 \newcommand{\key}[1]{\textbf{#1}}
 \tikzset{

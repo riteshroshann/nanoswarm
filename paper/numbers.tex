@@ -78,6 +78,18 @@
 \newcommand{\RefTwoCI}{1.00 [1.00, 1.00]}
 \newcommand{\RefEight}{1.00}
 \newcommand{\RefEightCI}{1.00 [1.00, 1.00]}
+\newcommand{\SigTwo}{0.98}
+\newcommand{\SigTwoCI}{0.98 [0.94, 1.00]}
+\newcommand{\SigEight}{0.83}
+\newcommand{\SigEightCI}{0.83 [0.67, 0.95]}
+\newcommand{\NoneEightCrash}{0.55}
+\newcommand{\NoneEightCrashCI}{0.55 [0.37, 0.73]}
+\newcommand{\NoneEightWrong}{0.09}
+\newcommand{\NoneEightWrongCI}{0.09 [0.01, 0.22]}
+\newcommand{\SigEightCrash}{0.09}
+\newcommand{\SigEightCrashCI}{0.09 [0.00, 0.22]}
+\newcommand{\SigEightWrong}{0.08}
+\newcommand{\SigEightWrongCI}{0.08 [0.00, 0.20]}
 \newcommand{\LeadEight}{1.00}
 \newcommand{\LeadEightCI}{1.00 [1.00, 1.00]}
 \newcommand{\LeadA}{1.00}
@@ -86,6 +98,8 @@
 \newcommand{\LeadBCI}{1.00 [1.00, 1.00]}
 \newcommand{\SilentTwo}{17\%}
 \newcommand{\SilentEight}{14\%}
+\newcommand{\SigSilentTwo}{0\%}
+\newcommand{\SigSilentEight}{48\%}
 \newcommand{\GeoOpusPlans}{16}
 \newcommand{\GeoOpusHard}{14}
 \newcommand{\GeoOpusCloses}{0.93}
@@ -284,16 +298,196 @@
 \newcommand{\GeoRustSearchFourGainCI}{0.44 [0.33, 0.54]}
 \newcommand{\GeoRustSearchFourExtra}{-0.05}
 \newcommand{\GeoRustSearchFourExtraCI}{-0.05 [-0.10, 0.00]}
+\newcommand{\GeoOpusCutBPlans}{16}
+\newcommand{\GeoOpusCutBHard}{14}
+\newcommand{\GeoOpusCutBCloses}{0.92}
+\newcommand{\GeoOpusCutBClosesCI}{0.92 [0.88, 0.96]}
+\newcommand{\GeoOpusCutBShuffled}{0.71}
+\newcommand{\GeoOpusCutBShuffledCI}{0.71 [0.61, 0.81]}
+\newcommand{\GeoOpusCutBStrict}{0.81}
+\newcommand{\GeoOpusCutBStrictCI}{0.81 [0.70, 0.91]}
+\newcommand{\GeoOpusCutBStrictShuffled}{0.59}
+\newcommand{\GeoOpusCutBStrictShuffledCI}{0.59 [0.48, 0.71]}
+\newcommand{\GeoOpusCutBStrictPlans}{10}
+\newcommand{\GeoOpusCutBAlone}{0.53}
+\newcommand{\GeoOpusCutBAloneCI}{0.53 [0.40, 0.68]}
+\newcommand{\GeoOpusCutBMixed}{0.27}
+\newcommand{\GeoOpusCutBMixedCI}{0.27 [0.13, 0.44]}
+\newcommand{\GeoOpusCutBTeam}{0.51}
+\newcommand{\GeoOpusCutBTeamCI}{0.51 [0.38, 0.64]}
+\newcommand{\GeoOpusCutBDistance}{0.25}
+\newcommand{\GeoOpusCutBDistanceCI}{0.25 [0.15, 0.35]}
+\newcommand{\GeoOpusCutBItself}{-0.02}
+\newcommand{\GeoOpusCutBItselfCI}{-0.02 [-0.18, 0.15]}
+\newcommand{\GeoOpusCutBBelow}{0.12}
+\newcommand{\GeoOpusCutBBelowCI}{0.12 [0.04, 0.22]}
+\newcommand{\GeoOpusCutBChance}{0.00005}
+\newcommand{\GeoOpusCutBChanceFirst}{0.00005}
+\newcommand{\GeoOpusCutBChanceSecond}{0.00005}
+\newcommand{\GeoOpusCutBWorks}{526}
+\newcommand{\GeoOpusCutBCompile}{0}
+\newcommand{\GeoOpusCutBCrash}{454}
+\newcommand{\GeoOpusCutBSilent}{44}
+\newcommand{\GeoOpusCutCPlans}{16}
+\newcommand{\GeoOpusCutCHard}{15}
+\newcommand{\GeoOpusCutCCloses}{0.96}
+\newcommand{\GeoOpusCutCClosesCI}{0.96 [0.91, 0.99]}
+\newcommand{\GeoOpusCutCShuffled}{0.63}
+\newcommand{\GeoOpusCutCShuffledCI}{0.63 [0.48, 0.78]}
+\newcommand{\GeoOpusCutCStrict}{0.86}
+\newcommand{\GeoOpusCutCStrictCI}{0.86 [0.73, 0.97]}
+\newcommand{\GeoOpusCutCStrictShuffled}{0.49}
+\newcommand{\GeoOpusCutCStrictShuffledCI}{0.49 [0.33, 0.67]}
+\newcommand{\GeoOpusCutCStrictPlans}{11}
+\newcommand{\GeoOpusCutCAlone}{0.52}
+\newcommand{\GeoOpusCutCAloneCI}{0.52 [0.38, 0.67]}
+\newcommand{\GeoOpusCutCMixed}{0.19}
+\newcommand{\GeoOpusCutCMixedCI}{0.19 [0.06, 0.35]}
+\newcommand{\GeoOpusCutCTeam}{0.48}
+\newcommand{\GeoOpusCutCTeamCI}{0.48 [0.33, 0.63]}
+\newcommand{\GeoOpusCutCDistance}{0.31}
+\newcommand{\GeoOpusCutCDistanceCI}{0.31 [0.20, 0.42]}
+\newcommand{\GeoOpusCutCItself}{-0.05}
+\newcommand{\GeoOpusCutCItselfCI}{-0.05 [-0.19, 0.09]}
+\newcommand{\GeoOpusCutCBelow}{0.20}
+\newcommand{\GeoOpusCutCBelowCI}{0.20 [0.08, 0.33]}
+\newcommand{\GeoOpusCutCChance}{0.00005}
+\newcommand{\GeoOpusCutCChanceFirst}{0.00005}
+\newcommand{\GeoOpusCutCChanceSecond}{0.00005}
+\newcommand{\GeoOpusCutCWorks}{487}
+\newcommand{\GeoOpusCutCCompile}{0}
+\newcommand{\GeoOpusCutCCrash}{459}
+\newcommand{\GeoOpusCutCSilent}{78}
+\newcommand{\GeoHaikuPlans}{16}
+\newcommand{\GeoHaikuHard}{16}
+\newcommand{\GeoHaikuCloses}{0.91}
+\newcommand{\GeoHaikuClosesCI}{0.91 [0.82, 0.97]}
+\newcommand{\GeoHaikuShuffled}{0.44}
+\newcommand{\GeoHaikuShuffledCI}{0.44 [0.30, 0.59]}
+\newcommand{\GeoHaikuStrict}{0.88}
+\newcommand{\GeoHaikuStrictCI}{0.88 [0.73, 0.96]}
+\newcommand{\GeoHaikuStrictShuffled}{0.42}
+\newcommand{\GeoHaikuStrictShuffledCI}{0.42 [0.28, 0.57]}
+\newcommand{\GeoHaikuStrictPlans}{15}
+\newcommand{\GeoHaikuAlone}{0.28}
+\newcommand{\GeoHaikuAloneCI}{0.28 [0.17, 0.41]}
+\newcommand{\GeoHaikuMixed}{0.25}
+\newcommand{\GeoHaikuMixedCI}{0.25 [0.15, 0.36]}
+\newcommand{\GeoHaikuTeam}{0.30}
+\newcommand{\GeoHaikuTeamCI}{0.30 [0.18, 0.45]}
+\newcommand{\GeoHaikuDistance}{0.05}
+\newcommand{\GeoHaikuDistanceCI}{0.05 [0.01, 0.09]}
+\newcommand{\GeoHaikuItself}{0.02}
+\newcommand{\GeoHaikuItselfCI}{0.02 [-0.08, 0.10]}
+\newcommand{\GeoHaikuBelow}{-0.02}
+\newcommand{\GeoHaikuBelowCI}{-0.02 [-0.05, 0.02]}
+\newcommand{\GeoHaikuChance}{0.00005}
+\newcommand{\GeoHaikuChanceFirst}{0.00005}
+\newcommand{\GeoHaikuChanceSecond}{0.00005}
+\newcommand{\GeoHaikuWorks}{310}
+\newcommand{\GeoHaikuCompile}{0}
+\newcommand{\GeoHaikuCrash}{638}
+\newcommand{\GeoHaikuSilent}{76}
+\newcommand{\GeoOpusLatePlans}{16}
+\newcommand{\GeoOpusLateHard}{15}
+\newcommand{\GeoOpusLateCloses}{0.96}
+\newcommand{\GeoOpusLateClosesCI}{0.96 [0.92, 0.99]}
+\newcommand{\GeoOpusLateShuffled}{0.74}
+\newcommand{\GeoOpusLateShuffledCI}{0.74 [0.60, 0.86]}
+\newcommand{\GeoOpusLateStrict}{0.89}
+\newcommand{\GeoOpusLateStrictCI}{0.89 [0.71, 1.00]}
+\newcommand{\GeoOpusLateStrictShuffled}{0.63}
+\newcommand{\GeoOpusLateStrictShuffledCI}{0.63 [0.40, 0.83]}
+\newcommand{\GeoOpusLateStrictPlans}{11}
+\newcommand{\GeoOpusLateAlone}{0.49}
+\newcommand{\GeoOpusLateAloneCI}{0.49 [0.33, 0.66]}
+\newcommand{\GeoOpusLateMixed}{0.33}
+\newcommand{\GeoOpusLateMixedCI}{0.33 [0.20, 0.47]}
+\newcommand{\GeoOpusLateTeam}{0.58}
+\newcommand{\GeoOpusLateTeamCI}{0.58 [0.43, 0.73]}
+\newcommand{\GeoOpusLateDistance}{0.21}
+\newcommand{\GeoOpusLateDistanceCI}{0.21 [0.14, 0.29]}
+\newcommand{\GeoOpusLateItself}{0.09}
+\newcommand{\GeoOpusLateItselfCI}{0.09 [-0.14, 0.30]}
+\newcommand{\GeoOpusLateBelow}{0.03}
+\newcommand{\GeoOpusLateBelowCI}{0.03 [-0.07, 0.12]}
+\newcommand{\GeoOpusLateChance}{0.00005}
+\newcommand{\GeoOpusLateChanceFirst}{0.00005}
+\newcommand{\GeoOpusLateChanceSecond}{0.00005}
+\newcommand{\GeoOpusLateWorks}{578}
+\newcommand{\GeoOpusLateCompile}{0}
+\newcommand{\GeoOpusLateCrash}{300}
+\newcommand{\GeoOpusLateSilent}{106}
+\newcommand{\GeoSonnetLatePlans}{16}
+\newcommand{\GeoSonnetLateHard}{14}
+\newcommand{\GeoSonnetLateCloses}{0.95}
+\newcommand{\GeoSonnetLateClosesCI}{0.95 [0.92, 0.99]}
+\newcommand{\GeoSonnetLateShuffled}{0.67}
+\newcommand{\GeoSonnetLateShuffledCI}{0.67 [0.54, 0.80]}
+\newcommand{\GeoSonnetLateStrict}{0.90}
+\newcommand{\GeoSonnetLateStrictCI}{0.90 [0.82, 0.98]}
+\newcommand{\GeoSonnetLateStrictShuffled}{0.52}
+\newcommand{\GeoSonnetLateStrictShuffledCI}{0.52 [0.37, 0.69]}
+\newcommand{\GeoSonnetLateStrictPlans}{11}
+\newcommand{\GeoSonnetLateAlone}{0.53}
+\newcommand{\GeoSonnetLateAloneCI}{0.53 [0.35, 0.71]}
+\newcommand{\GeoSonnetLateMixed}{0.42}
+\newcommand{\GeoSonnetLateMixedCI}{0.42 [0.25, 0.59]}
+\newcommand{\GeoSonnetLateTeam}{0.55}
+\newcommand{\GeoSonnetLateTeamCI}{0.55 [0.39, 0.71]}
+\newcommand{\GeoSonnetLateDistance}{0.12}
+\newcommand{\GeoSonnetLateDistanceCI}{0.12 [0.05, 0.22]}
+\newcommand{\GeoSonnetLateItself}{0.02}
+\newcommand{\GeoSonnetLateItselfCI}{0.02 [-0.12, 0.16]}
+\newcommand{\GeoSonnetLateBelow}{0.00}
+\newcommand{\GeoSonnetLateBelowCI}{0.00 [-0.07, 0.10]}
+\newcommand{\GeoSonnetLateChance}{0.00005}
+\newcommand{\GeoSonnetLateChanceFirst}{0.00005}
+\newcommand{\GeoSonnetLateChanceSecond}{0.00005}
+\newcommand{\GeoSonnetLateWorks}{484}
+\newcommand{\GeoSonnetLateCompile}{0}
+\newcommand{\GeoSonnetLateCrash}{386}
+\newcommand{\GeoSonnetLateSilent}{18}
+\newcommand{\GeoOpusNamedPlans}{16}
+\newcommand{\GeoOpusNamedHard}{5}
+\newcommand{\GeoOpusNamedCloses}{0.89}
+\newcommand{\GeoOpusNamedClosesCI}{0.89 [0.83, 0.96]}
+\newcommand{\GeoOpusNamedShuffled}{0.88}
+\newcommand{\GeoOpusNamedShuffledCI}{0.88 [0.81, 0.94]}
+\newcommand{\GeoOpusNamedStrict}{nan}
+\newcommand{\GeoOpusNamedStrictCI}{nan [nan, nan]}
+\newcommand{\GeoOpusNamedStrictShuffled}{nan}
+\newcommand{\GeoOpusNamedStrictShuffledCI}{nan [nan, nan]}
+\newcommand{\GeoOpusNamedStrictPlans}{0}
+\newcommand{\GeoOpusNamedAlone}{0.91}
+\newcommand{\GeoOpusNamedAloneCI}{0.91 [0.80, 1.00]}
+\newcommand{\GeoOpusNamedMixed}{0.86}
+\newcommand{\GeoOpusNamedMixedCI}{0.86 [0.73, 0.97]}
+\newcommand{\GeoOpusNamedTeam}{0.98}
+\newcommand{\GeoOpusNamedTeamCI}{0.98 [0.94, 1.00]}
+\newcommand{\GeoOpusNamedDistance}{0.08}
+\newcommand{\GeoOpusNamedDistanceCI}{0.08 [0.00, 0.19]}
+\newcommand{\GeoOpusNamedItself}{0.07}
+\newcommand{\GeoOpusNamedItselfCI}{0.07 [-0.01, 0.15]}
+\newcommand{\GeoOpusNamedBelow}{0.04}
+\newcommand{\GeoOpusNamedBelowCI}{0.04 [-0.05, 0.15]}
+\newcommand{\GeoOpusNamedChance}{0.00005}
+\newcommand{\GeoOpusNamedChanceFirst}{0.00005}
+\newcommand{\GeoOpusNamedChanceSecond}{0.00010}
+\newcommand{\GeoOpusNamedWorks}{1,002}
+\newcommand{\GeoOpusNamedCompile}{0}
+\newcommand{\GeoOpusNamedCrash}{22}
+\newcommand{\GeoOpusNamedSilent}{0}
 \newcommand{\GeoOpusGuessPlans}{16}
 \newcommand{\GeoOpusGuessHard}{12}
 \newcommand{\GeoOpusGuessCloses}{0.97}
 \newcommand{\GeoOpusGuessClosesCI}{0.97 [0.94, 1.00]}
-\newcommand{\GeoOpusGuessShuffled}{0.71}
-\newcommand{\GeoOpusGuessShuffledCI}{0.71 [0.56, 0.85]}
+\newcommand{\GeoOpusGuessShuffled}{0.72}
+\newcommand{\GeoOpusGuessShuffledCI}{0.72 [0.57, 0.86]}
 \newcommand{\GeoOpusGuessStrict}{0.93}
 \newcommand{\GeoOpusGuessStrictCI}{0.93 [0.84, 1.00]}
-\newcommand{\GeoOpusGuessStrictShuffled}{0.58}
-\newcommand{\GeoOpusGuessStrictShuffledCI}{0.58 [0.35, 0.80]}
+\newcommand{\GeoOpusGuessStrictShuffled}{0.62}
+\newcommand{\GeoOpusGuessStrictShuffledCI}{0.62 [0.42, 0.82]}
 \newcommand{\GeoOpusGuessStrictPlans}{9}
 \newcommand{\GeoOpusGuessAlone}{0.65}
 \newcommand{\GeoOpusGuessAloneCI}{0.65 [0.50, 0.80]}
@@ -318,12 +512,12 @@
 \newcommand{\GeoSonnetGuessHard}{15}
 \newcommand{\GeoSonnetGuessCloses}{0.95}
 \newcommand{\GeoSonnetGuessClosesCI}{0.95 [0.86, 1.00]}
-\newcommand{\GeoSonnetGuessShuffled}{0.74}
-\newcommand{\GeoSonnetGuessShuffledCI}{0.74 [0.64, 0.84]}
+\newcommand{\GeoSonnetGuessShuffled}{0.73}
+\newcommand{\GeoSonnetGuessShuffledCI}{0.73 [0.62, 0.84]}
 \newcommand{\GeoSonnetGuessStrict}{0.84}
 \newcommand{\GeoSonnetGuessStrictCI}{0.84 [0.60, 1.00]}
-\newcommand{\GeoSonnetGuessStrictShuffled}{0.66}
-\newcommand{\GeoSonnetGuessStrictShuffledCI}{0.66 [0.48, 0.82]}
+\newcommand{\GeoSonnetGuessStrictShuffled}{0.67}
+\newcommand{\GeoSonnetGuessStrictShuffledCI}{0.67 [0.53, 0.81]}
 \newcommand{\GeoSonnetGuessStrictPlans}{11}
 \newcommand{\GeoSonnetGuessAlone}{0.58}
 \newcommand{\GeoSonnetGuessAloneCI}{0.58 [0.44, 0.73]}
@@ -353,7 +547,7 @@
 \newcommand{\GeoOpusCalmStrict}{0.84}
 \newcommand{\GeoOpusCalmStrictCI}{0.84 [0.71, 0.96]}
 \newcommand{\GeoOpusCalmStrictShuffled}{0.42}
-\newcommand{\GeoOpusCalmStrictShuffledCI}{0.42 [0.33, 0.52]}
+\newcommand{\GeoOpusCalmStrictShuffledCI}{0.42 [0.33, 0.53]}
 \newcommand{\GeoOpusCalmStrictPlans}{7}
 \newcommand{\GeoOpusCalmAlone}{0.55}
 \newcommand{\GeoOpusCalmAloneCI}{0.55 [0.40, 0.70]}
@@ -368,8 +562,8 @@
 \newcommand{\GeoOpusCalmBelow}{-0.04}
 \newcommand{\GeoOpusCalmBelowCI}{-0.04 [-0.06, -0.01]}
 \newcommand{\GeoOpusCalmChance}{0.07}
-\newcommand{\GeoOpusCalmChanceFirst}{0.07}
-\newcommand{\GeoOpusCalmChanceSecond}{0.07}
+\newcommand{\GeoOpusCalmChanceFirst}{0.08}
+\newcommand{\GeoOpusCalmChanceSecond}{0.06}
 \newcommand{\GeoOpusCalmWorks}{484}
 \newcommand{\GeoOpusCalmCompile}{0}
 \newcommand{\GeoOpusCalmCrash}{384}
@@ -378,12 +572,12 @@
 \newcommand{\GeoOpusRewordHard}{12}
 \newcommand{\GeoOpusRewordCloses}{0.97}
 \newcommand{\GeoOpusRewordClosesCI}{0.97 [0.95, 0.99]}
-\newcommand{\GeoOpusRewordShuffled}{0.67}
-\newcommand{\GeoOpusRewordShuffledCI}{0.67 [0.53, 0.79]}
+\newcommand{\GeoOpusRewordShuffled}{0.68}
+\newcommand{\GeoOpusRewordShuffledCI}{0.68 [0.56, 0.79]}
 \newcommand{\GeoOpusRewordStrict}{0.95}
 \newcommand{\GeoOpusRewordStrictCI}{0.95 [0.91, 0.99]}
-\newcommand{\GeoOpusRewordStrictShuffled}{0.62}
-\newcommand{\GeoOpusRewordStrictShuffledCI}{0.62 [0.49, 0.74]}
+\newcommand{\GeoOpusRewordStrictShuffled}{0.64}
+\newcommand{\GeoOpusRewordStrictShuffledCI}{0.64 [0.52, 0.75]}
 \newcommand{\GeoOpusRewordStrictPlans}{6}
 \newcommand{\GeoOpusRewordAlone}{0.65}
 \newcommand{\GeoOpusRewordAloneCI}{0.65 [0.50, 0.80]}
@@ -398,7 +592,7 @@
 \newcommand{\GeoOpusRewordBelow}{-0.07}
 \newcommand{\GeoOpusRewordBelowCI}{-0.07 [-0.11, -0.03]}
 \newcommand{\GeoOpusRewordChance}{0.36}
-\newcommand{\GeoOpusRewordChanceFirst}{0.40}
+\newcommand{\GeoOpusRewordChanceFirst}{0.39}
 \newcommand{\GeoOpusRewordChanceSecond}{0.33}
 \newcommand{\GeoOpusRewordWorks}{141}
 \newcommand{\GeoOpusRewordCompile}{0}
@@ -409,11 +603,11 @@
 \newcommand{\GeoOpusFiveCloses}{0.93}
 \newcommand{\GeoOpusFiveClosesCI}{0.93 [0.86, 1.00]}
 \newcommand{\GeoOpusFiveShuffled}{0.69}
-\newcommand{\GeoOpusFiveShuffledCI}{0.69 [0.51, 0.85]}
+\newcommand{\GeoOpusFiveShuffledCI}{0.69 [0.53, 0.85]}
 \newcommand{\GeoOpusFiveStrict}{0.85}
 \newcommand{\GeoOpusFiveStrictCI}{0.85 [0.70, 1.00]}
-\newcommand{\GeoOpusFiveStrictShuffled}{0.44}
-\newcommand{\GeoOpusFiveStrictShuffledCI}{0.44 [0.30, 0.58]}
+\newcommand{\GeoOpusFiveStrictShuffled}{0.43}
+\newcommand{\GeoOpusFiveStrictShuffledCI}{0.43 [0.29, 0.58]}
 \newcommand{\GeoOpusFiveStrictPlans}{2}
 \newcommand{\GeoOpusFiveAlone}{0.44}
 \newcommand{\GeoOpusFiveAloneCI}{0.44 [0.27, 0.61]}
@@ -442,8 +636,8 @@
 \newcommand{\GeoOpusPlainShuffledCI}{0.87 [0.75, 0.97]}
 \newcommand{\GeoOpusPlainStrict}{0.99}
 \newcommand{\GeoOpusPlainStrictCI}{0.99 [0.97, 1.00]}
-\newcommand{\GeoOpusPlainStrictShuffled}{0.81}
-\newcommand{\GeoOpusPlainStrictShuffledCI}{0.81 [0.62, 1.00]}
+\newcommand{\GeoOpusPlainStrictShuffled}{0.84}
+\newcommand{\GeoOpusPlainStrictShuffledCI}{0.84 [0.63, 1.00]}
 \newcommand{\GeoOpusPlainStrictPlans}{3}
 \newcommand{\GeoOpusPlainAlone}{0.52}
 \newcommand{\GeoOpusPlainAloneCI}{0.52 [0.26, 0.78]}
@@ -468,12 +662,12 @@
 \newcommand{\GeoSonnetFiveHard}{4}
 \newcommand{\GeoSonnetFiveCloses}{1.00}
 \newcommand{\GeoSonnetFiveClosesCI}{1.00 [1.00, 1.00]}
-\newcommand{\GeoSonnetFiveShuffled}{0.74}
-\newcommand{\GeoSonnetFiveShuffledCI}{0.74 [0.51, 0.96]}
+\newcommand{\GeoSonnetFiveShuffled}{0.73}
+\newcommand{\GeoSonnetFiveShuffledCI}{0.73 [0.49, 0.96]}
 \newcommand{\GeoSonnetFiveStrict}{1.00}
 \newcommand{\GeoSonnetFiveStrictCI}{1.00 [1.00, 1.00]}
-\newcommand{\GeoSonnetFiveStrictShuffled}{0.62}
-\newcommand{\GeoSonnetFiveStrictShuffledCI}{0.62 [0.23, 0.95]}
+\newcommand{\GeoSonnetFiveStrictShuffled}{0.61}
+\newcommand{\GeoSonnetFiveStrictShuffledCI}{0.61 [0.22, 0.94]}
 \newcommand{\GeoSonnetFiveStrictPlans}{4}
 \newcommand{\GeoSonnetFiveAlone}{0.62}
 \newcommand{\GeoSonnetFiveAloneCI}{0.62 [0.29, 0.93]}
@@ -498,12 +692,12 @@
 \newcommand{\GeoSonnetPlainHard}{4}
 \newcommand{\GeoSonnetPlainCloses}{1.00}
 \newcommand{\GeoSonnetPlainClosesCI}{1.00 [1.00, 1.00]}
-\newcommand{\GeoSonnetPlainShuffled}{0.88}
-\newcommand{\GeoSonnetPlainShuffledCI}{0.88 [0.79, 0.97]}
+\newcommand{\GeoSonnetPlainShuffled}{0.85}
+\newcommand{\GeoSonnetPlainShuffledCI}{0.85 [0.75, 0.95]}
 \newcommand{\GeoSonnetPlainStrict}{1.00}
 \newcommand{\GeoSonnetPlainStrictCI}{1.00 [1.00, 1.00]}
-\newcommand{\GeoSonnetPlainStrictShuffled}{0.65}
-\newcommand{\GeoSonnetPlainStrictShuffledCI}{0.65 [0.22, 0.94]}
+\newcommand{\GeoSonnetPlainStrictShuffled}{0.66}
+\newcommand{\GeoSonnetPlainStrictShuffledCI}{0.66 [0.22, 0.94]}
 \newcommand{\GeoSonnetPlainStrictPlans}{4}
 \newcommand{\GeoSonnetPlainAlone}{0.60}
 \newcommand{\GeoSonnetPlainAloneCI}{0.60 [0.29, 0.91]}
@@ -519,41 +713,147 @@
 \newcommand{\GeoSonnetPlainBelowCI}{0.12 [-0.03, 0.37]}
 \newcommand{\GeoSonnetPlainChance}{0.00005}
 \newcommand{\GeoSonnetPlainChanceFirst}{0.00005}
-\newcommand{\GeoSonnetPlainChanceSecond}{0.00010}
+\newcommand{\GeoSonnetPlainChanceSecond}{0.00005}
 \newcommand{\GeoSonnetPlainWorks}{219}
 \newcommand{\GeoSonnetPlainCompile}{0}
 \newcommand{\GeoSonnetPlainCrash}{101}
 \newcommand{\GeoSonnetPlainSilent}{0}
 \newcommand{\GeoOpusReplyOverGuess}{0.00}
 \newcommand{\GeoOpusReplyOverGuessCI}{0.00 [-0.08, 0.09]}
+\newcommand{\GeoOpusLateAloneGain}{-0.05}
+\newcommand{\GeoOpusLateAloneGainCI}{-0.05 [-0.15, 0.05]}
+\newcommand{\GeoOpusLateMixedGain}{0.03}
+\newcommand{\GeoOpusLateMixedGainCI}{0.03 [-0.11, 0.17]}
+\newcommand{\GeoOpusLateTeamGain}{-0.07}
+\newcommand{\GeoOpusLateTeamGainCI}{-0.07 [-0.28, 0.12]}
+\newcommand{\GeoOpusLateDistanceGain}{-0.09}
+\newcommand{\GeoOpusLateDistanceGainCI}{-0.09 [-0.21, 0.02]}
 \newcommand{\GeoSonnetReplyOverGuess}{0.14}
 \newcommand{\GeoSonnetReplyOverGuessCI}{0.14 [-0.04, 0.31]}
+\newcommand{\GeoSonnetLateAloneGain}{-0.02}
+\newcommand{\GeoSonnetLateAloneGainCI}{-0.02 [-0.20, 0.15]}
+\newcommand{\GeoSonnetLateMixedGain}{0.04}
+\newcommand{\GeoSonnetLateMixedGainCI}{0.04 [-0.17, 0.22]}
+\newcommand{\GeoSonnetLateTeamGain}{-0.04}
+\newcommand{\GeoSonnetLateTeamGainCI}{-0.04 [-0.20, 0.12]}
+\newcommand{\GeoSonnetLateDistanceGain}{-0.07}
+\newcommand{\GeoSonnetLateDistanceGainCI}{-0.07 [-0.22, 0.10]}
 \newcommand{\GeoChangePrompt}{0.25}
 \newcommand{\GeoChangePromptCI}{0.25 [0.15, 0.34]}
 \newcommand{\GeoChangeModel}{0.21}
 \newcommand{\GeoChangeModelCI}{0.21 [0.12, 0.30]}
 \newcommand{\GeoChangeGap}{0.04}
 \newcommand{\GeoChangeGapCI}{0.04 [-0.09, 0.16]}
+\newcommand{\GeoOpusWordsAlone}{0.68}
+\newcommand{\GeoOpusWordsAloneCI}{0.68 [0.58, 0.79]}
+\newcommand{\GeoOpusWordsTeam}{0.76}
+\newcommand{\GeoOpusWordsTeamCI}{0.76 [0.69, 0.84]}
+\newcommand{\GeoOpusWordsGain}{0.08}
+\newcommand{\GeoOpusWordsGainCI}{0.08 [0.02, 0.15]}
+\newcommand{\GeoOpusToldWordsAlone}{0.69}
+\newcommand{\GeoOpusToldWordsAloneCI}{0.69 [0.58, 0.80]}
+\newcommand{\GeoOpusToldWordsTeam}{0.80}
+\newcommand{\GeoOpusToldWordsTeamCI}{0.80 [0.74, 0.87]}
+\newcommand{\GeoOpusToldWordsGain}{0.11}
+\newcommand{\GeoOpusToldWordsGainCI}{0.11 [0.04, 0.20]}
+\newcommand{\GeoOpusPartWordsAlone}{0.69}
+\newcommand{\GeoOpusPartWordsAloneCI}{0.69 [0.58, 0.79]}
+\newcommand{\GeoOpusPartWordsTeam}{0.75}
+\newcommand{\GeoOpusPartWordsTeamCI}{0.75 [0.67, 0.83]}
+\newcommand{\GeoOpusPartWordsGain}{0.07}
+\newcommand{\GeoOpusPartWordsGainCI}{0.07 [0.03, 0.13]}
+\newcommand{\GeoOpusBareWordsAlone}{0.74}
+\newcommand{\GeoOpusBareWordsAloneCI}{0.74 [0.64, 0.82]}
+\newcommand{\GeoOpusBareWordsTeam}{0.78}
+\newcommand{\GeoOpusBareWordsTeamCI}{0.78 [0.69, 0.86]}
+\newcommand{\GeoOpusBareWordsGain}{0.04}
+\newcommand{\GeoOpusBareWordsGainCI}{0.04 [0.00, 0.08]}
+\newcommand{\GeoRustWordsAlone}{0.70}
+\newcommand{\GeoRustWordsAloneCI}{0.70 [0.57, 0.82]}
+\newcommand{\GeoRustWordsTeam}{0.78}
+\newcommand{\GeoRustWordsTeamCI}{0.78 [0.69, 0.86]}
+\newcommand{\GeoRustWordsGain}{0.08}
+\newcommand{\GeoRustWordsGainCI}{0.08 [0.03, 0.15]}
+\newcommand{\GeoSonnetWordsAlone}{0.77}
+\newcommand{\GeoSonnetWordsAloneCI}{0.77 [0.67, 0.86]}
+\newcommand{\GeoSonnetWordsTeam}{0.79}
+\newcommand{\GeoSonnetWordsTeamCI}{0.79 [0.73, 0.86]}
+\newcommand{\GeoSonnetWordsGain}{0.02}
+\newcommand{\GeoSonnetWordsGainCI}{0.02 [-0.02, 0.07]}
+\newcommand{\GeoSonnetBareWordsAlone}{0.77}
+\newcommand{\GeoSonnetBareWordsAloneCI}{0.77 [0.67, 0.87]}
+\newcommand{\GeoSonnetBareWordsTeam}{0.78}
+\newcommand{\GeoSonnetBareWordsTeamCI}{0.78 [0.69, 0.86]}
+\newcommand{\GeoSonnetBareWordsGain}{0.00}
+\newcommand{\GeoSonnetBareWordsGainCI}{0.00 [-0.03, 0.04]}
+\newcommand{\GeoHaikuWordsAlone}{0.75}
+\newcommand{\GeoHaikuWordsAloneCI}{0.75 [0.67, 0.82]}
+\newcommand{\GeoHaikuWordsTeam}{0.76}
+\newcommand{\GeoHaikuWordsTeamCI}{0.76 [0.69, 0.83]}
+\newcommand{\GeoHaikuWordsGain}{0.01}
+\newcommand{\GeoHaikuWordsGainCI}{0.01 [-0.01, 0.04]}
+\newcommand{\GeoOpusByName}{0.68}
+\newcommand{\GeoOpusByArguments}{0.15}
+\newcommand{\GeoOpusByShape}{0.18}
+\newcommand{\GeoOpusByValue}{0.18}
+\newcommand{\GeoOpusLateByName}{0.64}
+\newcommand{\GeoOpusLateByArguments}{0.10}
+\newcommand{\GeoOpusLateByShape}{0.24}
+\newcommand{\GeoOpusLateByValue}{0.08}
 \newcommand{\UnitOpusAllSolo}{8 of 240}
 \newcommand{\UnitOpusAllFork}{42 of 120}
 \newcommand{\UnitOpusAllTold}{91 of 240}
 \newcommand{\UnitOpusAllPart}{37 of 120}
+\newcommand{\UnitOpusNoneSolo}{106 of 120}
+\newcommand{\UnitOpusNoneFork}{104 of 120}
 \newcommand{\UnitOpusOtherSolo}{8 of 128}
 \newcommand{\UnitOpusOtherFork}{42 of 64}
 \newcommand{\UnitOpusOtherTold}{91 of 128}
 \newcommand{\UnitOpusOtherPart}{37 of 64}
 \newcommand{\UnitOpusPlanSolo}{63 of 64}
 \newcommand{\UnitOpusPlanFork}{64 of 64}
+\newcommand{\UnitOpusBareSolo}{61 of 64}
+\newcommand{\UnitOpusBareFork}{63 of 64}
 \newcommand{\UnitSonnetAllSolo}{69 of 240}
 \newcommand{\UnitSonnetAllFork}{48 of 120}
 \newcommand{\UnitSonnetAllTold}{93 of 240}
 \newcommand{\UnitSonnetAllPart}{46 of 120}
+\newcommand{\UnitSonnetNoneSolo}{105 of 120}
+\newcommand{\UnitSonnetNoneFork}{96 of 120}
 \newcommand{\UnitSonnetOtherSolo}{69 of 128}
 \newcommand{\UnitSonnetOtherFork}{48 of 64}
 \newcommand{\UnitSonnetOtherTold}{92 of 128}
 \newcommand{\UnitSonnetOtherPart}{46 of 64}
 \newcommand{\UnitSonnetPlanSolo}{64 of 64}
 \newcommand{\UnitSonnetPlanFork}{63 of 64}
+\newcommand{\UnitSonnetBareSolo}{61 of 64}
+\newcommand{\UnitSonnetBareFork}{59 of 64}
 \newcommand{\UnitRustAllSolo}{0 of 120}
 \newcommand{\UnitRustAllFork}{17 of 120}
+\newcommand{\UnitHaikuAllFork}{15 of 120}
+\newcommand{\UnitHaikuAllSolo}{25 of 240}
+\newcommand{\CopyOpusWordsoldSolo}{0 of 160}
+\newcommand{\CopyOpusWordsoldFork}{1 of 80}
+\newcommand{\CopyOpusUnitsoldSolo}{0 of 64}
+\newcommand{\CopyOpusUnitsoldFork}{0 of 32}
+\newcommand{\CopyOpusPercentoldSolo}{0 of 32}
+\newcommand{\CopyOpusPercentoldFork}{0 of 16}
+\newcommand{\CopyOpusWordsnewSolo}{27 of 80}
+\newcommand{\CopyOpusWordsnewFork}{13 of 40}
+\newcommand{\CopyOpusUnitsnewSolo}{16 of 32}
+\newcommand{\CopyOpusUnitsnewFork}{8 of 16}
+\newcommand{\CopyOpusPercentnewSolo}{16 of 16}
+\newcommand{\CopyOpusPercentnewFork}{8 of 8}
+\newcommand{\CopySonnetWordsoldSolo}{0 of 160}
+\newcommand{\CopySonnetWordsoldFork}{0 of 80}
+\newcommand{\CopySonnetUnitsoldSolo}{0 of 64}
+\newcommand{\CopySonnetUnitsoldFork}{7 of 32}
+\newcommand{\CopySonnetPercentoldSolo}{0 of 32}
+\newcommand{\CopySonnetPercentoldFork}{7 of 16}
+\newcommand{\CopySonnetWordsnewSolo}{35 of 80}
+\newcommand{\CopySonnetWordsnewFork}{9 of 40}
+\newcommand{\CopySonnetUnitsnewSolo}{15 of 32}
+\newcommand{\CopySonnetUnitsnewFork}{8 of 16}
+\newcommand{\CopySonnetPercentnewSolo}{15 of 16}
+\newcommand{\CopySonnetPercentnewFork}{8 of 8}
 \newcommand{\PerfectLead}{16}

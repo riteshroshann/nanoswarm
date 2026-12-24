@@ -1,68 +1,89 @@
 # nanoswarm
 
-**Alone, a coding agent lets the test write its interface. In a team it stays closer to the plan. The two do not fit together.**
+**A coding agent that passes every test alone writes a different interface in a team, and the halves do not fit.**
 
-![Whose unit does the code use?](paper/units.png)
+![One plan, one model, asked in two ways, and a merge that says 450 instead of 45](paper/example.png)
 
-A plan says 8.5 degrees. The test asks for tenths of a degree. Claude Opus 5.6, working alone, stores 85 and keeps the plan's unit in only 8 of 128 cases. The same model, told that others write the rest, keeps it in 42 of 64. Change nothing but the unit in the test, and the solo count goes to 63 of 64.
+The plan says 8.5 degrees. The test asks for tenths of a degree. Claude Opus 5.6, working alone, stores 85. The same model, told that others write the rest, stores 8.5. Both are correct and both pass. Merge half of one with half of the other and the average of a cool day is 450, with no error.
 
-So parts that pass every test alone fail when they meet:
+This repository holds the experiment, all replies, and the paper: **[paper/paper.pdf](paper/paper.pdf)**.
 
-| Two merged halves still work | Opus | Sonnet | Opus, in Rust |
-|---|---|---|---|
-| alone + alone | 55% | 55% | 34% |
-| team + team | 65% | 58% | 50% |
-| **alone + team** | **30%** | **38%** | **6%** |
+## What we found
 
-It is not the wording: unrelated extra words, or the team prompt said differently, move nothing. It is not only units either: names and types differ too, and we do not know why yet.
+Sixteen small plans, eight modules each. One model writes every program many times, alone or as a blind member of a team. Every program is cut in half, and every first half is merged with every second half.
 
-You can see the hidden conventions without reading any code. Each row below is a first half, each column a second half, and blue means that they still work together:
+| Merges that pass every test | Opus 5.6 | Opus, in Rust | Sonnet 5.6 | Haiku 5.5 |
+|---|---|---|---|---|
+| alone + alone | 55% | 34% | 55% | 29% |
+| team + team | 65% | 50% | 58% | 30% |
+| **one of each** | **30%** | **6%** | **38%** | **25%** |
+
+**The test is one cause, and it can be switched off.** Where plan and test use different units, Opus alone keeps the plan's unit in 8 of 128 modules. Without a test it does in 61 of 64, and with a test in the plan's unit in 63 of 64.
+
+![How often code keeps the unit of the plan](paper/units.png)
+
+**It is not the only cause.** Writing the tests after the code narrows the gap by about a third (0.30 to 0.21), and with 16 plans that change is not clearly different from zero. Most of what is left is names.
+
+**You can see the hidden conventions without reading code.** Each row is a first half, each column a second half, and dark means that they work together:
 
 ![Who works with whom](paper/dialects.png)
 
-What helps two blind agents, without a single message:
+**Signatures remove the failures you would have noticed.** Sharing only names and arguments takes teams of eight from 36% to 83%, but about half of the failures that remain are wrong answers without an error. Add the unit and the return value, and every merge that we sampled works.
 
-| | Opus | Sonnet |
-|---|---|---|
-| one version each | 65% | 58% |
-| "choose what the others would choose" | 75% | 56% |
-| hand in two versions each, try the pairs (simulated) | 87% | 82% |
+![How merges end, by what the agents shared](paper/contracts.png)
 
-And with one line per module, written first by a lead agent, every merge of eight Opus agents that we sampled works, against 36% without.
+If you run several agents: write tests in the units and words of the spec, evaluate agents under the prompt that the team will use, and let one agent write the interfaces first, with units.
 
-**If you run a swarm:** write tests in the units and words of the spec, test agents under the prompt the team will use, and have one agent write the interfaces first.
+## Reproduce it
 
-The paper is [paper/paper.pdf](paper/paper.pdf). [NOTEBOOK.md](NOTEBOOK.md) has every run and every prediction, with the ones that failed. The first idea here was that solo runs could forecast a swarm. It failed, and that is how we found this.
-
-## Run it
-
-You need [uv](https://docs.astral.sh/uv/) and a running Docker. The replies are in `runs/`, so nothing calls a model:
+You need [uv](https://docs.astral.sh/uv/) and a running Docker. The replies are in `runs/`, so nothing here calls a model.
 
 ```
+git clone https://github.com/riteshroshann/nanoswarm && cd nanoswarm
 docker build -t nanoswarm-rust - < Dockerfile
-uv run pytest                 # plans, merging, arithmetic
-uv run python results.py      # every number and figure of the main experiments, about 12 minutes
+uv run pytest                 # plans, merging, arithmetic: seconds
+uv run python results.py      # every merge, number and figure: about 8 minutes
 ```
 
-To collect new replies, use a local llama.cpp server or, with `--claude`, Claude Code:
+`results.py` rewrites `paper/numbers.tex`, `results/survival.json` and the charts. The text of the paper contains almost no typed numbers; it reads them from that file. With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF.
+
+One result at a time:
+
+```
+uv run python geometry.py runs/claude-opus-5-6.jsonl --arms solo fork    # do the two kinds of halves fit?
+uv run python units.py runs/claude-opus-5-6.jsonl                        # whose unit does a module store?
+uv run python causes.py runs/claude-opus-5-6.jsonl                       # what breaks the merges that fail?
+```
+
+To collect new replies, use Claude Code with `--claude`, or a local llama.cpp server without it:
 
 ```
 uv run python swarm.py fork plans/*.md --agents 2 --claude --model claude-opus-5-6 --out runs/new.jsonl
 ```
 
-| File | What it does |
+## The code
+
+Plain Python with numpy and matplotlib. Each file does one thing and says so in its first lines.
+
+| | |
 |---|---|
-| `swarm.py` | asks a model for a whole project or a part of it |
-| `lead.py` | one agent writes the interfaces first |
-| `merge.py`, `sandbox.py` | merge the parts and run every demo in a container, in Python or Rust |
-| `dialect.py` | do two groups of halves fit each other? |
-| `geometry.py` | blocks, distances and the exact tests, from the merge matrix |
-| `units.py` | whose unit does a module store, the plan's or the test's? |
-| `rehearse.py` | can agents meet without talking? |
-| `score.py`, `law.py`, `typecheck.py` | teams of any size, error bars, the type checker test |
+| **Ask** | |
+| `swarm.py` | asks a model for a whole project or a part of it; every prompt is here |
+| `lead.py`, `late.py` | one agent writes the interfaces first; tests are written after the code |
+| `author.py` | lets another model write the plans (not used in the paper) |
+| **Merge** | |
+| `merge.py`, `sandbox.py` | merges parts and runs every test in a container without network |
+| **Measure** | |
+| `dialect.py`, `geometry.py` | who fits whom, distances, block pattern, exact tests |
+| `units.py`, `follow.py`, `names.py` | whose units and whose words does the code use? |
+| `causes.py`, `typecheck.py` | what breaks a merge, and would a type checker see it? |
+| `rehearse.py`, `score.py`, `law.py` | more versions instead of messages, teams of any size, error bars |
+| `results.py` | all of it, for the paper |
 
-## What this does not show
+[NOTEBOOK.md](NOTEBOOK.md) is the lab notebook. Most predictions were pushed before their runs, and the ones that failed are still there. The first idea, that solo runs can forecast a swarm, was one of them.
 
-Two models from one vendor, small invented plans that Opus itself wrote, one split per plan, and one merge with no repair. The controlled change of the test covers units in five plans. One agent solves every plan here, so this isolates how merges break. It does not show when a swarm is worth it.
+## Limits
+
+Three models of one vendor. Small invented plans, written with Opus, that one agent can solve alone, so this shows how merges break and not when a swarm is worth it. One merge, no repair. We changed prompts and tests and watched the code; what happens inside the model is open, and the paper says how one could find out.
 
 Engineered by Ritesh Roshan. MIT licence.

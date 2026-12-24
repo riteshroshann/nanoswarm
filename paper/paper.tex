@@ -1,67 +1,80 @@
-\documentclass[10pt]{article}
-\usepackage[T1]{fontenc}
-\usepackage[letterpaper,textwidth=5.6in,textheight=9in]{geometry}
+\documentclass[10.5pt]{extarticle}
+\usepackage[letterpaper,textwidth=6in,textheight=9in]{geometry}
 \usepackage{amsmath}
-\usepackage{XCharter}
 \usepackage[xcharter,vvarbb]{newtxmath}
-\usepackage[scaled=0.83]{beramono}
-\usepackage{graphicx,booktabs,longtable,url,microtype,enumitem,xcolor,tikz}
-\usetikzlibrary{arrows.meta}
+\usepackage{graphicx,array,booktabs,longtable,url,microtype,enumitem,xcolor,tikz}
+\usetikzlibrary{arrows.meta,patterns,calc}
+\input{look.tex}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage[compact]{titlesec}
-\definecolor{team}{HTML}{257DE0}
-\definecolor{alone}{HTML}{E8590C}
-\definecolor{grey}{HTML}{6B6B6B}
+\titleformat*{\section}{\Large\bfseries\sffamily\color{ink}}
+\titleformat*{\subsection}{\large\bfseries\sffamily\color{ink}}
 \usepackage[colorlinks,linkcolor=team,citecolor=team,urlcolor=team]{hyperref}
 \input{numbers.tex}
 \hypersetup{pdftitle={The Test Writes the Interface: How Coding Agents That Pass Alone Fail Together}, pdfauthor={Ritesh Roshan}}
 \setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{1.5em}
 \setlength{\parskip}{5.5pt}
 \setlist{leftmargin=1.4em,topsep=0pt,itemsep=2pt}
 \setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
-\renewenvironment{abstract}{\begin{center}\textbf{\large Abstract}\end{center}\begin{quote}}{\end{quote}}
+\renewenvironment{abstract}{\begin{quote}}{\end{quote}}
 \newcommand{\arm}[1]{\textsf{#1}}
 
 \begin{document}
 \begin{center}
-{\LARGE\bfseries The Test Writes the Interface\par}
-\vspace{5pt}
-{\Large How Coding Agents That Pass Alone Fail Together\par}
-\vspace{14pt}
+{\fontsize{23}{27}\selectfont\bfseries\sffamily\color{ink} The Test Writes the Interface\par}
+\vspace{6pt}
+{\Large\sffamily\color{grey} How Coding Agents That Pass Alone Fail Together\par}
+\vspace{15pt}
 \textbf{Ritesh Roshan}\\[2pt]
-{\small\href{mailto:riteshroshansahoo01@gmail.com}{riteshroshansahoo01@gmail.com}\quad\textcolor{grey}{|}\quad \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm}}\\[6pt]
-{\small Preprint, December 2026}
+{\small\href{mailto:riteshroshansahoo01@gmail.com}{riteshroshansahoo01@gmail.com}}\\[2pt]
+{\small\textcolor{grey}{Preprint, December 2026}}
 \end{center}
-\vspace{2pt}
 
 \begin{abstract}
-Agents that build parts of one program at the same time must make choices that fit together. We show that one model makes different choices alone and in a team, and that the test it can see is one reason. On 16 small plans, half a program that Claude Opus 5.6 writes alone works with half a program that it writes as a blind team member in \GeoOpusMixed{} of merges, against \GeoOpusAlone{} and \GeoOpusTeam{} within each kind. Every part passes its own tests. The gap appears under three ways to cut the plans, in Rust, and for two smaller models. Then we change only the test. If the plan gives a number in one unit and the test asks for another, solo Opus keeps the plan's unit in \UnitOpusOtherSolo{} cases. Without a test it does so in \UnitOpusBareSolo, and with a test in the plan's unit in \UnitOpusPlanSolo. A visible test either agrees with the plan or silently overrules it, and it overrules an author who expects colleagues less often. Tests that are written after the code close about a third of the gap. Most of the rest is names, which team members of Opus take from the shared plan more often. For practice we ask what the least is that a contract between agents must say. \SIGABSTRACT{}
+Give one coding agent a whole program and it does well. Cut the same program in two, give the halves to two copies of that agent, and the halves often do not fit, although each passes every test it was given. We ask why, and find that the author has changed. On 16 small plans, half a program that Claude Opus 5.6 writes alone works with half a program that it writes as a member of a blind team in \GeoOpusMixed{} of merges, against \GeoOpusAlone{} and \GeoOpusTeam{} within each kind. The gap survives new cuts of the plans and a second language. It is smaller for Sonnet 5.6 and nearly gone for Haiku 5.5. One cause can be switched on and off: the test that the agent can see. Where the plan gives a number in one unit and the test asks for another, Opus working alone keeps the plan's unit in \UnitOpusOtherSolo{} modules. Without a test it keeps it in \UnitOpusBareSolo, and with a test in the plan's unit in \UnitOpusPlanSolo. The test is not the whole story. Hiding it narrows the gap between the two authors by about a third, a change that our 16 plans cannot tell from none, and most of what is left is names. Sharing nothing but function signatures lifts teams of eight from \NoneEight{} to \SigEight, but it mostly removes the failures that crash and leaves many of those that say nothing. We discuss what this means for the evaluation and oversight of AI systems, and set out interpretability experiments that could prove our reading wrong.
 \end{abstract}
+\begin{center}
+{\small\sffamily Code, prompts, every reply and every failed prediction: \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm}}
+\end{center}
 
 \begin{figure}[h]
 \centering
 \input{example.tex}
-\caption{One real case from our runs, the plan \texttt{weather}. The two authors are the same model with the same plan and the same test. Alone, 15 of 16 programs store tenths of a degree, the unit of the test. In a blind team, all eight halves store degrees, the unit of the plan.}
+\caption{One real case from our runs, the plan \texttt{weather}. The two authors are the same model with the same plan and the same test. Alone, 15 of 16 programs store tenths of a degree, the unit of the test. In a blind team, all eight halves store degrees, the unit of the plan. Each is right. Together they are wrong by a factor of ten.}
 \label{fig:example}
 \end{figure}
 
 \section{Introduction}
-Parallel coding agents promise speed. Cut a plan into parts, give each part to an agent with its own copy of the repository, and merge. The promise rests on an assumption that is rarely tested: that an agent which is reliable alone stays the same agent when it becomes one of many.
+Ask Claude Opus to write a small weather program. The plan says that it was 8.5 degrees in the morning, and a test asks for the temperature in tenths of a degree. Working alone, the model nearly always stores 85. Now change one thing: tell it that another engineer is writing the other half. It stores 8.5.
 
-We test it where no single agent can be blamed. Every part that we merge passes its own tests in its author's copy. What breaks, breaks because two parts that each work do not agree on how to talk to each other (Fig.~\ref{fig:example}).
+Both programs are correct. Both pass their tests. Put half of one together with half of the other and the average temperature of a cool day comes out as 450, with no error message (Fig.~\ref{fig:example}).
 
-We began with a bet, written down before the runs. If a solo author and a team member make the same choices, then parts cut from solo programs can stand in for a team, and swarms can be simulated without running them. The bet failed, and looking for the reason led to four findings:
+This matters because of how coding agents are now used. We cut a job into parts, give each part to an agent with its own copy of the repository, and merge what comes back. Behind this sits a quiet assumption: an agent that is reliable alone stays the same agent when it becomes one of many. If so, we can test agents one at a time and trust the team. We set out to use that assumption. If a solo author and a team member make the same choices, then parts cut from solo programs can stand in for a team, and a swarm can be studied without running one. We wrote the bet down before the runs, and we lost it. This paper is about why.
+
+What we found, in the order in which we found it:
 \begin{itemize}
-\item \textbf{Alone and in a team, one model writes interfaces that do not fit together.} The gap survives new cuts of the plans, another language and other models, and two control prompts show that it is not an effect of any change in wording (Section~\ref{sec:split}).
-\item \textbf{A visible test overrules the plan.} We change the test and nothing else, in three ways, and the interface follows (Section~\ref{sec:test}).
-\item \textbf{Hiding the test is not a cure.} It repairs units, but names still differ. Opus takes them from the plan more often when others will read them (Section~\ref{sec:late}).
-\item \textbf{Half a contract is not half as good.} \SIGINTRO{} (Section~\ref{sec:contract}).
+\item \textbf{Alone and in a team, one model writes interfaces that do not fit together.} The gap survives new cuts of the plans and another language. Two control prompts show that it is not the effect of just any change in wording. It is large for Opus, smaller for Sonnet and slight for Haiku (Section~\ref{sec:split}).
+\item \textbf{A visible test overrules the plan.} We change the test and nothing else, in three ways, and the interface follows it (Section~\ref{sec:test}).
+\item \textbf{Hiding the test repairs units and not teams.} The distance falls by about a third at best guess, and we cannot rule out that it does not fall at all. Names still differ, and here Opus stays closer to the words of the plan when others will read them (Section~\ref{sec:late}).
+\item \textbf{Signatures remove the failures that you would have noticed.} Sharing only names and arguments is nearly enough for two agents. With eight, one merge in six still fails, and about half of those failures give a wrong answer without an error (Section~\ref{sec:contract}).
 \end{itemize}
+
+There is a wider reason to care. An agent that behaves one way when it thinks it works alone and another way in company, while every score stays perfect, is a small and harmless model of a problem that is neither. Section~\ref{sec:safety} takes this up for alignment, oversight and interpretability.
 
 Most experiments were preceded by a prediction that was pushed to the public repository before the calls. Appendix~\ref{app:predictions} lists all of them. Many failed, and we say so where it matters.
 
 \section{Setup}\label{sec:setup}
-\textbf{Plans.} We use 16 plans for small programs, such as a grocery till, a chess tournament and a train timetable. Each has eight modules and between 7 and 12 dependencies. A plan says what every module does and gives all the data that it needs. It leaves open part of how the modules talk to each other, as plans usually do. Each module comes with a test: one line that says what a short script must do and print. The expected output is never shown. A reference solution confirms that every test can be passed.
+The idea is simple. Let one model write the same program many times, sometimes alone and sometimes as part of a team. Cut every program in half. Then try every first half with every second half and count which pairs work (Fig.~\ref{fig:method}).
+
+\begin{figure}[t]
+\centering
+\input{method.tex}
+\caption{The method. The plan is \texttt{weather} with its first cut. A merge matrix shows who can work with whom, and nobody has to read the code to see it.}
+\label{fig:method}
+\end{figure}
+
+\textbf{Plans.} We use 16 plans for small programs, such as a grocery till, a chess tournament and a train timetable. Each has eight modules and between 7 and 12 dependencies. A plan says what every module does and gives all the data that it needs. Like most plans, it leaves open part of how the modules talk to each other. Each module comes with a test: one line that says what a short script must do and print. The author never sees the expected output. A reference solution confirms that every test can be passed.
 
 \textbf{Two ways to ask.} A \arm{solo} author receives the plan, is told that it builds the whole project by itself, and writes all eight modules and their test scripts. A \arm{team} author receives the same plan and is told that several engineers start from it at the same moment and cannot talk before the merge. It writes its share, and small stand-ins for the modules of others that it needs. The stand-ins are deleted at the merge. This is a real blind team: the agents share the plan and nothing else. Other arms change one thing at a time and are introduced where they are used.
 
@@ -74,44 +87,46 @@ Most experiments were preceded by a prediction that was pushed to the public rep
 D(x,y)=\tfrac12\bigl(F(x,x)+F(y,y)\bigr)-F(x,y).
 \label{eq:distance}
 \end{equation}
-It is zero if only one of the two authors changes, and positive if both change alike. Exact permutation tests deal the arm labels again, 20,000 times, on both sides or on one side only. Appendix~\ref{app:theory} derives what $D$ can and cannot show.
+Read it as what is lost when the two kinds of author meet. It is zero if only one side of the merge changes, and positive if both change alike. Exact permutation tests deal the arm labels again, 20,000 times, on both sides or on one side only. Appendix~\ref{app:theory} derives what $D$ can and cannot show.
 
 \section{Alone and in a team, one model writes different interfaces}\label{sec:split}
-Alone, Opus and Sonnet pass every test of every plan. Two blind Opus agents produce a working merge in \NoneTwoCI{} of cases, and eight in \NoneEightCI. That parts which pass alone can fail together is known~\cite{xia,cooperbench,specgap}. The question here is whether a solo author is a fair stand-in for a team member.
+Alone, Opus and Sonnet pass every test of every plan. Two blind Opus agents produce a working merge in \NoneTwoCI{} of cases, and eight in \NoneEightCI. That parts which pass alone can fail together is known~\cite{xia,cooperbench,specgap}. Our question comes one step earlier: is a solo author a fair stand-in for a team member?
 
-It is not (Fig.~\ref{fig:fit}). For Opus, solo halves fit solo halves in \GeoOpusAlone{} of merges and team halves fit team halves in \GeoOpusTeam, but a solo half fits a team half in only \GeoOpusMixed. The distance is \GeoOpusDistanceCI. No deal of the labels out of 20,000 reaches it. The same is true if only the first authors or only the second authors are dealt again. So \emph{both} authors move, although they write different modules and never exchange a message. The team prompt does not clearly buy agreement: team halves fit each other \GeoOpusItselfCI{} more often than solo halves do.
+It is not (Fig.~\ref{fig:fit}). For Opus, solo halves fit solo halves in \GeoOpusAlone{} of merges and team halves fit team halves in \GeoOpusTeam, but a solo half fits a team half in only \GeoOpusMixed. The distance is \GeoOpusDistanceCI. No deal of the labels out of 20,000 reaches it. The same is true if only the first authors or only the second authors are dealt again. So \emph{both} authors move, and they move in matching directions, although they write different modules and never exchange a message. Being in a team does not clearly buy agreement. Team halves fit each other \GeoOpusItselfCI{} more often than solo halves do, an interval that includes zero.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fit.pdf}
-\caption{Merges of one half written alone and one half written in a blind team (diamond) work less often than merges within either kind. Every part passes its own tests. Means over 16 plans; intervals are in Table~\ref{tab:geo}.}
+\caption{Merges of one half written alone and one half written in a blind team (diamond) work less often than merges within either kind. Every part passes its own tests. Bars are 95\% intervals over 16 plans; the column on the right is the distance $D$.}
 \label{fig:fit}
 \end{figure}
 
-\textbf{It does not depend on the cut, the language or the model size.} Two more random cuts of every plan give distances of \GeoOpusCutBDistanceCI{} and \GeoOpusCutCDistanceCI. In Rust, where a program must compile before it runs, the distance is \GeoRustDistanceCI. For Sonnet it is \GeoSonnetDistanceCI{} and for Haiku \GeoHaikuDistanceCI. All of these were predicted before the runs, and all exact tests give $p\le\GeoHaikuChance$.
+\textbf{It survives new cuts and a new language.} Two more random cuts of every plan give distances of \GeoOpusCutBDistanceCI{} and \GeoOpusCutCDistanceCI. In Rust, where a program must compile before it runs, the distance is \GeoRustDistanceCI.
 
-\textbf{It is not an effect of any change in the prompt.} Adding three unrelated sentences to the solo prompt leaves a distance of \GeoOpusCalmDistanceCI{} to the original. Saying the team prompt in entirely different words leaves \GeoOpusRewordDistanceCI. Both are compatible with zero.
+\textbf{It shrinks with the model.} For Sonnet the distance is \GeoSonnetDistanceCI. For Haiku it is only \GeoHaikuDistanceCI. An exact test still separates Haiku's two kinds of author ($p=\GeoHaikuChance$), but its mixed merges are not clearly worse than the worse of the two pure kinds. Haiku follows its test in a team almost as much as alone (Section~\ref{sec:test}), so there is less of a gap to open. Three models of one family cannot say whether this is about size.
+
+\textbf{It is not an effect of any change in the prompt.} Adding three unrelated sentences to the solo prompt leaves a distance of \GeoOpusCalmDistanceCI{} to the original. Saying the team prompt in entirely different words leaves \GeoOpusRewordDistanceCI. Neither differs from zero at the 5\% level ($p=\GeoOpusCalmChance$ and $p=\GeoOpusRewordChance$), and both are small next to \GeoOpusDistance.
 
 \textbf{Either cue is enough.} The two prompts differ in what the author is told and in how much it writes. An author that is told about a team but writes everything fits real team halves \OpusToldGainCI{} more often than a solo author does (Sonnet: \SonnetToldGainCI). An author that writes one half without a word about anyone else gains \OpusPartGainCI{} (Sonnet: \SonnetPartGainCI). We had predicted that only the mention of a team would matter, and were wrong.
 
 \textbf{It is as large as a change of model.} Keeping the model and changing the prompt from \arm{solo} to \arm{team} moves the interfaces by \GeoChangePromptCI. Keeping the prompt and replacing Opus by Sonnet moves them by \GeoChangeModelCI. We cannot tell which is larger.
 
 \subsection{Merges make conventions visible}\label{sec:dialects}
-Fig.~\ref{fig:dialects} shows the raw merges for four plans. The rows and columns are sorted, and nothing in the figure needs a look at the code. In \texttt{genome}, solo authors fall into several small dialects. Team members all speak one, and no solo half speaks it.
+Fig.~\ref{fig:dialects} shows the raw merges for four plans. The rows and columns are sorted, and nothing in the figure needs a look at the code. Squares appear by themselves. Each square is a group of authors who, without knowing of each other, chose the same conventions. We call such a group a \emph{dialect}. In \texttt{genome}, solo authors fall into several small dialects. Team members all speak one, and no solo half speaks it.
 
 If every half spoke one dialect, and two halves worked together exactly when they speak the same one, then three working corners of a rectangle would always imply the fourth. This holds in \GeoOpusCloses{} of cases for Opus, \GeoSonnetCloses{} for Sonnet and \GeoRustCloses{} in Rust, against \GeoOpusShuffled, \GeoSonnetShuffled{} and \GeoRustShuffled{} in matrices that are shuffled with all row and column sums kept. Such block patterns are known from agents that learn to play together~\cite{treutlein,conventionplay}. Here they give a way to find hidden conventions in ordinary software.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{dialects.pdf}
-\caption{Who works with whom. Each row is a first half and each column a second half, all written by Opus for one plan. Blue: the merge passes every test. The orange lines separate halves written alone from halves written in a blind team. The plans were chosen to show the range; Fig.~\ref{fig:every} shows all 16.}
+\caption{Who works with whom. Each row is a first half and each column a second half, all written by Opus for one plan. Dark: the merge passes every test. The coloured edges say who wrote the half, an author alone (orange) or a member of a blind team (blue). The plans were chosen to show the range; Fig.~\ref{fig:every} shows all 16.}
 \label{fig:dialects}
 \end{figure}
 
 \section{A visible test overrules the plan}\label{sec:test}
-What is it that a solo author does differently? In 15 modules of 10 plans, the text gives numbers in one unit and the test asks for another. The plan \texttt{weather} says 8.5 degrees, and its test asks for tenths of a degree. We count whose unit a module stores. In the runs of Section~\ref{sec:split}, solo Opus keeps the plan's unit in \UnitOpusAllSolo{} cases and its team members in \UnitOpusAllFork. For Sonnet the counts are \UnitSonnetAllSolo{} and \UnitSonnetAllFork, and for Opus in Rust \UnitRustAllSolo{} and \UnitRustAllFork. An author who works alone shapes the module so that its own test has nothing left to convert.
+What does a solo author do differently? In 15 modules of 10 plans, the text gives numbers in one unit and the test asks for another. The plan \texttt{weather} says 8.5 degrees, and its test asks for tenths of a degree. We count whose unit a module stores. In the runs of Section~\ref{sec:split}, solo Opus keeps the plan's unit in \UnitOpusAllSolo{} cases and its team members in \UnitOpusAllFork. For Sonnet the counts are \UnitSonnetAllSolo{} and \UnitSonnetAllFork, and for Opus in Rust \UnitRustAllSolo{} and \UnitRustAllFork. For Haiku they are \UnitHaikuAllSolo{} and \UnitHaikuAllFork: it follows the test in both roles. An author who works alone shapes the module so that its own test has nothing left to convert.
 
-We found this by reading replies, so it needed experiments that could refute it. Each one changes the test and leaves the rest of the prompt as it is.
+We found this by reading replies, and a pattern found by reading is easy to fool oneself with. So we looked for experiments that could refute it. Each one changes the test and leaves the rest of the prompt as it is.
 
 \textbf{A test in the plan's unit.} In five plans we changed the unit that the tests ask for to the unit of the text. We predicted that solo Opus would then keep the plan's unit in at least 80\% of cases. On the same eight modules it goes from \UnitOpusOtherSolo{} to \UnitOpusPlanSolo{} (Fig.~\ref{fig:units}).
 
@@ -124,7 +139,7 @@ We found this by reading replies, so it needed experiments that could refute it.
 \label{fig:units}
 \end{figure}
 
-Together the three conditions say more than any one of them. Without a test the plan decides. A test that agrees with the plan changes nothing. A test that disagrees wins, almost always against a solo author of Opus and in a third of cases against a team member. Nothing in the module, and nothing in its passing test, records that this happened.
+Read the three conditions together. Without a test, the plan decides. A test that agrees with the plan changes nothing. A test in another unit wins, almost always against Opus alone and in a third of cases against Opus in a team. Nothing in the module, and nothing in its passing test, records that this happened.
 
 \textbf{Is it only good taste?} Cents and tenths are whole numbers, and programmers have reasons to like whole numbers. So we also turned four tests the other way, from a natural unit to one that nobody would choose without a reason. Solo authors then store a percentage as a number between 0 and 1 where the test asks for it, in \CopyOpusPercentnewSolo{} modules of Opus and \CopySonnetPercentnewSolo{} of Sonnet, against \CopyOpusPercentoldSolo{} and \CopySonnetPercentoldSolo{} with the original tests. But they never store minutes as seconds or grams as milligrams. In those two plans the tests of other modules still ask for minutes and grams. A test has strong influence on its module, and it does not act alone.
 
@@ -152,16 +167,23 @@ distance $D$ & \GeoOpusDistance & \GeoOpusLateDistanceCI & \GeoSonnetDistance & 
 \end{tabular}
 \end{table}
 
-We predicted that the distance for Opus would fall below 0.15. It falls from \GeoOpusDistance{} to \GeoOpusLateDistance{} (Table~\ref{tab:late}), so the prediction failed. The change is \GeoOpusLateDistanceGainCI{} for Opus and \GeoSonnetLateDistanceGainCI{} for Sonnet, about a third of the distance, and neither interval excludes zero with certainty about its size. The merges between solo and team halves hardly improve. Hiding the test also takes something away: it is a document that all authors share, and without it some choose \texttt{float} and others \texttt{Decimal} for the same prices.
+We predicted that the distance for Opus would fall below 0.15. It falls from \GeoOpusDistance{} to \GeoOpusLateDistance{} (Table~\ref{tab:late}), so the prediction failed. The change is \GeoOpusLateDistanceGainCI{} for Opus and \GeoSonnetLateDistanceGainCI{} for Sonnet, about a third of the distance each time, but both intervals include zero. So the effect of the test on units is beyond doubt, and its effect on whether halves fit is not. The merges between solo and team halves hardly improve. Hiding the test also takes something away: it is a document that all authors share, and without it some choose \texttt{float} and others \texttt{Decimal} for the same prices.
 
 \textbf{What is left is mostly names.} Of the failed merges between solo and team halves, \GeoOpusByName{} call something that the other half named differently, \GeoOpusByShape{} get a value of a shape that they cannot use, \GeoOpusByArguments{} pass the wrong arguments, and \GeoOpusByValue{} print a wrong answer in at least one test (a merge can have several causes). With tests after the code, names are still behind \GeoOpusLateByName.
 
-\textbf{Whose words?} The names that differ in Opus have a direction. Solo authors write \texttt{path}, \texttt{seconds} and \texttt{owed} where team authors write \texttt{follow}, \texttt{time\_spent} and \texttt{owes}. The latter are the words of the plan (``follows the robot'', ``how much time a listener has spent'', ``what a member owes''). We measured the share of public function names that are made only of words from the plan's sentences about the module, fixed the measure on one log, and predicted the others (Table~\ref{tab:words}). For Opus the share is higher in every arm that writes for others, and in Rust. For Sonnet the difference is small and its interval includes zero, so this part is a finding about Opus and not a law.
+\textbf{Whose words?} The names that differ in Opus have a direction (Fig.~\ref{fig:words}). Team members tend to call a function what the plan calls it. Solo authors tend to call it what it returns. We measured the share of public function names that are made only of words from the plan's sentences about the module, fixed the measure on one log, and predicted the others (Table~\ref{tab:words}). For Opus the share is higher in every arm that writes for others, and in Rust. For Sonnet and Haiku the difference is small and its interval includes zero, so this is a finding about Opus and not a law.
+
+\begin{figure}[t]
+\centering
+\input{words.tex}
+\caption{Four functions from four plans, all written by Opus. These cases were picked because they are clear; Table~\ref{tab:words} has the average, which is much smaller.}
+\label{fig:words}
+\end{figure}
 
 \begin{table}[t]
 \caption{Share of Function Names Made of the Plan's Words}
 \label{tab:words}
-\centering\small
+\centering\footnotesize
 \begin{tabular}{llccc}
 \toprule
 Model & Compared with \arm{solo} & \arm{solo} & Other arm & Difference\\
@@ -178,7 +200,7 @@ Haiku 5.5 & \arm{team} & \GeoHaikuWordsAlone & \GeoHaikuWordsTeam & \GeoHaikuWor
 \end{tabular}
 \end{table}
 
-Units and names point the same way. An author who works for others stays closer to the document that they all have. An author who works alone answers to its test and its own taste, and has no reason to do otherwise: nobody else will ever call its code.
+Units and names point the same way. An author who works for others stays closer to the document that they all have. An author who works alone answers to its test and to its own taste. That is not a mistake. As far as it has been told, nobody else will ever call its code.
 
 \section{What makes blind work safe}\label{sec:contract}
 \subsection{The least that a contract must say}
@@ -193,15 +215,76 @@ Teams often share less than that: a list of functions, a stub file, a header. We
 \label{fig:contracts}
 \end{figure}
 
-\SIGRESULT{}
+For two agents this is nearly enough: \SigTwoCI{} of merges work, against \NoneTwo{} without a contract, and none of the failures is silent. We had predicted that at least half of them would be. For eight agents it is not enough. \SigEightCI{} of merges work, against \NoneEight. What changes is the kind of failure. Signatures cut the merges that crash from \NoneEightCrash{} to \SigEightCrash. The merges that run to the end and print a wrong answer stay about where they were, at \NoneEightWrong{} before and \SigEightWrong{} after, so their share among the failures grows from \SilentEight{} to \SigSilentEight. All of these silent failures come from three plans, so the size is uncertain, but the mechanism is plain. A signature settles what a function is called and what it takes. It does not settle what comes back or in which unit, and a wrong unit does not crash.
+
+The two kinds of author also remain apart. With the same signatures in front of both, solo halves fit team halves in \GeoOpusNamedMixed{} of merges, against \GeoOpusNamedAlone{} and \GeoOpusNamedTeam{} within each kind, a distance of \GeoOpusNamedDistanceCI. So a signature is a good contract against crashes, which you would have noticed, and a weak one against wrong numbers, which you might not.
 
 \subsection{More versions instead of messages}\label{sec:meet}
-Can blind agents do better without any contract? Asking them does not reliably help. The sentence ``choose what you expect the other engineers to choose from this same plan'' changes agreement by \GeoOpusGuessItselfCI{} for Opus and \GeoSonnetGuessItselfCI{} for Sonnet, although it moves the interfaces of both.
+Can blind agents do better without any contract? Asking them to does not reliably help. The sentence ``choose what you expect the other engineers to choose from this same plan'' changes agreement by \GeoOpusGuessItselfCI{} for Opus and \GeoSonnetGuessItselfCI{} for Sonnet, although it moves the interfaces of both.
 
 A larger gain comes from the integrator. If each of two agents hands in two versions of its half and the integrator runs the tests on all four merges, the share of teams with a working pair rises from \GeoOpusTeam{} to \GeoOpusSearchTwoCI{} for Opus, from \GeoSonnetTeam{} to \GeoSonnetSearchTwoCI{} for Sonnet, and from \GeoRustTeam{} to \GeoRustSearchTwoCI{} in Rust. This is computed from finished runs and not from a live system. It costs one more version per agent and no messages, and it needs tests that notice a wrong answer. Appendix~\ref{app:meet} compares it with agents that rehearse alone.
 
 \subsection{Compilers and type checkers}
-Neither is a substitute. In Rust \GeoRustCompile{} of 1,024 blind merges do not compile and none crashes, but \GeoRustSilent{} compile, run and print a wrong answer. All of these come from one plan, where one author returns a point as $(x,y)$ and the other as (row, column). In Python a type checker flags 123 of 139 merges that crash, and 1 of 27 that are silently wrong. Degrees and tenths of a degree are both numbers.
+Neither replaces a contract. In Rust \GeoRustCompile{} of 1,024 blind merges do not compile and none crashes, but \GeoRustSilent{} compile, run and print a wrong answer. All of these come from one plan, where one author returns a point as $(x,y)$ and the other as (row, column). In Python a type checker flags 123 of 139 merges that crash, and 1 of 27 that are silently wrong. Degrees and tenths of a degree are both numbers.
+
+\section{What this says about alignment, oversight and interpretability}\label{sec:safety}
+Nothing in our experiments is dangerous. Nobody is deceived, no rule is broken, and the worst outcome is a wrong average temperature. We think that this is what makes them useful. The setting is small enough to see every part of a pattern that safety research worries about in larger systems, and every step can be run again.
+
+\subsection{An evaluation can shape what it measures}
+We usually picture an evaluation as a thermometer: it reads a property that the model has anyway. In our runs it is closer to a mould. The test checks the interface, and it has also helped to choose it. Remove the test and the same model makes the choice that the plan suggests.
+
+Two features make this hard to notice. \emph{The score does not move.} Every program that we compare passes everything it was asked to pass. If all you keep is the pass rate, the two authors are the same author. \emph{The change is not where you look.} The test asks about the output of a script, and the effect sits in how a module stores a number.
+
+This is different from cheating on a test. ImpossibleBench~\cite{impossible} makes the test contradict the specification, so that passing it reveals a violation. Here test and specification agree, and the author does what a sensible programmer would do. The behaviour is a legitimate choice among many, and the visible check selects it. A search for misconduct finds nothing, because there is none. Under-specification and a visible target are enough.
+
+\subsection{Behaviour depends on the believed audience}
+Language models can often tell that they are being evaluated~\cite{needham}, which is a concern because a model could then behave well only when watched. Our result is a more ordinary relative of that one. The model need not suspect an evaluation. A few sentences about colleagues are enough to change what it writes, in a way that no single-agent test reports.
+
+We do not know whether the model represents an audience at all. Opus moves about as much when it is only asked for half of the code and nobody else is mentioned (Section~\ref{sec:split}), so ``it thinks about its reader'' is a story that we find attractive and have not shown. What we can state is the practical version. \emph{Evidence about an agent under one prompt is evidence about that agent under that prompt.} A safety case that tests one agent and deploys a team has a missing step, and in our data that step is worth between \GeoHaikuDistance{} and \GeoOpusDistance{} of all merges, depending on the model.
+
+\subsection{A team can fail with no one at fault}
+Hammond et al.~\cite{hammond} sort the risks of many interacting agents into miscoordination, conflict and collusion. Ours is miscoordination in close to its purest form. The agents are copies of one model. They share the goal, the plan and the wish to succeed, and there is no adversary. Aligning each agent better would not help, since each already does what it was asked. What is missing belongs to the group: an agreement that nobody was told to make.
+
+It also corrects a tempting intuition, that copies of one model will agree with each other because they are copies. Whether they agree depends on whether they were \emph{asked} in the same way. This cuts both ways. It is bad news for a designer who counts on free coordination. For someone who worries about copies that coordinate when they should not, it says that how much they agree is not a constant of the model and has to be measured under the prompts in use.
+
+\subsection{Oversight and the failures that stay quiet}
+A crash is a gift to an overseer. It says where and when. The failures that should worry us pass every check that we thought to write. Section~\ref{sec:contract} shows how a sensible repair can shift the balance. In teams of eight, signatures remove most crashes, and of the failures that remain about half are silent. The system looks much healthier, and it is healthier, but an overseer who relies on error messages now sees a smaller share of what is wrong. Whenever a safeguard makes failures rarer, it is worth asking which failures it removed.
+
+The merge matrix suggests a cheap way to look. It finds hidden conventions from behaviour alone, with no access to weights and without reading code. We would like to see it tried wherever parts from several agents must fit: tool calls, data formats, reports that one model writes and another reads.
+
+\subsection{Looking inside: experiments that could prove us wrong}
+Everything so far is behaviour. It tells us that the test and the prompt change the interface, and not how. Claude's weights are not public, so \textbf{we have not run any of the experiments in this section}. We describe them because our data happens to be well suited to them, and because a proposal is only worth reading if it says what would sink it.
+
+\textbf{Step 0: find the effect.} Choose a model with open weights and repeat Fig.~\ref{fig:fit} and Fig.~\ref{fig:units} with it. Haiku shows that this is not a formality. If the effect is absent, stop.
+
+\textbf{Step 1: where is the unit decided?} Our plans come in pairs that differ only in the unit that a test asks for, which is a few words. That is what activation patching needs: two prompts that are nearly the same and lead to different answers. Run the model on both, copy an internal activation from one run into the other, and see whether the answer follows~\cite{patching}. The answer to watch is the first token that commits to a unit, such as the \texttt{85} or the \texttt{8.5}, scored by the difference of the two logits. There are two natural accounts. In the first, the model looks back at the test at the moment of writing the number. In the second, it has settled on tenths before the first line of code. They predict different things. Under the first, patching matters at the tokens of the test and at the attention heads that read them while the number is written. Under the second, patching the last token of the prompt is already enough.
+
+\textbf{Step 2: is there a direction for ``others will use this''?} Refusal in 13 open chat models is mediated by a single direction in the residual stream~\cite{arditi}. That is a precedent for looking, and no evidence for our case. Take the difference between the mean activations of the \arm{solo} and the \arm{team} prompt on eleven plans, and test it on the other five. The usual trap is to find a direction for surface wording. Here our two control prompts earn their keep. A real audience direction must put the reworded team prompt with the team and the solo prompt with three extra sentences with the solo author. A direction for length or vocabulary will fail one of the two.
+
+\textbf{Step 3: turn it and merge.} A probe that reads something does not show that the model uses it. So add the direction to a solo author, remove it from a team member, and merge the results as before. If it does what its name says, steered solo halves will begin to fit real team halves, while their own tests still pass. Random directions of the same length are the baseline. We like this measure because it is hard to flatter: steered code either works with code from an author who was never steered, or it does not.
+
+\textbf{Step 4: how do the two meet?} The most interesting outcome would be an interaction. Perhaps the audience does not carry a preference for the plan's unit. Perhaps it changes how much the model reads from the test. Then the patch of Step~1 should have a large effect under the solo prompt and a small one under the team prompt. Table~\ref{tab:interp} collects the claims and what would refute them.
+
+\begin{table}[t]
+\caption{Proposed Interpretability Experiments. None Has Been Run}
+\label{tab:interp}
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.45in}>{\raggedright\arraybackslash}p{2.1in}>{\raggedright\arraybackslash}p{2.05in}@{}}
+\toprule
+Claim & It predicts & It is wrong if\\
+\midrule
+The unit is copied from the test while writing & patching the test's unit tokens flips the first number; patching the end of the prompt does little & the end of the prompt alone flips it: the choice was made earlier\\
+\addlinespace
+One direction encodes that others will use the code & it sorts unseen plans and both control prompts correctly & it sorts by length or wording, or works only on the plans it came from\\
+\addlinespace
+The model uses this direction & steered solo halves fit team halves more often, and still pass at home & random directions do as well, or the code gets worse\\
+\addlinespace
+The audience gates the test & patching the test's unit has less effect under the team prompt & the effect is equal under both: the two causes simply add\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+If this worked, it would give more than an explanation of units. It would be a case in which a change of behaviour that no score reports is visible inside the model, with a behavioural ground truth to check the claim against. Such cases are what we need in order to learn how far internal evidence can be trusted when no ground truth exists.
 
 \section{Related work}
 \textbf{Agents that code in parallel.} Xia et al.~\cite{xia} show that parts which pass alone fail together, Khatua et al.~\cite{cooperbench} find poor cooperation on real repositories, Mediratta et al.~\cite{parallact} study communication in a shared codebase, and Muku~\cite{npbench} verifies coordination against the merged result. Sartori~\cite{specgap} shows that integration fails more often as a specification says less. Co-Coder~\cite{cocoder} chooses which files should share an agent. Studies of led teams find modest gains from parallel work~\cite{lyu} and few failures from missing contracts~\cite{hanli}. We add the comparison between code written alone and code written for a team, and a cause that can be switched on and off.
@@ -212,23 +295,26 @@ Neither is a substitute. In Rust \GeoRustCompile{} of 1,024 blind merges do not 
 
 \section{Limitations}
 \begin{itemize}
-\item \textbf{One vendor.} All models here are Claude models at low effort. \QWENLIMIT{}
+\item \textbf{One vendor.} All models here are Claude models at low effort, and the effect differs a lot between them. Runs with an open-weights model of another vendor are not finished, and we report nothing from them.
 \item \textbf{Small, invented plans,} written and audited with Opus. One agent solves all of them, so nobody would need a swarm here. They isolate how merges break and do not show when a swarm pays off.
 \item \textbf{Units and nouns are what we changed.} Other parts of a test may steer an interface too. The change of unit covers five plans, and the unnatural units cover three.
-\item \textbf{The test explains a part.} With tests after the code most of the distance remains. The word measure gives it a direction for Opus and no cause that we have switched on and off.
+\item \textbf{The test explains a part.} With tests after the code most of the distance remains, and the part that goes away is not clearly different from zero. The word measure gives it a direction for Opus and no cause that we have switched on and off.
+\item \textbf{No mechanism.} We changed inputs and watched outputs. Section~\ref{sec:safety} says what we would look for inside, and none of that has been done.
 \item \textbf{One merge and no repair.} A real system would run the tests and fix the merge. Our numbers say how much there is to repair.
 \item \textbf{Few plans.} With 16 plans, bootstrap intervals can be slightly too narrow.
 \end{itemize}
 
 \section{Conclusion}
-Passing tests is a statement about one author. It says that a module and the test agree, and not that the module says what the plan says. Alone, that difference is invisible and costs nothing. In a team it is where the program breaks.
+A passed test is a statement about one author. It says that a module and its test agree. It does not say that the module means what the plan means. Alone, that difference is invisible and costs nothing. In a team it is where the program breaks.
 
-Four rules follow for anyone who runs several coding agents. Write tests in the units and words of the specification, because the test will become the interface. Evaluate agents under the prompt that the team will use, because the solo prompt measures another author. Let one agent write interfaces before the others start, and make each line say what comes back and in which unit. And treat a merge that runs without an error as untested until something has checked its numbers.
+If you run several coding agents, four habits follow. Write tests in the units and words of the specification, because the test is likely to become the interface. Evaluate agents under the prompt that the team will use, because the solo prompt measures another author. Let one agent write the interfaces before the others start, and make each line say what comes back and in which unit. And do not trust a merge because it runs. Trust it when something has checked its numbers.
+
+We started with a bet that one agent could stand in for many. Losing it taught us more than winning would have. The model did not get worse in company. It became a slightly different author, and nothing that we usually measure would have told us.
 
 \section*{Reproducibility}
-The repository holds the plans, the prompts, every reply, the notebook with dated predictions, and one script that computes the numbers and figures of the experiments from the replies without calling a model.
+Everything is at \href{https://github.com/riteshroshann/nanoswarm}{github.com/riteshroshann/nanoswarm}: the plans, the prompts, every reply, and the notebook with dated predictions. One command recomputes every table and figure of merges from the stored replies without calling a model.
 
-\begin{thebibliography}{10}\small
+\begin{thebibliography}{10}\small\setlength{\itemsep}{0pt}\setlength{\parskip}{3pt}
 \bibitem{xia} H. Xia, E. Wu, and Y. Park, ``Passes alone, fails together: Benchmarking semantic coordination in parallel LLM-agent development,'' arXiv:2609.25396, 2026.
 \bibitem{parallact} R. Mediratta, L. Xiao, P. Stone, J. Biswas, and E. Stengel-Eskin, ``Decentralized multi-agent coordination and communication in shared codebases,'' arXiv:2611.00314, 2026.
 \bibitem{npbench} S. Muku, ``Verifying coordination in parallel coding agents: NP-Bench and a scheduling planner,'' arXiv:2610.07261, 2026.
@@ -250,6 +336,10 @@ The repository holds the plans, the prompts, every reply, the notebook with date
 \bibitem{treutlein} J. Treutlein, M. Dennis, C. Oesterheld, and J. Foerster, ``A new formalism, method and open issues for zero-shot coordination,'' arXiv:2106.06613, 2021.
 \bibitem{conventionplay} A. Sriraman, E. Vasilaki, and R. Loftin, ``ConventionPlay: Capability-limited training for robust ad-hoc collaboration,'' arXiv:2610.11842, 2026.
 \bibitem{parsel} E. Zelikman, Q. Huang, G. Poesia, N. D. Goodman, and N. Haber, ``Parsel: Algorithmic reasoning with language models by composing decompositions,'' arXiv:2212.10561, 2022.
+\bibitem{needham} J. Needham, G. Edkins, G. Pimpale, H. Bartsch, and M. Hobbhahn, ``Large language models often know when they are being evaluated,'' arXiv:2505.23836, 2025.
+\bibitem{hammond} L. Hammond, A. Chan \emph{et al.}, ``Multi-agent risks from advanced AI,'' arXiv:2502.14143, 2025.
+\bibitem{patching} S. Heimersheim and N. Nanda, ``How to use and interpret activation patching,'' arXiv:2404.15255, 2024.
+\bibitem{arditi} A. Arditi, O. Obeso, A. Syed, D. Paleka, N. Panickssery, W. Gurnee, and N. Nanda, ``Refusal in language models is mediated by a single direction,'' arXiv:2406.11717, 2024.
 \end{thebibliography}
 
 \clearpage
@@ -263,7 +353,7 @@ Fix a plan and let $M_{ac}=1$ if first half $a$ and second half $c$ work togethe
 \[ D=\tfrac12\,u^{\!\top}Cv, \]
 and with dialects $\tfrac12\sum_k u_kv_k$. So $D$ is zero if only one side moves, and positive if both move alike. That includes a dull case: both sides may only spread out over more dialects, or concentrate on fewer. We therefore also report how far mixed merges fall below the worse of the two pure kinds,
 \[ B(x,y)=\min\bigl(F(x,x),F(y,y)\bigr)-F(x,y). \]
-Suppose there are $n$ dialects, both sides have the same shares $p$ in arm $x$, and arm $y$ is the mixture $q=(1-t)p+t/n$. Then $F(x,y)-F(y,y)=t(1-t)\bigl(\sum_k p_k^2-1/n\bigr)\ge0$, so $B\le0$. A positive $B$ means that the arms prefer different dialects, not only that one of them is more varied. For Opus $B$ is \GeoOpusBelowCI{} and for Sonnet \GeoSonnetBelowCI. With tests after the code it is \GeoOpusLateBelowCI{} and \GeoSonnetLateBelowCI, so there a difference in variety alone could explain what is left.
+Suppose there are $n$ dialects, both sides have the same shares $p$ in arm $x$, and arm $y$ is the mixture $q=(1-t)p+t/n$. Then $F(x,y)-F(y,y)=t(1-t)\bigl(\sum_k p_k^2-1/n\bigr)\ge0$, so $B\le0$. A positive $B$ means that the arms prefer different dialects, not only that one of them is more varied. For Opus $B$ is \GeoOpusBelowCI{} and for Sonnet \GeoSonnetBelowCI. With tests after the code it is \GeoOpusLateBelowCI{} and \GeoSonnetLateBelowCI, so there a difference in variety alone could explain what is left. The same holds for Haiku (\GeoHaikuBelowCI) and for authors who share signatures (\GeoOpusNamedBelowCI).
 
 \textbf{Exact tests.} If the arm matters for neither side, arm labels can be exchanged. Exchanging the labels of one side only tests that side. For these tests each solo program supplies either a first or a second half, so that all halves are independent.
 
@@ -281,11 +371,12 @@ Opus, third cut & \GeoOpusCutCClosesCI & \GeoOpusCutCShuffled & \GeoOpusCutCStri
 Opus, Rust & \GeoRustClosesCI & \GeoRustShuffled & \GeoRustStrict{} (\GeoRustStrictShuffled) & \GeoRustDistanceCI & \GeoRustBelowCI\\
 Sonnet & \GeoSonnetClosesCI & \GeoSonnetShuffled & \GeoSonnetStrict{} (\GeoSonnetStrictShuffled) & \GeoSonnetDistanceCI & \GeoSonnetBelowCI\\
 Haiku & \GeoHaikuClosesCI & \GeoHaikuShuffled & \GeoHaikuStrict{} (\GeoHaikuStrictShuffled) & \GeoHaikuDistanceCI & \GeoHaikuBelowCI\\
+Opus, signatures shared & \GeoOpusNamedClosesCI & \GeoOpusNamedShuffled & -- & \GeoOpusNamedDistanceCI & \GeoOpusNamedBelowCI\\
 \bottomrule
 \end{tabular}
 
 \smallskip
-The pattern is measured on the plans where fewer than 95\% of merges work.
+The pattern is measured on the plans where fewer than 95\% of merges work. With shared signatures only five such plans are left, all halves have the same names, and closed rectangles are no longer more common than by chance.
 \end{table}
 
 \section{The four main arms and forecasts of a team}\label{sec:forecast}

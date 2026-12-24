@@ -88,7 +88,7 @@ UNITS = {  # who stores numbers in the unit of the plan: logs with the original 
     "Haiku": (["haiku"], [], []),
 }
 TURNED = {"Opus": (OPUS, "opus-turned"), "Sonnet": (SONNET, "sonnet-turned")}
-BLUE, ORANGE, INK, GREY = "#257de0", "#f47230", "#191919", "#666666"
+BLUE, ORANGE, WRONG, SLATE, INK, GREY = "#1c7ed6", "#e8590c", "#c2255c", "#ced4da", "#1f2933", "#66707a"
 Cell = tuple[float, float, float]
 
 
@@ -320,7 +320,7 @@ def dot(ax, y: float, cell: Cell, color: str, label: str = "") -> None:
 
 def draw_fit(shape: dict) -> None:
     """the main result under every condition"""
-    fig, ax = plt.subplots(figsize=(5.5, 2.75), layout="constrained")
+    fig, ax = plt.subplots(figsize=(5.5, 3.6), layout="constrained")
     y, places, names = 0.0, [], []
     for title, rows in FIT.items():
         ax.annotate(title, (0, y), (-4, 0), textcoords="offset points", ha="right", va="center", color=INK,
@@ -328,22 +328,24 @@ def draw_fit(shape: dict) -> None:
         for name, label in rows.items():
             y += 1
             alone, mixed, team = (shape[f"{name}{kind}"] for kind in ("Alone", "Mixed", "Team"))
-            ax.plot([mixed[0], max(alone[0], team[0])], [y, y], color="#d9d9d9", lw=2, zorder=1, solid_capstyle="round")
-            for (value, *_), mark, color, size in (
-                (alone, "o", ORANGE, 6.5),
-                (team, "o", BLUE, 6.5),
-                (mixed, "D", INK, 5),
+            ax.axhspan(y - 0.46, y + 0.46, color="#f6f7f9", lw=0, zorder=0)
+            for (value, low, high), mark, color, size, lift in (
+                (alone, "o", ORANGE, 5.5, -0.25),
+                (team, "o", BLUE, 5.5, 0.0),
+                (mixed, "D", INK, 4.8, 0.25),
             ):
-                ax.plot(value, y, mark, color=color, ms=size, mec="white", mew=0.8, zorder=2)
-            ax.annotate(f"{mixed[0]:.0%}", (mixed[0], y), (-6, 0), textcoords="offset points", ha="right", va="center",
-                        color=INK, fontsize=7.5)  # fmt: skip
+                ax.plot([low, high], [y + lift] * 2, color=color, lw=1.3, alpha=0.38, zorder=1, solid_capstyle="round")
+                ax.plot(value, y + lift, mark, color=color, ms=size, mec="white", mew=0.7, zorder=2)
+            gap = shape[f"{name}Distance"][0]
+            ax.annotate(f"{gap:.2f}", (0.9, y), ha="center", va="center", color=INK, fontsize=8, fontweight="bold")
             places.append(y)
             names.append(label)
         y += 1.25
     style(ax, names)
     ax.set_yticks(places, names)
     ax.set_ylim(y - 0.6, -0.6)
-    ax.set_xlim(0, 0.8)
+    ax.annotate("gap", (0.9, 0), ha="center", va="center", color=GREY, fontsize=8)
+    ax.set_xlim(0, 0.95)
     ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8], ["0", "20%", "40%", "60%", "80%"])
     ax.set_xlabel("merges in which every test still passes", fontsize=8, color=GREY)
     marks = [
@@ -380,7 +382,7 @@ def draw_plans(by: dict) -> None:
             )
         style(ax, order)
         ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
-    fig.supxlabel("merges in which every demo still passes", fontsize=8, color=GREY)
+    fig.supxlabel("merges in which every test still passes", fontsize=8, color=GREY)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
     fig.savefig("paper/plans.pdf")
 
@@ -394,9 +396,9 @@ def draw_contracts(by: dict) -> None:
             left = 0.0
             silent, crash = (float(np.mean(list(by[f"{k} {n} {end}"].values()))) for end in ("silent", "crash"))
             for value, color, ink in (
-                (1 - silent - crash, BLUE, "white"),
-                (crash, "#d9d9d9", INK),
-                (silent, ORANGE, "white"),
+                (1 - silent - crash, INK, "white"),
+                (crash, SLATE, INK),
+                (silent, WRONG, "white"),
             ):
                 ax.barh(i, value, left=left, height=0.62, color=color, edgecolor="white", lw=1)
                 if value > 0.07:
@@ -411,7 +413,7 @@ def draw_contracts(by: dict) -> None:
         ax.set_title(f"{n} blind agents", loc="left", fontsize=9, color=INK)
     marks = [
         Rectangle((0, 0), 1, 1, color=c, label=name)
-        for c, name in ((BLUE, "works"), ("#d9d9d9", "crashes"), (ORANGE, "wrong answer, no error"))
+        for c, name in ((INK, "works"), (SLATE, "crashes"), (WRONG, "wrong answer, no error"))
     ]
     fig.legend(handles=marks, loc="outside upper center", ncols=3, frameon=False)
     fig.savefig("paper/contracts.pdf")
@@ -424,17 +426,22 @@ def draw_dialects(every: dict[str, Table], show: list[str], name: str) -> None:
     for i, (ax, p) in enumerate(zip(axes.flat, show, strict=True)):
         t = every[p]
         rows, cols = (by_dialect(m, side == "fork") for m, side in ((t.fits, t.left), (t.fits.T, t.right)))
-        ax.imshow(t.fits[np.ix_(rows, cols)], cmap=ListedColormap(["#eeeeee", BLUE]), vmin=0, vmax=1)
+        ax.imshow(t.fits[np.ix_(rows, cols)], cmap=ListedColormap(["#eceef0", INK]), vmin=0, vmax=1)
         ends = []
-        for side, line in ((t.left, ax.axhline), (t.right, ax.axvline)):
-            alone = int((side == "solo").sum())
-            line(alone - 0.5, color=ORANGE, lw=1.2)
-            ends.append([alone / 2 - 0.5, (alone + len(side)) / 2 - 0.5])
+        for side, line, edge in ((t.left, ax.axhline, ax.axvspan), (t.right, ax.axvline, ax.axhspan)):
+            n, alone = len(side), int((side == "solo").sum())
+            line(alone - 0.5, color="white", lw=2.5)
+            for low, end, color in ((0, alone, ORANGE), (alone, n, BLUE)):  # a coloured edge says who wrote it
+                edge(-1.9, -1.1, 1 - end / n if edge == ax.axvspan else low / n,
+                     1 - low / n if edge == ax.axvspan else end / n, color=color, lw=0, clip_on=False)  # fmt: skip
+            ends.append([alone / 2 - 0.5, (alone + n) / 2 - 0.5])
+        ax.set(xlim=(-0.5, len(cols) - 0.5), ylim=(len(rows) - 0.5, -0.5))
         ax.set_yticks(ends[0], ["alone", "team"] if i % 4 == 0 else ["", ""])
         ax.set_xticks(ends[1], ["alone", "team"] if i >= len(show) - 4 else ["", ""])
         ax.tick_params(length=0, colors=GREY)
+        ax.tick_params(axis="y", pad=8)
         ax.spines[:].set_visible(False)
-        ax.set_title(p, loc="left", fontsize=8.5, color=INK)
+        ax.set_title(p, loc="left", fontsize=8.5, color=INK, pad=8)
     fig.supxlabel("second half", fontsize=8, color=GREY)
     fig.supylabel("first half", fontsize=8, color=GREY)
     fig.savefig(f"paper/{name}.pdf")
@@ -468,6 +475,8 @@ def numbers(by: dict, extra: dict, shape: dict, count: dict, taken: dict) -> str
             put(f"{model}MissGain{k}", mean(abs(g["solo solo"] - real) - abs(v - real)))
     for k, name in {"none 2": "NoneTwo", "none 8": "NoneEight", "reference 2": "RefTwo", "reference 8": "RefEight",
                     "signatures 2": "SigTwo", "signatures 8": "SigEight",
+                    "none 8 crash": "NoneEightCrash", "none 8 silent": "NoneEightWrong",
+                    "signatures 8 crash": "SigEightCrash", "signatures 8 silent": "SigEightWrong",
                     "lead 8": "LeadEight", "lead 0 8": "LeadA", "lead 1 8": "LeadB"}.items():  # fmt: skip
         put(name, mean(list(by[k].values())))
     for k, name in {"none": "", "signatures": "Sig"}.items():
