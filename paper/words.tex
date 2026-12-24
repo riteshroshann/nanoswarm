@@ -1,16 +1,18 @@
 % real names from the runs of Opus with visible tests; counts are runs that define the function
 \begin{tikzpicture}[figure]\fig
-  \node[title] at (0,0) {what the plan says};
-  \node[title, text=alone] at (3.05,0) {works alone};
-  \node[title, text=team] at (4.65,0) {in a blind team};
+  \fill[alonezone] (2.86,0) rectangle (4.52,-1.52);
+  \fill[teamzone] (4.64,0) rectangle (6.3,-1.52);
+  \node[head, anchor=mid west] at (0,-0.16) {What the plan says};
+  \node[head, text=alone, anchor=mid west] at (2.96,-0.16) {\faUser\hspace{4pt}Works alone};
+  \node[head, text=team, anchor=mid west] at (4.74,-0.16) {\faUsers\hspace{4pt}In a blind team};
   \foreach \y/\p/\a/\n/\b/\m in {
-    -0.25/{\key{Follows} the robot through a run}/path/16 of 16/follow/6 of 8,
-    -0.50/{how much \key{time} a listener has \key{spent} on music}/seconds/15 of 16/time\_spent/8 of 8,
-    -0.75/{what a member \key{owes} on a given day}/owed/14 of 16/owes/7 of 8,
-    -1.00/{the \key{average} of the three temperatures of a day}/average\_tenths/14 of 16/average/8 of 8} {
-    \node[tl, anchor=base west] at (0,\y-0.09) {`\p'};
-    \node[code, anchor=base west, text=alone] at (3.05,\y-0.09) {\a}; \node[small, anchor=base west] at (4.09,\y-0.09) {\n};
-    \node[code, anchor=base west, text=team] at (4.65,\y-0.09) {\b}; \node[small, anchor=base west] at (5.58,\y-0.09) {\m};
+    -0.46/{\key{Follows} the robot through a run}/path/16 of 16/follow/6 of 8,
+    -0.75/{how much \key{time} a listener has \key{spent} on music}/seconds/15 of 16/time\_spent/8 of 8,
+    -1.04/{what a member \key{owes} on a given day}/owed/14 of 16/owes/7 of 8,
+    -1.33/{the \key{average} of the three temperatures of a day}/average\_tenths/14 of 16/average/8 of 8} {
+    \draw[mist] (0,\y+0.145) -- (2.76,\y+0.145);
+    \node[anchor=mid west, font=\sffamily\fontsize{7.8}{9}\selectfont] at (0,\y) {``\p''};
+    \node[anchor=mid west, text=alone, font=\ttfamily\bfseries\fontsize{8.4}{9}\selectfont] at (2.96,\y) {\a}; \node[small, anchor=mid east] at (4.44,\y) {\n};
+    \node[anchor=mid west, text=team, font=\ttfamily\bfseries\fontsize{8.4}{9}\selectfont] at (4.74,\y) {\b}; \node[small, anchor=mid east] at (6.22,\y) {\m};
   }
-  \draw (0,-0.20) -- (6.0,-0.20) (0,-1.17) -- (6.0,-1.17);
 \end{tikzpicture}

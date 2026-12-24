@@ -24,7 +24,7 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 
 **It is not the only cause.** Writing the tests after the code narrows the gap by about a third (0.30 to 0.21), and with 16 plans that change is not clearly different from zero. Most of what is left is names.
 
-**You can see the hidden conventions without reading code.** Each row is a first half, each column a second half, and dark means that they work together:
+**You can see the hidden conventions without reading code.** Each row is a first half, each column a second half, and a coloured cell means that they work together: orange for two solo halves, blue for two team halves, red for one of each.
 
 ![Who works with whom](paper/dialects.png)
 
@@ -62,10 +62,11 @@ You need [uv](https://docs.astral.sh/uv/) and a running Docker. The replies are 
 git clone https://github.com/riteshroshann/nanoswarm && cd nanoswarm
 docker build -t nanoswarm-rust .
 uv run pytest                 # plans, merging, arithmetic: seconds
-uv run python results.py      # every merge, number and figure: about 8 minutes
+uv run python results.py      # every merge and every number: about 8 minutes
+uv run python charts.py       # every chart, from the stored results: seconds
 ```
 
-`results.py` rewrites `paper/numbers.tex`, `results/survival.json` and the charts. The paper reads its numbers from that file. The exceptions are the outcomes in the table of predictions, which come from the notebook, and the type checker counts, which `typecheck.py` prints. With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF.
+`results.py` rewrites `paper/numbers.tex`, `results/survival.json` and `results/matrices.json`. The paper reads its numbers from the first. The exceptions are the outcomes in the table of predictions, which come from the notebook, and the type checker counts, which `typecheck.py` prints. With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF.
 
 One result at a time:
 
@@ -82,7 +83,7 @@ The tasks of other people have their own scripts. The first fetches the problems
 uv run --with pyarrow python contests.py fetch && uv run python contests.py score runs/contests.jsonl
 docker build -t nanoswarm-repos -f Dockerfile.repos .
 uv run python repos.py clone && uv run python repos.py score runs/repos.jsonl    # about 5 minutes
-uv run python outside.py                                                         # their numbers and figures
+uv run python outside.py                                                         # their numbers
 ```
 
 `inside.py` needs a GPU with 6 GB. Its first lines say how to run it, and what it measured is in `results/`.
@@ -115,7 +116,9 @@ Plain Python with numpy and matplotlib. Each file does one thing and says so in 
 | `contests.py` | the same experiment on programming problems from CodeContests |
 | `repos.py`, `repobox.py` | the same on pairs of modules from real repositories, with their own tests |
 | `inside.py` | patching, cut attention and steering in open models |
-| `outside.py` | the numbers and figures of these three |
+| `outside.py` | the numbers of these three |
+| **Draw** | |
+| `charts.py` | every chart, from `results/` |
 
 `runs/` holds one line per reply. The paper does not use three of them: `opus-again.jsonl` is a repeat described in the notebook, and `claude-haiku-5-5.jsonl` and `qwen4.jsonl` are runs that were stopped early.
 

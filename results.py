@@ -1,7 +1,7 @@
 """
-Every number and figure of the paper, computed from the logs.
+Every number of the paper, computed from the logs. The charts are drawn by charts.py.
 
-    python results.py      # writes results/survival.json, paper/numbers.tex and paper/*.pdf
+    python results.py      # writes results/survival.json, results/matrices.json and paper/numbers.tex
 """
 
 import json
@@ -9,13 +9,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import NamedTuple
 
-import matplotlib as mpl
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import font_manager
-from matplotlib.colors import ListedColormap
-from matplotlib.lines import Line2D
-from matplotlib.patches import Rectangle
 
 from causes import broken
 from dialect import fits
@@ -66,11 +60,6 @@ PAIRS = {
     "SonnetFive": Pair([SONNET], plans="five"),
     "SonnetPlain": Pair(["sonnet-plain"], plans="plain"),
 }
-FIT = {  # the rows of the main figure
-    "Opus 5.6": {"Opus": "first cut", "OpusCutB": "second cut", "OpusCutC": "third cut", "Rust": "in Rust"},
-    "Other models": {"Sonnet": "Sonnet 5.6", "Haiku": "Haiku 5.5"},
-    "Tests written after the code": {"OpusLate": "Opus 5.6", "SonnetLate": "Sonnet 5.6"},
-}
 WORDED = {  # whose words are the names of functions made of?
     "Opus": ([OPUS], "solo", "fork"),
     "OpusTold": ([OPUS, "opus-told"], "solo", "told"),
@@ -89,7 +78,6 @@ UNITS = {  # who stores numbers in the unit of the plan: logs with the original 
     "Haiku": (["haiku"], [], []),
 }
 TURNED = {"Opus": (OPUS, "opus-turned"), "Sonnet": (SONNET, "sonnet-turned")}
-BLUE, ORANGE, WRONG, SLATE, INK, GREY = "#1f5490", "#b5541c", "#8f1d3f", "#d6d3cb", "#1a1a1a", "#5c5a55"
 Cell = tuple[float, float, float]
 
 
@@ -147,8 +135,8 @@ def geometry() -> dict[str, Cell | float]:
         every = tables([f"runs/{log}.jsonl" for log in logs], plans[which], boxes[lang], [x, y], cut)
         every = {p: t for p, t in every.items() if usable(t, (x, y))}
         if name == "Opus":
-            draw_dialects(every, ["weather", "genome", "library", "courier"], "dialects")
-            draw_dialects(every, list(every), "every-plan")
+            text = json.dumps({p: matrix(t) for p, t in every.items()}, indent=1)
+            Path("results/matrices.json").write_text(text, encoding="utf-8", newline="\n")
         fit = {
             (a, b): np.array([(t.fit(a, b) + t.fit(b, a)) / 2 for t in every.values()]) for a in (x, y) for b in (x, y)
         }
@@ -276,216 +264,18 @@ def copied() -> dict[str, dict[str, dict[str, list[int]]]]:
     return out
 
 
-def look() -> None:
-    """the typeface and the quiet frame of every chart; they are drawn as wide as the text, so sizes are true"""
-    for file in Path("paper/fonts").glob("*.ttf"):
-        font_manager.fontManager.addfont(file)
-    mpl.rcParams |= {
-        "font.family": "EB Garamond",
-        "font.size": 10,
-        "text.color": INK,
-        "axes.titlesize": 11,
-        "axes.titlecolor": INK,
-        "axes.edgecolor": INK,
-        "axes.linewidth": 0.5,
-        "xtick.direction": "in",
-        "xtick.major.width": 0.5,
-        "legend.fontsize": 10,
-        "ytick.alignment": "center",
-        "pdf.fonttype": 42,
-        "figure.constrained_layout.wspace": 0.08,
-    }
-
-
-def draw_units(count: dict) -> None:
-    """the same modules under three prompts that differ only in the test"""
-    fig, axes = plt.subplots(1, 2, figsize=(6, 2.6), sharey=True, layout="constrained")
-    shown = ("bare", "plan", "other")
-    for i_model, (ax, model) in enumerate(zip(axes, MODELS, strict=True)):
-        for arm, color, name, side in (("solo", ORANGE, "works alone", -0.18), ("fork", BLUE, "in a blind team", 0.18)):
-            y = [count[model][demos][arm][0] / count[model][demos][arm][1] for demos in shown]
-            ax.bar([i + side for i in range(3)], y, 0.32, color=color, label=name)
-            for i, v in enumerate(y):
-                ax.annotate(
-                    f"{v:.0%}", (i + side, v), (0, 2), textcoords="offset points", ha="center", color=INK, fontsize=9.5
-                )
-        ax.set_ylim(0, 1.12)
-        ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
-        ax.set_xticks(range(3), ["no\ntest", "test in the\nplan\u2019s unit", "test in\nanother unit"])
-        frame(ax)
-        ax.tick_params(axis="x", length=0)
-        heading(ax, i_model, f"{model} 5.6")
-    fig.supylabel("code keeps the plan\u2019s unit", fontsize=10, color=INK)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
-    save(fig, "units", picture=True)
-
-
-def heading(ax, i: int, text: str, pad: float = 6) -> None:
-    ax.set_title(f"({'abcd'[i]}) {text}", loc="left", style="italic", pad=pad)
-
-
-def frame(ax) -> None:
-    """one fine line under the data, with its ticks inside"""
-    ax.set_axisbelow(True)
-    ax.spines[["top", "left", "right"]].set_visible(False)
-    ax.tick_params(colors=INK)
-    ax.tick_params(axis="y", length=0)
-    ax.tick_params(axis="x", length=3)
-
-
-def style(ax, labels: list[str]) -> None:
-    ax.set_yticks(range(len(labels)), labels)
-    ax.invert_yaxis()
-    ax.set_xlim(-0.02, 1.02)
-    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0", "0.25", "0.5", "0.75", "1"])
-    frame(ax)
-
-
-def save(fig, name: str, picture: bool = False) -> None:
-    """the chart for the paper, without a date so that the same numbers give the same file, and one for the README"""
-    fig.savefig(f"paper/{name}.pdf", metadata={"CreationDate": None})
-    if picture:
-        fig.savefig(f"paper/{name}.png", dpi=288)
-
-
-def draw_fit(shape: dict) -> None:
-    """the main result under every condition"""
-    fig, ax = plt.subplots(figsize=(6, 4.1), layout="constrained")
-    y, places, names = 0.0, [], []
-    for title, rows in FIT.items():
-        ax.annotate(title, (0, y), (-4, 0), textcoords="offset points", ha="right", va="center", color=INK,
-                    fontsize=10.5, style="italic", annotation_clip=False)  # fmt: skip
-        for name, label in rows.items():
-            y += 1
-            alone, mixed, team = (shape[f"{name}{kind}"] for kind in ("Alone", "Mixed", "Team"))
-            ax.axhline(y, xmax=0.88, color=SLATE, lw=0.4, zorder=0)
-            for (value, low, high), mark, color, size, lift in (
-                (alone, "o", ORANGE, 5.5, -0.25),
-                (team, "o", BLUE, 5.5, 0.0),
-                (mixed, "D", INK, 4.8, 0.25),
-            ):
-                ax.plot([low, high], [y + lift] * 2, color=color, lw=0.9, alpha=0.8, zorder=1, solid_capstyle="round")
-                ax.plot(value, y + lift, mark, color=color, ms=size, mec="white", mew=0.7, zorder=2)
-            gap = shape[f"{name}Distance"][0]
-            ax.annotate(f"{gap:.2f}", (0.9, y), ha="center", va="center", color=INK, fontsize=10)
-            places.append(y)
-            names.append(label)
-        y += 1.25
-    style(ax, names)
-    ax.set_yticks(places, names)
-    ax.set_ylim(y - 0.6, -0.6)
-    ax.annotate("distance", (0.9, 0), ha="center", va="center", color=INK, fontsize=10.5, style="italic")
-    ax.set_xlim(-0.01, 0.95)
-    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8], ["0", "0.2", "0.4", "0.6", "0.8"])
-    ax.set_xlabel("share of merges in which every test still passes", fontsize=10, color=INK)
-    marks = [
-        Line2D([], [], ls="", marker=m, color=c, ms=s, mec="white", label=name)
-        for m, c, s, name in (
-            ("o", ORANGE, 6.5, "both halves written alone"),
-            ("o", BLUE, 6.5, "both in a blind team"),
-            ("D", INK, 5, "one of each"),
-        )
-    ]
-    fig.legend(handles=marks, loc="outside upper center", ncols=3, frameon=False)
-    save(fig, "fit")
-
-
-def draw_plans(by: dict) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(6, 3.9), sharey=True, layout="constrained")
-    order = sorted(by["Opus solo fork"], key=lambda p: by["Opus solo fork"][p] - by["Opus fork fork"][p])
-    for i_model, (ax, model) in enumerate(zip(axes, MODELS, strict=True)):
-        for i, p in enumerate(order):
-            mixed, pure = by[f"{model} solo fork"][p], by[f"{model} fork fork"][p]
-            ax.plot([mixed, pure], [i, i], color=GREY, lw=0.6, zorder=1)
-            ax.plot(
-                pure, i, "o", color=BLUE, ms=8, mec="white", mew=0.7, label=None if i else "team half with team half"
-            )
-            ax.plot(
-                mixed,
-                i,
-                "D",
-                color=INK,
-                ms=4.5,
-                mec="white",
-                mew=0.6,
-                label=None if i else "solo half with team half",
-            )
-        style(ax, order)
-        heading(ax, i_model, f"{model} 5.6")
-    fig.supxlabel("share of merges in which every test still passes", fontsize=10, color=INK)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
-    save(fig, "plans")
-
-
-def draw_contracts(by: dict) -> None:
-    """how merges end when the agents share nothing, only signatures, or whole interface lines"""
-    rows = {"none": "nothing", "signatures": "signatures only", "reference": "signatures, units\nand return values"}
-    fig, axes = plt.subplots(1, 2, figsize=(6, 2.4), sharey=True, layout="constrained")
-    for i_size, (ax, n) in enumerate(zip(axes, (2, 8), strict=True)):
-        for i, k in enumerate(rows):
-            left = 0.0
-            silent, crash = (float(np.mean(list(by[f"{k} {n} {end}"].values()))) for end in ("silent", "crash"))
-            for value, color, ink in (
-                (1 - silent - crash, INK, "white"),
-                (crash, SLATE, INK),
-                (silent, WRONG, "white"),
-            ):
-                ax.barh(i, value, left=left, height=0.62, color=color, edgecolor="white", lw=1)
-                if value > 0.004:  # a label that does not fit stands above its bar
-                    if value > 0.12:
-                        x, y, align = left + value / 2, i, "center"
-                    else:
-                        x, y, align, ink = (
-                            (left, i - 0.44, "left", WRONG)
-                            if color == WRONG
-                            else (left + 0.75 * value, i - 0.44, "right", GREY)
-                        )
-                    ax.annotate(f"{value:.2f}", (x, y), ha=align, va="center", color=ink, fontsize=9.5)
-                left += value
-        style(ax, list(rows.values()))
-        ax.spines["bottom"].set_visible(False)
-        ax.set_xticks([])
-        ax.set_ylim(2.45, -0.65)
-        heading(ax, i_size, f"{'two' if n == 2 else 'eight'} blind agents")
-    marks = [
-        Rectangle((0, 0), 1, 1, color=c, label=name)
-        for c, name in ((INK, "works"), (SLATE, "crashes"), (WRONG, "wrong answer, no error"))
-    ]
-    fig.legend(handles=marks, loc="outside upper center", ncols=3, frameon=False)
-    save(fig, "contracts", picture=True)
-
-
-def draw_dialects(every: dict[str, Table], show: list[str], name: str) -> None:
-    """the raw merges of some plans; runs that fit the same partners stand next to each other"""
-    high = len(show) // 4
-    fig, axes = plt.subplots(high, 4, figsize=(6, 0.4 + 1.5 * high), layout="constrained")
-    for i, (ax, p) in enumerate(zip(axes.flat, show, strict=True)):
-        t = every[p]
-        rows, cols = (by_dialect(m, side == "fork") for m, side in ((t.fits, t.left), (t.fits.T, t.right)))
-        ax.imshow(t.fits[np.ix_(rows, cols)], cmap=ListedColormap(["#efede7", INK]), vmin=0, vmax=1)
-        ends = []
-        for side, line, edge in ((t.left, ax.axhline, ax.axvspan), (t.right, ax.axvline, ax.axhspan)):
-            n, alone = len(side), int((side == "solo").sum())
-            line(alone - 0.5, color="white", lw=2.5)
-            for low, end, color in ((0, alone, ORANGE), (alone, n, BLUE)):  # a coloured edge says who wrote it
-                edge(-1.9, -1.1, 1 - end / n if edge == ax.axvspan else low / n,
-                     1 - low / n if edge == ax.axvspan else end / n, color=color, lw=0, clip_on=False)  # fmt: skip
-            ends.append([alone / 2 - 0.5, (alone + n) / 2 - 0.5])
-        ax.set(xlim=(-0.5, len(cols) - 0.5), ylim=(len(rows) - 0.5, -0.5))
-        ax.set_yticks(ends[0], ["alone", "team"] if i % 4 == 0 else ["", ""])
-        ax.set_xticks(ends[1], ["alone", "team"] if i >= len(show) - 4 else ["", ""])
-        ax.tick_params(length=0, colors=INK)
-        ax.tick_params(axis="y", pad=8)
-        ax.spines[:].set_visible(False)
-        ax.set_title(p, loc="left", style="italic", pad=11)
-    fig.supxlabel("second half", fontsize=10, color=INK)
-    fig.supylabel("first half", fontsize=10, color=INK)
-    save(fig, name, picture=name == "dialects")
-
-
 def by_dialect(fits: np.ndarray, team: np.ndarray) -> list[int]:
     """solo runs first; inside an arm the halves with the most partners first, and equal rows together"""
     return sorted(range(len(fits)), key=lambda i: (team[i], -fits[i].sum(), tuple(-fits[i])))
+
+
+def matrix(t: Table) -> dict:
+    """the raw merges of a plan, sorted by dialect, and how many halves of each side a solo author wrote"""
+    rows, cols = (by_dialect(m, side == "fork") for m, side in ((t.fits, t.left), (t.fits.T, t.right)))
+    return {
+        "fits": ["".join(str(int(v)) for v in row) for row in t.fits[np.ix_(rows, cols)]],
+        "alone": [int((side == "solo").sum()) for side in (t.left, t.right)],
+    }
 
 
 def signed(x: float) -> str:
@@ -537,7 +327,6 @@ def numbers(by: dict, extra: dict, shape: dict, count: dict, taken: dict) -> str
 
 
 def main() -> None:
-    look()
     by_plan, extra = measure()
     shape, count, taken = geometry() | words() | blame(), units(), copied()
     out = json.dumps(
@@ -547,10 +336,6 @@ def main() -> None:
     )
     Path("results/survival.json").write_text(out, encoding="utf-8", newline="\n")
     Path("paper/numbers.tex").write_text(numbers(by_plan, extra, shape, count, taken), encoding="utf-8", newline="\n")
-    draw_fit(shape)
-    draw_plans(by_plan)
-    draw_contracts(by_plan)
-    draw_units(count)
     print({k: round(v, 3) for k, v in extra.items()})
 
 

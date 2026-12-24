@@ -1,25 +1,33 @@
-% typefaces, by file name because the TeX engine brings its own fonts
+% typefaces, by file name because the TeX engine brings its own fonts; Google Sans is in fonts/
 \usepackage[no-math]{fontspec}
-\setmainfont{EBGaramond}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-SemiBold, ItalicFont=*-Italic, BoldItalicFont=*-SemiBoldItalic]
-\setmonofont{lmmono10-regular.otf}[BoldFont=lmmonolt10-bold.otf, Scale=0.88]
+\setmainfont{XCharter}[Extension=.otf, UprightFont=*-Roman, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+\setsansfont{GoogleSans}[Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Medium]
+\setmonofont{RobotoMono}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.86]
+\usepackage{fontawesome5}
 
-% colours and lines that every figure shares: orange is always the author who works alone, blue the team
-\definecolor{alone}{HTML}{B5541C}
-\definecolor{team}{HTML}{1F5490}
-\definecolor{wrong}{HTML}{8F1D3F}
-\definecolor{ink}{HTML}{1A1A1A}
-\definecolor{grey}{HTML}{5C5A55}
-\definecolor{rule}{HTML}{B9B5AB}
-\definecolor{stone}{HTML}{EFEDE7}
-\newcommand{\mono}{\ttfamily\fontsize{8.6}{10.2}\selectfont}
-\newcommand{\fig}{\fontsize{10}{11.4}\selectfont\color{ink}}
-\newcommand{\key}[1]{\textit{#1}}
+% the colours of charts.py: orange is always the author who works alone, blue the team, red the two together
+\definecolor{alone}{HTML}{E8710A}
+\definecolor{team}{HTML}{1A73E8}
+\definecolor{mixed}{HTML}{C5221F}
+\definecolor{works}{HTML}{1E8E3E}
+\definecolor{ink}{HTML}{202124}
+\definecolor{grey}{HTML}{5F6368}
+\definecolor{silver}{HTML}{BDC1C6}
+\definecolor{mist}{HTML}{E8EAED}
+\definecolor{link}{HTML}{1A56DB}
+\colorlet{alonezone}{alone!10}
+\colorlet{teamzone}{team!10}
+\colorlet{planzone}{works!10}
+\colorlet{mergezone}{ink!5}
+\newcommand{\fig}{\sffamily\fontsize{8}{10}\selectfont\color{ink}}
+\newcommand{\key}[1]{\textbf{#1}}
 \tikzset{
-  figure/.style={x=1in, y=1in, line width=0.4pt, every node/.append style={inner sep=0pt, outer sep=0pt}},
+  figure/.style={x=1in, y=1in, line width=0.6pt, every node/.append style={inner sep=0pt, outer sep=0pt}},
   tl/.style={anchor=north west, align=flush left},
-  title/.style={tl, font=\itshape\fontsize{11}{12}\selectfont, text=ink},
-  small/.style={tl, font=\fontsize{9.4}{10.6}\selectfont, text=grey},
-  code/.style={tl, font=\mono, text=ink},
-  sheet/.style={fill=white, draw=ink, line width=0.4pt},
-  flow/.style={-{Stealth[length=4.4pt,width=3pt]}, line width=0.4pt, draw=ink},
+  title/.style={font=\sffamily\bfseries\fontsize{10}{12}\selectfont, text=ink},
+  head/.style={font=\sffamily\bfseries\fontsize{8.4}{10}\selectfont, text=ink},
+  small/.style={font=\sffamily\fontsize{7.4}{9.2}\selectfont, text=grey},
+  code/.style={tl, font=\ttfamily\fontsize{8.6}{11.4}\selectfont, text=ink},
+  card/.style={fill=white, draw=#1, dashed, dash pattern=on 2.6pt off 1.8pt},
+  flow/.style={-{Triangle[length=4.4pt,width=4pt]}, line width=0.9pt, draw=ink},
 }
