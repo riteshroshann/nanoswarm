@@ -582,3 +582,10 @@ Written on 24 December 2026, before any of these calls. 62 problems, `solo`, `to
 - (eee) **Held, but it means little.** 2 of 124 solvers in `fork`, none in `solo`. Searching the other module is a habit of Opus.
 
 Solo Sonnet always writes `read`. `read_input` appears only when a team is mentioned, in 24 of 118 programs of `told` and 10 of 123 readers of `fork`. Here company makes authors agree less: `solo` fits itself in 0.915 of merges, `told` in 0.644. For Opus it is the other way round.
+
+### A second direction in Experiment 19
+
+Seen first: in Qwen2.5-Coder 7B, `told` leans further towards `read_input` than `solo` on 40 of 40 problems, `calm` on 8, `part` and `fork` on none. The two cues pull in opposite directions, so a direction from `solo` to `fork` mixes them. Written before it was run: the direction from `solo` to `told`, which do the same work, `inside.py names --goal told`, only for this model.
+
+- (fff) On the 12 problems that did not give it, `told` lies near 1, `calm` below 0.5 and `part` below 0.5.
+- (ggg) Swapping in the state of the last prompt token from `told` moves the lean of `solo` towards `read_input` at some layer by at least half of the difference between the two.
