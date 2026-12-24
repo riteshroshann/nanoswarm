@@ -1,0 +1,197 @@
+\documentclass[10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,textwidth=5.5in,textheight=9in]{geometry}
+\usepackage{mathptmx,graphicx,booktabs,amsmath,url,microtype,enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[compact]{titlesec}
+\usepackage[hidelinks]{hyperref}
+\input{numbers.tex}
+\hypersetup{pdftitle={Coding Agents Write Differently in a Team}, pdfauthor={Ritesh Roshan}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlist{leftmargin=1.4em,topsep=0pt,itemsep=2pt}
+\renewenvironment{abstract}{\begin{center}\textbf{\large Abstract}\end{center}\begin{quote}}{\end{quote}}
+
+\begin{document}
+\begin{center}
+\rule{\textwidth}{1.5pt}\\[10pt]
+{\LARGE\bfseries Coding Agents Write Differently in a Team:\\[4pt] Why Solo Tests Do Not Predict Swarms\par}
+\vspace{8pt}\rule{\textwidth}{0.6pt}\\[14pt]
+\textbf{Ritesh Roshan}\\[2pt]
+\texttt{riteshroshansahoo01@gmail.com}\\[8pt]
+Preprint, December 2026
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+A swarm of coding agents splits a plan, builds the parts in parallel and merges them. We ask whether tests of one agent say anything about that merge. On 16 small software plans, Claude Opus 5.6 and Claude Sonnet 5.6 pass every test when they work alone, and so does every part that they write as members of a blind team. The merged parts often fail: two blind Opus agents produce a working project in \NoneTwo{} of merges, and eight in \NoneEight{}. The cause is not only chance disagreement. A half taken from a solo program fits a half from a real team far less often than either kind fits itself (\OpusSoloFork{} against \OpusSoloSolo{} and \OpusForkFork{} for Opus; \SonnetSoloFork{} against \SonnetSoloSolo{} and \SonnetForkFork{} for Sonnet). The same model settles on different interfaces when it works alone and when it works in a team. Telling an agent that teammates exist, or giving it only a part of the project, is each enough to move it most of the way to the team's conventions. A type checker flags most merges that crash but almost none that silently give wrong answers. Writing the interfaces down first removes the failures: with a contract drafted by a single lead agent, every sampled merge of eight blind agents works, on all 16 plans. Evaluations of agent swarms should therefore sample agents under the prompt that the team will use, and should score the contract as well as the code.
+\end{abstract}
+
+\section{Introduction}
+Parallel coding agents promise speed: cut a plan into parts, give each part to an agent with its own copy of the repository, and merge. The promise rests on an assumption that is rarely tested. If an agent is reliable alone, we expect several copies of it to be reliable together, up to some loss from parts that disagree.
+
+We test this assumption in a setting where the agents themselves cannot be blamed. Every part in this study passes its own tests in its author's copy. Whatever breaks at the merge breaks because two parts that each work do not agree on how to talk to each other: one counts from zero and the other from one, one returns cents and the other dollars.
+
+We began with a bet, written down before the runs. If a solo author and a team member make the same choices, then parts cut from solo programs can stand in for a real team, and swarms can be simulated without running them. The bet failed. The way it failed is the main result of this paper: \emph{the same model uses different interface conventions alone and in a team, and the two do not fit together}.
+
+Our contributions are:
+\begin{itemize}
+\item a controlled measurement, on two frontier models, showing that solo and team code from one model are less compatible with each other than either is with itself (Section~\ref{sec:split});
+\item an ablation showing that being told about teammates, or being given only a part of the work, is each enough to cause most of the shift (Section~\ref{sec:cause});
+\item a comparison of two defences, in which a type checker misses silent failures and a contract written by one lead agent prevents every failure that we could sample (Section~\ref{sec:defence}).
+\end{itemize}
+
+\section{Method}
+\subsection{Plans}
+We use 16 plans for small programs, such as a grocery till, a chess tournament and a train timetable. Each has eight modules and between 7 and 12 dependencies. A plan says what every module does and gives all the data it needs. It leaves open part of how the modules talk to each other, as plans usually do. Each module comes with a \emph{demo}: a short script that must print one fixed answer. The expected answers are never shown to an agent. A reference solution confirms that every demo can be passed.
+
+\subsection{Four ways to ask}
+Every agent receives the plan and writes modules with their demos. The arms differ in two respects only (Table~\ref{tab:arms}). An agent that writes a part also writes small stand-ins for the modules it needs but does not own, so that its demos can run. Stand-ins are deleted at the merge.
+
+\begin{table}[t]
+\caption{The Four Arms}
+\label{tab:arms}
+\centering
+\begin{tabular}{llll}
+\toprule
+Arm & Told about a team & Writes & Runs per plan\\
+\midrule
+\texttt{solo} & no & everything & 16\\
+\texttt{told} & yes & everything & 16\\
+\texttt{part} & no & one half & 8 per half\\
+\texttt{fork} & yes & one half & 8 per half\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \texttt{fork} arm is a real blind team: agents start from the same plan, work at the same time and cannot communicate. For teams of eight, each agent writes one module. Models are called through Claude Code 2.1.322 at low effort, with no tools and no project files. The service offers no seed or temperature.
+
+\subsection{Merging and scoring}
+We take one half from one run and the other half from another run, and execute all eight demos in a container without network access. A merge \emph{survives} if every demo prints the right answer. For two agents we test every pair of runs, in both directions when the halves come from different arms, and never pair a run with itself. For eight agents we draw 200 teams per plan.
+
+We average within a plan first and then over plans. Intervals are 95\% bootstrap intervals over the 16 plans, so they describe other plans of this kind and not only other runs. In this study every demo of every run passes in its author's copy, so no run had to be excluded.
+
+\subsection{Predictions}
+Each experiment was preceded by a dated prediction in the repository's notebook, committed before the first call. Section~\ref{sec:forecast} and the notebook list the predictions that failed.
+
+\section{Results}
+\subsection{Parts that work do not add up}
+Alone, both models pass every demo of every plan. Two blind Opus agents produce a working merge in \NoneTwoCI{} of cases, and eight in \NoneEightCI{}. Most failures are loud, for example a call to a function that has another name. In \SilentTwo{} of the failed two-agent merges and \SilentEight{} of the failed eight-agent merges, however, every demo runs to the end and at least one prints a wrong answer.
+
+\subsection{Solo code and team code do not fit}\label{sec:split}
+If team members chose like solo authors, it would not matter where a half came from. It does (Fig.~\ref{fig:arms}, Table~\ref{tab:fit}). For Opus, solo halves fit solo halves in \OpusSoloSolo{} of merges and team halves fit team halves in \OpusForkFork{}, but a solo half fits a team half in only \OpusSoloFork{}. The mixed merges fall short of the average of the two pure kinds by \OpusSplitCI{}. For Sonnet the shortfall, predicted in advance, is \SonnetSplitCI{}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{arms.pdf}
+\caption{How often two halves work together, by the way their authors were asked. Blue: merged with a half from a real blind team. Orange: merged with a half from the same arm. Bars are 95\% intervals over 16 plans.}
+\label{fig:arms}
+\end{figure}
+
+\begin{table}[t]
+\caption{Survival of Two Merged Halves, With 95\% Intervals}
+\label{tab:fit}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Half from & With a team half & With its own kind\\
+\midrule
+\multicolumn{3}{l}{\emph{Opus 5.6}}\\
+\texttt{solo} & \OpusSoloForkCI & \OpusSoloSoloCI\\
+\texttt{told} & \OpusToldForkCI & \OpusToldToldCI\\
+\texttt{part} & \OpusPartForkCI & \OpusPartPartCI\\
+\texttt{fork} & \OpusForkForkCI & same\\
+\midrule
+\multicolumn{3}{l}{\emph{Sonnet 5.6}}\\
+\texttt{solo} & \SonnetSoloForkCI & \SonnetSoloSoloCI\\
+\texttt{told} & \SonnetToldForkCI & \SonnetToldToldCI\\
+\texttt{part} & \SonnetPartForkCI & \SonnetPartPartCI\\
+\texttt{fork} & \SonnetForkForkCI & same\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two conventions are each coherent. In the \texttt{weather} plan, for instance, 15 of 16 solo Opus programs pass temperatures between modules in tenths of a degree, while all eight team halves that write this module use degrees. Every team merge of that plan works, every module is correct, and a solo half almost never fits a team half. Fig.~\ref{fig:plans} shows that the size of the shift varies widely between plans.
+
+The effect is not drift in the hosted model. We repeated 64 solo programs and 64 team halves in a later session. New solo halves fit old team halves in 0.27 of merges, and new team halves fit old team halves in 0.62.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{plans.pdf}
+\caption{Survival by plan. Where the orange mark lies left of the blue one, code written alone fits a team worse than the team fits itself. Plans are sorted by the gap for Opus.}
+\label{fig:plans}
+\end{figure}
+
+\subsection{Either cue is enough}\label{sec:cause}
+The solo and team prompts differ in what the agent is told and in how much it writes. We separated the two. Against team halves, \texttt{told} halves survive \OpusToldGainCI{} more often than solo halves for Opus and \SonnetToldGainCI{} for Sonnet. The gains for \texttt{part} are \OpusPartGainCI{} and \SonnetPartGainCI{}. All four intervals exclude zero.
+
+We had predicted that only the mention of a team would matter for Opus. That was wrong: an agent that writes one half, with no word about anyone else, moves about as far. Both cues suggest that somebody else will use the code, and we suspect that this is what the model responds to. The experiment does not test that explanation. The \texttt{part} arm also asks for stand-ins, so writing less and writing stand-ins are not separated here.
+
+\subsection{Forecasting a team}\label{sec:forecast}
+Can a team be forecast without running it? We compare the survival of real two-agent teams, plan by plan, with survival estimated from other arms (Table~\ref{tab:miss}). For Opus, solo programs miss by \OpusMissSolo{} on average, and guessing the mean of the other plans misses by \OpusMissMean. Asking the same agent after telling it about a team halves the miss to \OpusMissTold{}. We noticed this after the fact and predicted that it would repeat for Sonnet. It did not: there the improvement is only \SonnetMissGainToldCI{}. Halves written in the \texttt{part} arm forecast better than solo programs for both models, by \OpusMissGainPartCI{} and \SonnetMissGainPartCI{}. We did not predict this, and they cost as much as running the team. The safe reading is that forecasts from solo runs can fail badly, and that we have no cheap substitute that is known to work for both models.
+
+\begin{table}[t]
+\caption{Mean Miss per Plan When Forecasting Real Two-Agent Teams}
+\label{tab:miss}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Forecast from & Opus 5.6 & Sonnet 5.6\\
+\midrule
+\texttt{solo} programs & \OpusMissSolo & \SonnetMissSolo\\
+\texttt{told} programs & \OpusMissTold & \SonnetMissTold\\
+\texttt{part} halves & \OpusMissPart & \SonnetMissPart\\
+mean of the other plans & \OpusMissMean & \SonnetMissMean\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What helps}\label{sec:defence}
+\textbf{A type checker is not enough.} We ran \texttt{basedpyright} on 320 merges from blind Opus teams, up to ten distinct merges per plan and team size. It flagged 123 of the 139 that crash (0.88 [0.66, 1.00]) but 1 of the 27 that fail silently (0.04 [0.00, 0.25]). It also raised false alarms on 26 of the 154 that work (0.17 [0.01, 0.41]). Degrees and tenths of a degree are both numbers.
+
+\textbf{A contract is.} We then wrote one line per module into the plan that fixes its interface (Fig.~\ref{fig:contracts}). With the interfaces of the reference solution, all sampled merges survive, for two agents and for eight. These lines were written together with the plans, which flatters them. The fairer test lets one Opus agent, the \emph{lead}, read the plan without any interface and write the lines itself. We sampled two leads for each plan, and four agents per module under each lead. All 6,400 merges that we drew survive, against \NoneEight{} without a contract. The draws reuse the same runs, so this does not show that failures are impossible: with four agents per module, a choice that one agent in ten makes would often go unseen.
+
+\begin{figure}[t]
+\centering
+\includegraphics{contracts.pdf}
+\caption{Survival of blind Opus teams with and without written interfaces.}
+\label{fig:contracts}
+\end{figure}
+
+\section{Related Work}
+That parts which pass alone can fail together is established. Xia et al.~\cite{xia} report it for LLM agents working in parallel, Mediratta et al.~\cite{parallact} study communication between agents in a shared codebase, and Muku~\cite{npbench} verifies coordination against the merged result. CooperBench~\cite{cooperbench} finds that agents cooperate poorly on real repositories. Sartori~\cite{specgap} shows that two agents integrate less often as the specification says less. Our merge failures confirm this work. We add the comparison between code written alone and code written for a team.
+
+A second line studies whether copies of a model agree without talking. Models are used as players in coordination games~\cite{aharon,ballestero}, and Ballestero et al. separate the similarity that models show by default from the similarity they adopt when coordination pays. Tan et al.~\cite{tan} predict how swarms converge from the behaviour of pairs. We study open-ended choices inside working code, where the shift has a cost that can be measured by running the merge.
+
+Co-Coder~\cite{cocoder} reduces the damage by choosing which files share an agent. Recent studies of led teams, in which a main agent briefs its helpers and repairs the result, find modest gains from parallel work~\cite{lyu} and few failures caused by missing contracts~\cite{hanli}. That agrees with our last result: once somebody writes the contract, blind work is safe on these plans.
+
+\section{Limitations}
+\begin{itemize}
+\item \textbf{Two models from one vendor.} Both are Claude models at low effort. Local models of 3 to 8 billion parameters were too unreliable alone to test the question.
+\item \textbf{Small, invented plans.} One agent solves all of them, so nobody would need a swarm here. They isolate the merge; they do not show when a swarm pays off.
+\item \textbf{The plans were written and audited with Opus}, one of the models tested. This may raise its agreement with itself.
+\item \textbf{One split per plan} for two agents. A different cut changes the result for a single plan.
+\item \textbf{One merge and no repair.} A real system would run the tests and fix the merge. Survival measures how much there is to repair.
+\item \textbf{A contract was tested with one model as both lead and team}, on plans whose data is complete.
+\end{itemize}
+
+\section{Conclusion}
+A model that passes every test alone can still fail to build a working program with copies of itself, and its solo code is a poor guide to what those copies will write. Three practical rules follow. Test agents under the prompt that the team will use. Do not take a clean type check for a working merge. Have one agent write the interfaces before the others start.
+
+\section*{Reproducibility}
+The repository holds the plans, the prompts, all replies, the notebook with dated predictions, and one script that computes the numbers and figures of the main experiments from the logs without calling a model.
+
+\begin{thebibliography}{10}
+\bibitem{xia} H. Xia, E. Wu, and Y. Park, ``Passes alone, fails together: Benchmarking semantic coordination in parallel LLM-agent development,'' arXiv:2609.25396, 2026.
+\bibitem{parallact} R. Mediratta, L. Xiao, P. Stone, J. Biswas, and E. Stengel-Eskin, ``Decentralized multi-agent coordination and communication in shared codebases,'' arXiv:2611.00314, 2026.
+\bibitem{npbench} S. Muku, ``Verifying coordination in parallel coding agents: NP-Bench and a scheduling planner,'' arXiv:2610.07261, 2026.
+\bibitem{cooperbench} A. Khatua \emph{et al.}, ``CooperBench: Why coding agents cannot be your teammates yet,'' arXiv:2601.13295, 2026.
+\bibitem{specgap} C. Chac\'on Sartori, ``The specification gap: Coordination failure under partial knowledge in code agents,'' arXiv:2603.24284, 2026.
+\bibitem{aharon} I. Aharon, E. La Malfa, M. Wooldridge, and S. Kraus, ``Tacit coordination of large language models,'' arXiv:2601.22184, 2026.
+\bibitem{ballestero} G. Ballestero, H. Hosseini, S. Khanna, and R. I. Shorrer, ``Strategic algorithmic monoculture: Experimental evidence from coordination games,'' arXiv:2604.09502, 2026.
+\bibitem{tan} H. K. Tan \emph{et al.}, ``More than independent: Salience and precedent in Schelling point collusion within LLM swarms,'' arXiv:2611.39412, 2026.
+\bibitem{cocoder} X. Yang, L. Nie, E. Chandra, S. Gannutin, F. Lin, and S. Chaudhuri, ``When parallelism pays off: Cohesion-aware task partitioning for multi-agent coding,'' arXiv:2606.00953, 2026.
+\bibitem{lyu} Z. Lyu, C. Yin, and L. Zhang, ``When are parallel subagents effective for coding? An empirical study on repository construction,'' arXiv:2611.33893, 2026.
+\bibitem{hanli} H. Li, H. Li, Z. Jiang, and Y. Lou, ``When sub-agents work in parallel: The promises and pitfalls of dynamic concurrency in long-horizon coding tasks,'' arXiv:2610.10263, 2026.
+\end{thebibliography}
+\end{document}

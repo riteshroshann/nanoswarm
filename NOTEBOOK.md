@@ -132,3 +132,32 @@ Written on 24 December 2026, before any of these calls.
 ## Experiment 4: can a lead write the contract?
 
 Written on 24 December 2026, before any of these calls. One Opus call per plan sees the plan without interfaces and writes one interface line per module (`lead.py`). Eight blind Opus agents then build from the plan with those lines, 4 runs per module. Two independent leads per plan, scored separately and then averaged. Prediction: survival with eight agents above 0.90, against 0.36 without a lead.
+
+### Result, and Experiment 3 completed
+
+24 December 2026. Both cut-off logs were completed with the same commands. Everything below comes from `python results.py`, which writes `results/survival.json`.
+
+| Log | Arm | Runs |
+|---|---|---|
+| `claude-opus-5-6` | `solo`; `fork`, 2 agents, 8 runs; `fork`, 8 agents, 6 runs | 256; 256; 702 of 768 |
+| `opus-told`, `opus-part`, `opus-again` | see Experiment 2 | 256, 256, 128 |
+| `opus-pinned` | `fork --pin all`, 2 agents, 8 runs; 8 agents, 4 runs | 256; 512 |
+| `claude-sonnet-5-6` | `solo`; `fork`, 2 agents, 8 runs | 256; 256 |
+| `sonnet-told`, `sonnet-part` | as for Opus | 256, 256 |
+| `opus-led-0`, `opus-led-1` | `fork runs/led-K/*.md --pin all`, 8 agents, 4 runs | 512, 512 |
+
+**The lead's contract: held.** All 3,200 sampled merges survive under each of the two leads, on all 16 plans, against 0.359 without a contract. The merges share runs, and four runs per module would often miss a choice that one agent in ten makes.
+
+**Fix, completed.** With the reference interfaces, every sampled merge survives at both widths, now on all 16 plans.
+
+**Sonnet, completed.** (a) and (b) are unchanged after rounding and (c) stays unconfirmed. Not predicted: `part` halves forecast real teams better than `solo` programs for both models, by 0.13 [0.03, 0.23] for Opus and 0.07 [0.01, 0.13] for Sonnet.
+
+**Type checker**, `python typecheck.py runs/claude-opus-5-6.jsonl`, output below. A smaller pilot came first and pointed the same way.
+
+```
+crashes  flagged 123 of 139: 0.885 [0.656, 1.000], 13 plans
+silent   flagged 1 of 27: 0.037 [0.000, 0.250], 6 plans
+works    flagged 26 of 154: 0.169 [0.012, 0.406], 15 plans
+```
+
+**The predictions of 23 December.** Prediction 1 failed: S(8) for Opus is 0.32, not 0.65. Prediction 2 failed. Prediction 6 failed: far fewer than half of the failures of frontier models are silent. Predictions 3, 4, 5 and 7: not run.

@@ -35,28 +35,35 @@ def interval(values: np.ndarray) -> str:
     return f"{values.mean():.3f} [{low:.3f}, {high:.3f}]"
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("logs", nargs="+")
-    a = ap.parse_args()
-    plans, sandbox, groups = read_plans(), Sandbox(), defaultdict(lambda: defaultdict(list))
-    for log in a.logs:
+Groups = dict[str, dict[str, list[Run]]]
+
+
+def fits(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox) -> tuple[Groups, dict[tuple[str, str, str], float]]:
+    """the groups found in some logs, and {(group, group, plan): survival} averaged over both directions"""
+    groups: Groups = defaultdict(lambda: defaultdict(list))
+    for log in logs:
         name, _, path = log.rpartition("=")
         for r in load(path, plans, sandbox):
             if r.agents <= 2 and not r.pins:
                 groups[f"{name} {r.arm}".strip()][r.plan].append(r)
-
-    for name, runs in groups.items():
-        demos = [ok for rs in runs.values() for r in rs for ok in r.home.values()]
-        print(f"{name:12s} {sum(map(len, runs.values())):4d} runs, demos right at home {fmean(demos):.3f}")
-
     teams = {}
     for x, y in combinations_with_replacement(groups, 2):
         for p, plan in plans.items():
             both = [halves(plan, groups[x][p], groups[y][p])] + ([halves(plan, groups[y][p], groups[x][p])] * (x != y))
             teams[x, y, p] = both
     check([t for both in teams.values() for ts in both for t in ts], sandbox)
-    alive = {k: fmean(fmean(t.alive for t in ts) for ts in both) for k, both in teams.items() if all(both)}
+    return groups, {k: fmean(fmean(t.alive for t in ts) for ts in both) for k, both in teams.items() if all(both)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("logs", nargs="+")
+    a = ap.parse_args()
+    plans = read_plans()
+    groups, alive = fits(a.logs, plans, Sandbox())
+    for name, runs in groups.items():
+        demos = [ok for rs in runs.values() for r in rs for ok in r.home.values()]
+        print(f"{name:12s} {sum(map(len, runs.values())):4d} runs, demos right at home {fmean(demos):.3f}")
 
     print("\nsurvival of two halves, mean over plans")
     for x, y in combinations_with_replacement(groups, 2):
