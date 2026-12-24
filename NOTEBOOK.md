@@ -172,3 +172,28 @@ Predictions:
 - (b) The compiler stops at least 0.90 of the merges that fail.
 - (c) Some merges still compile, run and print a wrong answer. They are fewer than 0.10 of the failures, against 0.17 in Python.
 - (d) `solo` and `fork` halves fit each other worse than their own kind, as in Python.
+
+## The geometry of conventions
+
+24 December 2026. Exploratory: these questions were asked after the runs were made. `python geometry.py` merges every first half with every second half and works on the matrix of what fits.
+
+- **Conventions behave like dialects.** If a fits c and d, and b fits c, then b fits d in 0.950 [0.913, 0.982] of cases for Opus and 0.966 [0.931, 0.995] for Sonnet (mean over the plans where fit is below 0.95). Shuffled matrices with the same row and column sums give 0.598 and 0.531.
+- **The prompt moves both authors the same way.** They write different modules and cannot talk, so nothing forces this. `solo` against `fork`: distance 0.300 [0.188, 0.418] for Opus and 0.190 [0.077, 0.322] for Sonnet, exact test p = 0.00005 for both, the smallest value that 20,000 deals can give.
+- **It moves them without a visible gain in agreement.** `fork` fits itself 0.106 [-0.073, 0.296] more often than `solo` does for Opus and 0.032 [-0.076, 0.135] for Sonnet. A gain of up to 0.3 for Opus is not excluded.
+- **Prompt against model.** Changing the prompt costs 0.245 [0.153, 0.337] and changing the model 0.209 [0.122, 0.302]; the difference is 0.036 [-0.087, 0.156].
+- **The team prompt brings the two models closer.** An Opus half fits a Sonnet half 0.168 [0.045, 0.310] more often when both were told about the team and given a part.
+
+### Predictions from it
+
+Written on 24 December 2026 at 12:16. The Rust replies of Experiment 5 exist, but only the demos of three `solo` programs have been run and no Rust merge. No reply of Qwen4 exists.
+
+For Opus in Rust:
+
+- (e) Conventions close like dialects: above 0.90, and above the shuffled matrices.
+- (f) The distance between `solo` and `fork` is positive with p below 0.01.
+
+For Qwen4-35B-A3B, a model from another company, if it passes its own demos often enough to be scored:
+
+- (g) The distance between its `solo` and `fork` halves is positive with p below 0.01.
+- (h) Its `fork` halves fit the `fork` halves of Opus more often than its `solo` halves fit the `solo` halves of Opus.
+- (i) Conventions close above 0.90.

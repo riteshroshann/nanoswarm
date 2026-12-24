@@ -3,8 +3,10 @@
 import json
 import sys
 
+import numpy as np
 import pytest
 
+import geometry
 import swarm
 from merge import HERE, Sandbox
 
@@ -75,3 +77,20 @@ def test_rust_is_compiled_and_judged():
     assert unit == {"out": "2\n", "err": ""}
     assert name["err"].startswith("compile: error[E0425]")
     assert swarm.read_files("```rust\n// till.rs\npub fn price() {}\n```") == {"till": "pub fn price() {}\n"}
+
+
+def test_geometry_of_two_dialects():
+    """two dialects close every rectangle, and a shift that both sides share has a positive distance"""
+    speaks = np.array([0] * 8 + [1] * 8)
+    names = np.where(speaks, "fork", "solo")
+    fits = (speaks[:, None] == speaks).astype(float)
+    table = geometry.Table(fits, names, names, np.zeros((16, 16), bool))
+    rng = np.random.default_rng(0)
+    assert geometry.closes(fits) == 1
+    assert geometry.closes(geometry.shuffled(fits, rng)) < 0.9
+    assert (geometry.shuffled(fits, rng).sum(0) == fits.sum(0)).all()
+    seen, dealt = geometry.deal(table, "solo", "fork", rng)
+    assert seen == 2
+    assert (dealt >= seen - 1e-9).mean() < 0.001
+    table.right = names[::-1]
+    assert geometry.deal(table, "solo", "fork", rng)[0] == -2
