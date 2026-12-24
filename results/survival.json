@@ -1807,16 +1807,6 @@
    0.8120282493340287,
    0.9443333206370644
   ],
-  "OpusNamedStrict": [
-   NaN,
-   NaN,
-   NaN
-  ],
-  "OpusNamedStrictShuffled": [
-   NaN,
-   NaN,
-   NaN
-  ],
   "OpusNamedStrictPlans": 0,
   "OpusNamedAlone": [
    0.9107142857142857,
@@ -2441,7 +2431,7 @@
    0.8336139833537581
   ],
   "OpusPartWordsGain": [
-   0.06815382674091996,
+   0.06815382674091998,
    0.02504152664435884,
    0.12755206009213937
   ],
