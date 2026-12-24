@@ -573,3 +573,12 @@ Written on 24 December 2026, before any of these calls. 62 problems, `solo`, `to
 
 - (ddd) The distance between `solo` and `told` is positive with p < 0.01, and smaller than for Opus.
 - (eee) More solvers search the reader in `fork` than in `solo`.
+
+### Result of Experiment 21
+
+496 runs in `runs/contests-sonnet.jsonl`, `python contests.py score runs/contests-sonnet.jsonl`.
+
+- (ddd) **Held.** `solo` and `told` 0.182 [0.097, 0.275], p = 0.0003, against 0.84 for Opus. `solo` and `fork` 0.147 [0.071, 0.233].
+- (eee) **Held, but it means little.** 2 of 124 solvers in `fork`, none in `solo`. Searching the other module is a habit of Opus.
+
+Solo Sonnet always writes `read`. `read_input` appears only when a team is mentioned, in 24 of 118 programs of `told` and 10 of 123 readers of `fork`. Here company makes authors agree less: `solo` fits itself in 0.915 of merges, `told` in 0.644. For Opus it is the other way round.
