@@ -52,7 +52,13 @@ You build one part of the project. Write {files}.
 under its real file name, so that your demos run today. Later the stand-ins are deleted and the real modules take \
 their place."""
 
-ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART}
+GUESS = (
+    FORK
+    + """ Wherever the plan leaves a name, an argument, a return value or a unit open, choose what you expect the \
+other engineers to choose from this same plan."""
+)
+
+ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART, "guess": GUESS}
 
 DEMOS = """Each demo file is a short script that uses its module to do what the module's demo line says and prints \
 only the answer."""

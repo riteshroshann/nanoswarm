@@ -174,6 +174,14 @@ class Team:
         assert self.answers, "check the team first"
         return all(self.passed.values())
 
+    @property
+    def end(self) -> str:
+        """works; or it did not compile, or a demo stopped, or every demo ran and one printed a wrong answer"""
+        errors = [a["err"] for a in self.answers.values() if a["err"]]
+        if any(e.startswith("compile: ") for e in errors):
+            return "compile"
+        return "works" if self.alive else "crash" if errors else "silent"
+
 
 def draw(plan: Plan, pools: list[tuple[list[str], list[Run]]], draws: int, seed: int = 0) -> list[Team]:
     """

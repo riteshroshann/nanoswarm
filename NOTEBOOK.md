@@ -197,3 +197,28 @@ For Qwen4-35B-A3B, a model from another company, if it passes its own demos ofte
 - (g) The distance between its `solo` and `fork` halves is positive with p below 0.01.
 - (h) Its `fork` halves fit the `fork` halves of Opus more often than its `solo` halves fit the `solo` halves of Opus.
 - (i) Conventions close above 0.90.
+
+### Result of Experiment 5 and of predictions (e) and (f)
+
+`python geometry.py runs/opus-rust.jsonl runs/opus-rust-fork.jsonl --lang rust`. 128 `solo` and 256 `fork` runs of `claude-opus-5-6` through Claude Code at low effort, no seed or temperature on offer. All demos are right at home except three in one `solo` run on `trains`, which is left out where it supplies a half with a failed demo.
+
+| Opus in Rust | Fit |
+|---|---|
+| `solo` with `solo` | 0.337 [0.238, 0.452] |
+| `solo` with `fork` | 0.060 [0.003, 0.135] |
+| `fork` with `fork` | 0.505 [0.384, 0.639] |
+
+- (a) **Failed**, narrowly: blind halves fit in 0.505 of merges, not below 0.50. It is lower than the 0.652 in Python.
+- (b) **Held.** The compiler stops 459 of the 507 failed blind merges, 0.905.
+- (c) **Held**, narrowly: the other 48 compile, run and print a wrong answer, 0.095. All 48 come from one plan, `pixels`, where one author returns a point as (x, y) and the other as (row, column).
+- (d), (f) **Held.** Distance 0.362 [0.287, 0.439], p = 0.00005.
+- (e) **Held.** Conventions close in 0.956 [0.914, 0.989] of cases, shuffled 0.358.
+
+Not predicted: of 1,024 blind merges, 58 are silently wrong in Python and 48 in Rust. The compiler replaces all 298 crashes by errors before the run, and hardly changes the number of silent failures. One plan carries that number in Rust, so it says little about other plans.
+
+## Experiment 6: guess what the others will pick
+
+Written on 24 December 2026 at 12:26, before any of these calls. The commit came a few minutes after the calls had started, held up by a failing test, and before any reply was read. The team prompt moves agents to other conventions without a visible gain in agreement. The arm `guess` is `fork` plus one sentence: "Wherever the plan leaves a name, an argument, a return value or a unit open, choose what you expect the other engineers to choose from this same plan." Nobody communicates. Opus and Sonnet, Python, two agents, 8 runs per module.
+
+- (j) `guess` halves fit each other more often than `fork` halves do, by at least 0.05 on average over both models.
+- (k) They stay well below a written contract: under 0.90 for both models.

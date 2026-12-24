@@ -9,6 +9,7 @@ A group is a name and an arm, such as `opus solo`.
 dialects    If a fits c and d, and b fits c, does b fit d? Always, if every half speaks one of several dialects and
             halves fit exactly when they speak the same one. Compared with matrices that have the same row and column
             sums but are otherwise shuffled.
+ends        how the failed merges end: stopped by the compiler, crashed, or silently wrong
 fit         how often a half of one group fits a half of another, mean of both directions
 distance    how far mixed teams fall short of the mean of the two pure kinds. With x and y the changes in how often the
             first and the second authors choose each convention, and C the matrix of what fits, this is x'Cy / 2. The
@@ -36,14 +37,22 @@ DEALS = 20000
 class Table:
     """who fits whom on one plan"""
 
-    fits: np.ndarray
+    ends: np.ndarray  # works, compile, crash or silent
     left: np.ndarray  # the group of each row
     right: np.ndarray
     same: np.ndarray  # both halves come from one run
 
-    def fit(self, x: str, y: str) -> float:
+    @property
+    def fits(self) -> np.ndarray:
+        return (self.ends == "works").astype(float)
+
+    def between(self, x: str, y: str) -> np.ndarray:
+        """how every merge of a first half from x and a second half from y ended"""
         cells = np.ix_(self.left == x, self.right == y)
-        return float(self.fits[cells][~self.same[cells]].mean())
+        return self.ends[cells][~self.same[cells]]
+
+    def fit(self, x: str, y: str) -> float:
+        return float((self.between(x, y) == "works").mean())
 
 
 def tables(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list[str]) -> dict[str, Table]:
@@ -65,7 +74,7 @@ def tables(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list
     check(teams, sandbox)
     return {
         p: Table(
-            np.array([[t.alive for t in row] for row in grid], float),
+            np.array([[t.end for t in row] for row in grid]),
             np.array([g for g, _ in left]),
             np.array([g for g, _ in right]),
             np.array([[a is b for _, b in right] for _, a in left]),
@@ -136,6 +145,14 @@ def main() -> None:
     for i, x in enumerate(groups):
         for y in groups[i:]:
             print(f"  {x:12s} {y:12s} {interval(fit[x, y])}")
+    print("\nfailed merges, all plans together: stopped by the compiler, crashed, silently wrong")
+    for i, x in enumerate(groups):
+        for y in groups[i:]:
+            both = {(x, y), (y, x)}
+            ends = np.concatenate([t.between(*pair) for t in every.values() for pair in both])
+            count = [int((ends == end).sum()) for end in ("compile", "crash", "silent")]
+            print(f"  {x:12s} {y:12s} {sum(count):5d} of {len(ends):5d}: " + " ".join(f"{c:5d}" for c in count))
+
     print("\ndistance, and how much more often the second group fits itself than the first does")
     for x, y in combinations(groups, 2):
         seen, dealt = map(sum, zip(*(deal(t, x, y, rng) for t in every.values()), strict=True))

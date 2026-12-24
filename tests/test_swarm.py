@@ -53,8 +53,11 @@ def test_each_arm_changes_only_what_it_should():
     plan = swarm.read_plan(HERE / "plans" / "shop.md")
     half = plan.modules[:4]
     text = {a: swarm.prompt(plan, plan.modules if a in ("solo", "told") else half, 2, [], a) for a in swarm.ARMS}
-    assert {a for a, t in text.items() if "engineers" in t} == {"fork", "told"}
-    assert {a for a, t in text.items() if "stand-in" in t} == {"fork", "part"}
+    assert {a for a, t in text.items() if "engineers" in t} == {"fork", "told", "guess"}
+    assert {a for a, t in text.items() if "stand-in" in t} == {"fork", "part", "guess"}
+    extra = swarm.GUESS.removeprefix(swarm.FORK)
+    assert extra.count(".") == 1
+    assert text["guess"].replace(extra, "") == text["fork"]
     assert {a for a, t in text.items() if "demo_loyalty.py" in t} == {"solo", "told"}
 
 
@@ -84,7 +87,7 @@ def test_geometry_of_two_dialects():
     speaks = np.array([0] * 8 + [1] * 8)
     names = np.where(speaks, "fork", "solo")
     fits = (speaks[:, None] == speaks).astype(float)
-    table = geometry.Table(fits, names, names, np.zeros((16, 16), bool))
+    table = geometry.Table(np.where(fits, "works", "crash"), names, names, np.zeros((16, 16), bool))
     rng = np.random.default_rng(0)
     assert geometry.closes(fits) == 1
     assert geometry.closes(geometry.shuffled(fits, rng)) < 0.9
