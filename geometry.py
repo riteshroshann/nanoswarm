@@ -66,7 +66,10 @@ def face(run: Run, mine: list[str]) -> str:
     return repr(sorted((m, x.strip()) for m, x in lines if not x.split()[1].startswith("_")))
 
 
-def tables(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list[str]) -> dict[str, Table]:
+def tables(
+    logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list[str], cut: int = 0
+) -> dict[str, Table]:
+    """one table per plan; cut is the number of the random split"""
     runs: dict[str, list[tuple[str, Run]]] = defaultdict(list)
     for log in logs:
         name, _, path = log.rpartition("=")
@@ -75,7 +78,7 @@ def tables(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list
                 runs[r.plan].append((f"{name} {r.arm}".strip(), r))
     out, teams = {}, []
     for p, plan in plans.items():
-        one, two = split(plan, 2, 0)
+        one, two = split(plan, 2, cut)
         left, right = (
             [(g, r) for g, r in runs[p] if set(m) <= set(r.mine) and all(r.home[x] for x in m)] for m in (one, two)
         )
@@ -90,8 +93,8 @@ def tables(logs: list[str], plans: dict[str, Plan], sandbox: Sandbox, arms: list
             np.array([g for g, _ in right]),
             np.array([[a is b for _, b in right] for _, a in left]),
             (
-                np.unique([face(r, split(plans[p], 2, 0)[0]) for _, r in left], return_inverse=True)[1],
-                np.unique([face(r, split(plans[p], 2, 0)[1]) for _, r in right], return_inverse=True)[1],
+                np.unique([face(r, split(plans[p], 2, cut)[0]) for _, r in left], return_inverse=True)[1],
+                np.unique([face(r, split(plans[p], 2, cut)[1]) for _, r in right], return_inverse=True)[1],
             ),
         )
         for p, (grid, left, right) in out.items()
@@ -175,9 +178,10 @@ def main() -> None:
     ap.add_argument("--arms", nargs="+", default=["solo", "fork", "told", "part"])
     ap.add_argument("--plans", default="plans")
     ap.add_argument("--lang", choices=LANGS, default="python")
+    ap.add_argument("--cut", type=int, default=0, help="which random split of the plans")
     a = ap.parse_args()
     rng = np.random.default_rng(0)
-    every = tables(a.logs, read_plans(a.plans), Sandbox(a.lang), a.arms)
+    every = tables(a.logs, read_plans(a.plans), Sandbox(a.lang), a.arms, a.cut)
     groups = list(dict.fromkeys(g for t in every.values() for g in t.left))
     every = {p: t for p, t in every.items() if all(g in t.left and g in t.right for g in groups)}
     print(f"{len(every)} plans, {sum(t.fits.size for t in every.values())} merges")

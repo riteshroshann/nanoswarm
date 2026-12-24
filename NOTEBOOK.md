@@ -363,3 +363,20 @@ Written on 24 December 2026 at 15:34, before any of these calls. Experiment 10 l
 - (x) **No test, no split.** The difference between `fork-bare` and `solo-bare` in that count is smaller than the difference between `fork` and `solo` (0.32 for Opus).
 - (y) **Turned units.** `solo` Opus takes over the unit of the changed demo in at least half of the cases, and more often than `fork` does.
 - (z) **Values, not words.** For both models `solo` takes over the new nouns less often than the new units.
+
+## Experiments 12 to 14: other cuts, another model, plans by another author
+
+Written on 24 December 2026 at 15:36, before any of these calls.
+
+**12. Other cuts.** So far every plan was cut in one random way. Two more random cuts per plan, Opus `fork`, 8 runs per half, 512 calls. The 16 `solo` programs are the same as before. `python geometry.py runs/claude-opus-5-6.jsonl runs/opus-cuts.jsonl --arms solo fork --cut 1`, and 2.
+
+- (aa) On each of the two new cuts the distance between `solo` and `fork` is at least 0.15, with p below 0.001.
+
+**13. A small model.** Haiku 5.5, 16 `solo` runs per plan and 8 `fork` runs per half, 512 calls. It is the same vendor, so it tests size and not origin.
+
+- (bb) The distance is positive with p below 0.01.
+- (cc) Over the 15 modules, `fork` keeps the unit of the plan more often than `solo`.
+
+**14. Plans by another author.** All 16 plans were written with Opus. `author.py` lets Qwen4 write 20 plans on topics that are fixed in the script. Its answers are thrown away and replaced by what at least three of four Qwen4 solutions print. Plans without a clear answer for all eight demos are dropped by the script, and nobody edits or picks. Then Opus writes 8 `solo` programs and 8 `fork` halves of each side per plan.
+
+- (dd) On the plans that are left, the distance is positive with p below 0.05. It will be smaller than 0.30, because the author was not told to leave anything open on purpose.
