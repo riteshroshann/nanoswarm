@@ -1,50 +1,50 @@
 \section{The predictions}\label{app:predictions}
-The predictions of the study in the order of the notebook, where each stands with its date and its commit. Five side claims of the first list are only there. A few sentences are shortened. Letters are those of the notebook.
+\noindent The predictions of the study are given in the order of the notebook, where each stands with its date and its commit. Five side claims of the first list are only there. A few sentences are shortened. The letters are those of the notebook.
 
-{\tablefont\setlength{\LTleft}{0pt}\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.05in}ll@{}}
+{\tablefont\setlength{\tabcolsep}{3.6pt}\setlength{\LTleft}{0pt}\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.0in}ll@{}}
 \toprule Prediction & Outcome & Measured\\\midrule\endhead
 \bottomrule\endfoot
-\multicolumn{3}{@{}l}{\emph{23 December, before any scored run}}\\*
-Eight solo parts of Opus work together in about 0.65 of merges & \textbf{failed} & 0.32\\
-Solo programs forecast real blind teams within 0.10 & \textbf{failed} & \\
+\multicolumn{3}{@{}l}{\textsc{23 December, before any scored run}}\\*
+Eight solo parts of Opus work together in about 0.65 of merges & \textit{failed} & 0.32\\
+Solo programs forecast real blind teams within 0.10 & \textit{failed} & \\
 Damage flattens with the number of agents in a fixed ratio & not run & \\
 In a typical plan two interfaces cause over 60\% of the loss & not run & \\
 Fixing the two worst interfaces recovers over half of the loss & not run & \\
-Over half of the failures of large models are silent & \textbf{failed} & 0.17 with two agents\\
+Over half of the failures of large models are silent & \textit{failed} & 0.17 with two agents\\
 Sampling at temperature zero changes survival by less than 0.10 & not run & \\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Either cue, Sonnet, contracts}}\\*
+\multicolumn{3}{@{}l}{\textsc{Either cue, Sonnet, contracts}}\\*
 Opus told about a team but writing everything fits real teams in over 0.50 & held & 0.59\\
-Opus writing one half with no team mentioned stays below 0.40 & \textbf{failed} & 0.58\\
+Opus writing one half with no team mentioned stays below 0.40 & \textit{failed} & 0.58\\
 Sonnet: solo and team halves fit at least 0.10 worse than their own kind & held & 0.19\\
 Sonnet: both single cues move authors towards the team & held & \\
-Sonnet: programs of authors told about a team forecast teams better & \textbf{failed} & \\
+Sonnet: programs of authors told about a team forecast teams better & \textit{failed} & \\
 With all interfaces written down, over 0.95 of merges work & held & 1.00\\
 With the interfaces of a lead, over 0.90 of merges of eight work & held & 1.00\\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Rust}}\\*
-(a) Blind Rust halves fit in fewer than 0.50 of merges & \textbf{failed} & 0.505\\
+\multicolumn{3}{@{}l}{\textsc{Rust}}\\*
+(a) Blind Rust halves fit in fewer than 0.50 of merges & \textit{failed} & 0.505\\
 (b) The compiler stops at least 0.90 of the failing merges & held & 0.905\\
 (c) Fewer than 0.10 of the failures are silent & held & 0.095\\
 (d, f) The distance is positive with $p<0.01$ & held & 0.36\\
 (e) Rectangles close in over 0.90 & held & 0.96\\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{A model from another vendor}}\\*
+\multicolumn{3}{@{}l}{\textsc{A model from another vendor}}\\*
 (g) The distance is positive with $p<0.01$ & not finished & \\
 (h) Its team halves fit those of Opus better than its solo halves do & not finished & \\
 (i) Rectangles close in over 0.90 & not finished & \\
 (v) Its team halves keep the plan's unit more often & not finished & \\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Meeting without talking}}\\*
-(j) Asking agents to guess the others adds at least 0.05 & \textbf{failed} & 0.04\\
+\multicolumn{3}{@{}l}{\textsc{Meeting without talking}}\\*
+(j) Asking agents to guess the others adds at least 0.05 & \textit{failed} & 0.04\\
 (k) It stays under 0.90 & held & \\
 (l) Rehearsing with four versions adds at least 0.10 & held & 0.11\\
 (m) It stays under 0.95 & held & \\
-(n) The pair rule rescues the plan \texttt{election} & \textbf{failed} & \\
+(n) The pair rule rescues the plan \texttt{election} & \textit{failed} & \\
 (o) With four versions each, over 0.85 of teams contain a working pair & held & 0.97\\
-(p) Dialects make this at least 0.05 worse than independent tries & \textbf{failed} & 0.00\\
+(p) Dialects make this at least 0.05 worse than independent tries & \textit{failed} & 0.00\\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{The test}}\\*
+\multicolumn{3}{@{}l}{\textsc{The test}}\\*
 (q) With a test in the plan's unit, solo Opus keeps that unit in over 0.80 & held & 0.98\\
 (r) Solo authors move more than team authors, for both models & held & \\
 (s) On these five plans the distance shrinks & unclear & \ensuremath{-}0.11 [\ensuremath{-}0.55, 0.38]\\
@@ -54,34 +54,34 @@ With the interfaces of a lead, over 0.90 of merges of eight work & held & 1.00\\
 (x) Without a test, solo and team authors differ less in this count & held & \\
 (y) Solo Opus takes over an unnatural unit in at least half of the cases, and more often than team members & half held & 0.50 for both\\
 (z) New nouns are taken over less often than new units & held & 0.34 and 0.50\\
-(ee) With tests after the code, the distance for Opus is under 0.15 & \textbf{failed} & 0.21\\
-(ff) Mixed merges then work at least 0.15 more often & \textbf{failed} & 0.03\\
+(ee) With tests after the code, the distance for Opus is under 0.15 & \textit{failed} & 0.21\\
+(ff) Mixed merges then work at least 0.15 more often & \textit{failed} & 0.03\\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Other cuts, a small model, other plans}}\\*
+\multicolumn{3}{@{}l}{\textsc{Other cuts, a small model, other plans}}\\*
 (aa) On two new cuts the distance is at least 0.15, $p<0.001$ & held & 0.25 and 0.31\\
 (bb) Haiku: the distance is positive with $p<0.01$ & held & 0.05\\
 (cc) Haiku: team halves keep the plan's unit more often & held, barely & 0.13 against 0.10\\
 (dd) On plans written by another model the distance is positive, $p<0.05$ & not run & \\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Whose words}}\\*
-(gg) Sonnet: team names use the plan's words more often & \textbf{failed} & interval includes 0\\
+\multicolumn{3}{@{}l}{\textsc{Whose words}}\\*
+(gg) Sonnet: team names use the plan's words more often & \textit{failed} & interval includes 0\\
 (hh) So do those of Opus in Rust & held & 0.08\\
 (ii) So do those of Opus without a test & held & 0.04\\
 (jj) So do both single-cue arms of Opus & held & 0.11 and 0.07\\
-(kk) So do those of Haiku & \textbf{failed} & 0.01\\
+(kk) So do those of Haiku & \textit{failed} & 0.01\\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Half a contract}}\\*
+\multicolumn{3}{@{}l}{\textsc{Half a contract}}\\*
 (ll) With signatures only, two agents reach at least 0.75 & held & 0.98\\
-(mm) At least half of the remaining failures are silent & \textbf{failed} & 0.00\\
+(mm) At least half of the remaining failures are silent & \textit{failed} & 0.00\\
 (nn) The distance between solo and team stays above 0.05 & held & 0.08\\
-(oo) Eight agents stay below 0.80 & \textbf{failed} & 0.83\\
+(oo) Eight agents stay below 0.80 & \textit{failed} & 0.83\\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Tasks that other people wrote}}\\*
+\multicolumn{3}{@{}l}{\textsc{Tasks that other people wrote}}\\*
 (pp) CodeContests: the distance is above 0.30 & held & 0.44\\
 (qq) Team readers share a function name more often than solo readers & held & 243 of 248\\
-(rr) With the name fixed, the distance is below 0.10 & \textbf{failed} & 0.13\\
+(rr) With the name fixed, the distance is below 0.10 & \textit{failed} & 0.13\\
 (ss) Hearing of a team moves the author more than writing one half & held & 0.84 and 0.67\\
-(zz) Real repositories: the distance is positive in at least four of six & \textbf{failed} & none\\
+(zz) Real repositories: the distance is positive in at least four of six & \textit{failed} & none\\
 (aaa) Real repositories: some merge is silently wrong & held & 6 of 56\\
 (hhh) With names given, team authors use the other module in three of four pairs & held & four of four\\
 (iii) Two solo halves then fit in at least 0.90 of merges & held & 335 of 336\\
@@ -89,15 +89,15 @@ With the interfaces of a lead, over 0.90 of merges of eight work & held & 1.00\\
 (ddd) Sonnet: hearing of a team gives a distance, smaller than for Opus & held & 0.18\\
 (eee) Sonnet: team solvers search the reader more often than solo solvers & held, barely & 2 of 124 against 0\\
 \addlinespace
-\multicolumn{3}{@{}l}{\emph{Inside open models}}\\*
+\multicolumn{3}{@{}l}{\textsc{Inside open models}}\\*
 (tt) One word of the test moves the number, 12 of 14 modules, 7B model & held & 13 of 14\\
-(uu) Cutting the number off from the test leaves over half of the effect & \textbf{failed} & 0.49\\
+(uu) Cutting the number off from the test leaves over half of the effect & \textit{failed} & 0.49\\
 (vv) The control cut leaves 0.8 to 1.2 of it & held & 1.04\\
-(ww) The team prompt moves the unit towards the plan & \textbf{failed} & no direction\\
+(ww) The team prompt moves the unit towards the plan & \textit{failed} & no direction\\
 (xx) The direction sorts the control prompts and the two single cues & mixed & \\
 (yy) Adding the direction moves the unit more than a random one & not testable & (ww) failed\\
 (bbb) In two of four models a team makes \texttt{read\_input} likelier, in 3 of 4 problems & held, but & a control does it too\\
-(ccc) There, adding the direction does so too & \textbf{failed} & the sign changes\\
+(ccc) There, adding the direction does so too & \textit{failed} & the sign changes\\
 (fff) A direction for hearing of a team sorts the other prompts & half held & at the middle layer\\
-(ggg) The state at the end of the prompt carries half of that shift & \textbf{failed} & at most 5\%\\
+(ggg) The state at the end of the prompt carries half of that shift & \textit{failed} & at most 5\%\\
 \end{longtable}}

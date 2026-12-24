@@ -1,50 +1,46 @@
 % real code from runs/claude-opus-5-6.jsonl, plan weather, day 1; the merged averages module prints 450 for day 2
 \begin{tikzpicture}[figure]\fig
-  \node[title] at (0,0) {(a) One plan, one test};
-  \node[title] at (1.72,0) {(b) One model, asked in two ways};
-  \node[title] at (4.36,0) {(c) Merged};
+  \node[title] at (0,0) {(a) one plan, one test};
+  \node[title] at (1.76,0) {(b) one model, asked in two ways};
+  \node[title] at (4.40,0) {(c) merged};
   % plan and test
-  \draw[sheet] (0,-0.20) rectangle (1.42,-2.62);
-  \node[small] at (0.10,-0.29) {plan};
-  \node[tl, text width=1.22in] at (0.10,-0.43) {Holds the temperatures [\dots] in \key{degrees}: \key{8.5}, \key{15.0} and \key{11.0} on the first day};
-  \node[tl, text width=1.22in] at (0.10,-1.10) {\textcolor{grey}{Other modules use it, such as averages and sirens}};
-  \draw[rule, line width=0.5pt] (0.10,-1.58) -- (1.32,-1.58);
-  \node[small] at (0.10,-1.68) {test};
-  \node[tl, text width=1.22in] at (0.10,-1.82) {Print the temperature at noon on the third day, in \key{tenths of a degree}.};
-  % the two authors
-  \foreach \y/\c/\t in {-0.20/alone/alonetint, -1.46/team/teamtint}
-    \fill[\t, panel] (1.72,\y) rectangle (4.06,\y-1.16);
-  \agent{1.90}{-0.40}{alone}
-  \node[tl, text=alone, font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont] at (2.07,-0.29) {alone};
-  \node[small] at (2.07,-0.41) {``You build the whole project by yourself.''};
-  \agent{1.90}{-1.66}{team}
-  \node[tl, text=team, font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont] at (2.07,-1.55) {in a blind team};
-  \node[small] at (2.07,-1.67) {``2 engineers are building this project.''};
-  \draw[sheet] (1.82,-0.60) rectangle (3.96,-1.27);
-  \draw[sheet] (1.82,-1.86) rectangle (3.96,-2.53);
-  \node[code] at (1.90,-0.67) {\textcolor{grey}{\# thermometer.py}\\1: (\textcolor{alone}{\textbf{85, 150, 110}}),\\\textcolor{grey}{\# its test}\\print(noon)};
-  \node[code] at (1.90,-1.93) {\textcolor{grey}{\# thermometer.py}\\1: (\textcolor{team}{\textbf{8.5, 15.0, 11.0}}),\\\textcolor{grey}{\# its test}\\print(round(noon * 10))};
-  \node[small, anchor=south east, align=right] at (3.88,-1.21) {passes};
-  \node[small, anchor=south east, align=right] at (3.88,-2.47) {passes};
-  \draw[flow] (1.46,-1.30) .. controls (1.60,-1.30) and (1.54,-0.78) .. (1.69,-0.78);
-  \draw[flow] (1.46,-1.50) .. controls (1.60,-1.50) and (1.54,-2.04) .. (1.69,-2.04);
-  \draw[flow] (4.09,-0.78) -- (4.32,-0.78);
-  \draw[flow] (4.09,-2.04) .. controls (4.24,-2.04) and (4.18,-1.02) .. (4.32,-1.02);
-  % the merge
-  \fill[ink, panel] (4.36,-0.20) rectangle (6.0,-1.38);
-  \node[code, text=white] at (4.46,-0.29) {\textcolor{rule}{\$ python demo\_averages.py}};
-  \node[tl, text=white, font=\ttfamily\bfseries\fontsize{19}{19}\selectfont] at (4.46,-0.50) {450};
-  \node[code, text=white] at (4.46,-0.83) {\textcolor{rule}{right: 45, no error}};
-  \node[small, text=rule, text width=1.5in] at (4.46,-1.04) {thermometer written alone,\\averages written in the team};
-  % who works with whom
-  \node[title] at (4.36,-1.50) {(d) All 16 plans};
-  \foreach \x/\y/\v/\s/\c in {4.96/-1.90/\GeoOpusAlone/70/white, 5.50/-1.90/\GeoOpusMixed/14/wrong, 4.96/-2.20/\GeoOpusMixed/14/wrong, 5.50/-2.20/\GeoOpusTeam/88/white} {
-    \fill[ink!\s] (\x,\y) rectangle ++(0.50,-0.27);
-    \node[text=\c, font=\sffamily\bfseries\fontsize{8.4}{9}\selectfont] at (\x+0.25,\y-0.135) {\v};
+  \draw[sheet] (0,-0.24) rectangle (1.44,-2.66);
+  \node[tl, text=grey, font=\scshape\fontsize{10}{11}\selectfont] at (0.10,-0.33) {plan};
+  \node[tl, text width=1.26in] at (0.10,-0.50) {Holds the temperatures [\dots] in \key{degrees}: 8.5, 15.0 and 11.0 on the first day};
+  \node[tl, text width=1.26in, text=grey] at (0.10,-1.18) {Other modules use it,\\averages among them};
+  \draw[rule] (0.10,-1.63) -- (1.34,-1.63);
+  \node[tl, text=grey, font=\scshape\fontsize{10}{11}\selectfont] at (0.10,-1.72) {test};
+  \node[tl, text width=1.26in] at (0.10,-1.89) {Print the temperature at noon on the third day, in \key{tenths of a degree}.};
+  % the two authors: what each is told, and what it writes
+  \foreach \y/\c/\w/\s in {-0.24/alone/alone/{You build the whole project by yourself.}, -1.50/team/in a blind team/{2 engineers are building this project.}} {
+    \draw[\c, line width=1.2pt] (1.76,\y) -- (4.04,\y);
+    \node[tl, text=\c, font=\itshape\fontsize{10.6}{12}\selectfont] at (1.76,\y-0.07) {\w};
+    \node[small] at (1.76,\y-0.24) {`\s'};
+    \draw[sheet] (1.76,\y-0.43) rectangle (4.04,\y-1.16);
+    \node[small, anchor=south east] at (3.96,\y-1.09) {passes};
   }
-  \node[anchor=east, text=alone] at (4.90,-2.035) {alone};
-  \node[anchor=east, text=team] at (4.90,-2.335) {team};
-  \node[anchor=south, text=alone] at (5.21,-1.86) {alone};
-  \node[anchor=south, text=team] at (5.75,-1.86) {team};
-  \node[small, text=grey] at (4.36,-2.53) {merges that pass every test};
+  \node[code] at (1.86,-0.75) {\textcolor{grey}{\# thermometer.py}\\1: (\textcolor{alone}{\textbf{85, 150, 110}}),\\\textcolor{grey}{\# its test}\\print(noon)};
+  \node[code] at (1.86,-2.01) {\textcolor{grey}{\# thermometer.py}\\1: (\textcolor{team}{\textbf{8.5, 15.0, 11.0}}),\\\textcolor{grey}{\# its test}\\print(round(noon * 10))};
+  \draw[flow] (1.44,-1.03) -- (1.74,-1.03);
+  \draw[flow] (1.44,-2.29) -- (1.74,-2.29);
+  \draw[flow] (4.04,-1.03) -- (4.38,-1.03);
+  \draw (4.04,-2.29) -- (4.21,-2.29) -- (4.21,-1.18);
+  \draw[flow] (4.21,-1.18) -- (4.38,-1.18);
+  % the merge
+  \draw[sheet] (4.40,-0.24) rectangle (6.0,-1.40);
+  \node[code] at (4.50,-0.34) {\textcolor{grey}{\$ python demo\_averages.py}};
+  \node[tl, text=wrong, font=\fontsize{25}{25}\selectfont] at (4.50,-0.54) {450};
+  \node[tl] at (4.50,-0.88) {not 45, and no error};
+  \node[small] at (4.50,-1.06) {thermometer written alone,\\averages written in the team};
+  % who works with whom
+  \node[title] at (4.40,-1.54) {(d) all 16 plans};
+  \foreach \x/\y/\v/\s/\c in {4.98/-1.96/\GeoOpusAlone/70/white, 5.50/-1.96/\GeoOpusMixed/14/wrong, 4.98/-2.24/\GeoOpusMixed/14/wrong, 5.50/-2.24/\GeoOpusTeam/88/white} {
+    \fill[ink!\s] (\x,\y) rectangle ++(0.50,-0.26);
+    \node[text=\c] at (\x+0.25,\y-0.13) {\v};
+  }
+  \node[anchor=base east, text=alone] at (4.91,-2.12) {alone};
+  \node[anchor=base east, text=team] at (4.91,-2.40) {team};
+  \node[anchor=base, text=alone] at (5.23,-1.90) {alone};
+  \node[anchor=base, text=team] at (5.75,-1.90) {team};
+  \node[small, anchor=base west] at (4.40,-2.645) {merges that pass every test};
 \end{tikzpicture}

@@ -1,103 +1,41 @@
 % how one plan becomes a matrix of merges; the graph and the cut are those of the plan weather
 \begin{tikzpicture}[figure]\fig
-  \node[title] at (0,0) {(a) Cut the plan};
-  \node[title] at (1.90,0) {(b) Write each half many times};
-  \node[title] at (4.10,0) {(c) Merge every pair and run it};
+  \node[title] at (0,0) {(a) cut the plan};
+  \node[title] at (1.96,0) {(b) write each half many times};
+  \node[title] at (4.12,0) {(c) merge every pair};
   % module graph
-  \tikzset{module/.style={draw=ink, rounded corners=2pt, minimum height=0.19in, minimum width=0.66in, text height=5.2pt, text depth=1.4pt, font=\sffamily\fontsize{7.4}{8}\selectfont}}
+  \tikzset{module/.style={draw=ink, line width=0.4pt, minimum height=0.21in, minimum width=0.74in, text height=6.4pt, text depth=2pt}}
   \foreach \n/\y in {thermometer/-0.42, sirens/-0.90, heaters/-1.38, summaries/-1.86}
-    \node[module, fill=ink, text=white] (\n) at (0.34,\y) {\n};
+    \node[module, fill=ink, text=white] (\n) at (0.38,\y) {\n};
   \foreach \n/\y in {nights/-0.42, spreads/-0.90, averages/-1.38, trends/-1.86}
-    \node[module, fill=white, text=ink] (\n) at (1.32,\y) {\n};
-  \begin{scope}[-{Stealth[length=3.4pt,width=3pt]}, line width=0.8pt, draw=wrong]
+    \node[module, fill=white, text=ink] (\n) at (1.38,\y) {\n};
+  \begin{scope}[-{Stealth[length=3.6pt,width=2.6pt]}, line width=0.5pt, draw=wrong]
     \foreach \n in {nights, spreads, averages} \draw (thermometer.east) -- (\n.west);
     \foreach \n in {spreads, averages} \draw (\n.west) -- (summaries.east);
   \end{scope}
-  \node[small, text width=1.6in] at (0,-2.26) {first half dark, second half white; red interfaces \textcolor{wrong}{cross the cut}};
+  \node[small, text width=1.74in] at (0,-2.10) {first half dark, second half white; the red interfaces cross the cut};
   % authors
-  \foreach \y/\c/\t/\w/\d in {-0.26/alone/alonetint/alone/{writes all eight modules}, -1.24/team/teamtint/in a blind team/{writes one half, sees only the plan}} {
-    \fill[\t, panel] (1.90,\y) rectangle (3.76,\y-0.90);
-    \agent{2.08}{\y-0.20}{\c}
-    \node[tl, text=\c, font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont] at (2.25,\y-0.09) {\w};
-    \node[small] at (2.25,\y-0.21) {\d};
+  \foreach \y/\c/\w/\d in {-0.28/alone/alone/{writes all eight modules}, -1.24/team/in a blind team/{writes one half, sees only the plan}} {
+    \draw[\c, line width=1.2pt] (1.96,\y) -- (3.80,\y);
+    \node[tl, text=\c, font=\itshape\fontsize{10.6}{12}\selectfont] at (1.96,\y-0.07) {\w};
+    \node[small] at (1.96,\y-0.24) {\d};
     \foreach \i in {0,...,3} {
-      \fill[white, draw=\c, line width=0.5pt, rounded corners=1.2pt] (2.02+\i*0.42,\y-0.44) rectangle ++(0.32,-0.32);
-      \foreach \k/\l in {1/0.20,2/0.14,3/0.17} \draw[\c!55, line width=0.8pt] (2.07+\i*0.42,\y-0.44-\k*0.08) -- ++(\l,0);
+      \draw[\c, line width=0.4pt] (1.96+\i*0.48,\y-0.45) rectangle ++(0.32,-0.36);
+      \foreach \k/\l in {1/0.20,2/0.14,3/0.18,4/0.11} \draw[\c, line width=0.35pt] (2.02+\i*0.48,\y-0.45-\k*0.072) -- ++(\l,0);
     }
   }
-  \node[small, text width=1.86in] at (1.90,-2.26) {no messages; every half passes its own tests before it is used};
-  \draw[flow] (1.66,-0.95) -- (1.86,-0.95);
-  \draw[flow] (3.80,-1.20) -- (4.02,-1.20);
+  \node[small, text width=1.86in] at (1.96,-2.10) {no messages; every half passes its own tests before it is used};
+  \draw[flow] (1.79,-1.14) -- (1.93,-1.14);
+  \draw[flow] (3.84,-1.14) -- (4.06,-1.14);
   % matrix
-  \begin{scope}[shift={(4.46,-0.44)}]
-    \fill[ink] (0.00,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.18,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.36,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.54,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.72,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.90,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.08,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.26,0.00) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.00,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.18,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.36,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.54,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.72,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.90,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.08,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.26,-0.18) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.00,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.18,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.36,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.54,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.72,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.90,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink] (1.08,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.26,-0.36) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.00,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.18,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.36,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.54,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.72,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.90,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.08,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.26,-0.54) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.00,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.18,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.36,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.54,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.72,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.90,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.08,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink] (1.26,-0.72) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.00,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.18,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.36,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.54,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.72,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.90,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.08,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink] (1.26,-0.90) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.00,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.18,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.36,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.54,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.72,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.90,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink] (1.08,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.26,-1.08) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.00,-1.26) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.18,-1.26) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.36,-1.26) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (0.54,-1.26) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.72,-1.26) rectangle ++(0.155,-0.155);
-    \fill[ink] (0.90,-1.26) rectangle ++(0.155,-0.155);
-    \fill[ink!10] (1.08,-1.26) rectangle ++(0.155,-0.155);
-    \fill[ink] (1.26,-1.26) rectangle ++(0.155,-0.155);
-    \draw[alone, line width=1.8pt] (0,0.05) -- (0.695,0.05) (-0.05,0) -- (-0.05,-0.695);
-    \draw[team, line width=1.8pt] (0.72,0.05) -- (1.415,0.05) (-0.05,-0.72) -- (-0.05,-1.415);
-    \node[anchor=south, text=alone] at (0.35,0.08) {alone}; \node[anchor=south, text=team] at (1.07,0.08) {team};
-    \node[anchor=south, text=alone, rotate=90] at (-0.08,-0.35) {alone}; \node[anchor=south, text=team, rotate=90] at (-0.08,-1.07) {team};
+  \begin{scope}[shift={(4.50,-0.50)}]
+    \fill[stone] (0,0) rectangle (1.44,-1.44);
+    \foreach \i/\j in {0/0, 1/0, 3/0, 0/1, 1/1, 3/1, 2/2, 6/2, 0/3, 1/3, 3/3, 4/4, 5/4, 7/4, 4/5, 5/5, 7/5, 2/6, 6/6, 4/7, 5/7, 7/7} \fill[ink] (\i*0.18,-\j*0.18) rectangle ++(0.18,-0.18);
+    \draw[white, line width=1.2pt] (0.72,0) -- (0.72,-1.44) (0,-0.72) -- (1.44,-0.72);
+    \draw[alone, line width=1.8pt] (0,0.04) -- (0.71,0.04) (-0.04,0) -- (-0.04,-0.71);
+    \draw[team, line width=1.8pt] (0.73,0.04) -- (1.44,0.04) (-0.04,-0.73) -- (-0.04,-1.44);
+    \node[anchor=base, text=alone] at (0.36,0.09) {alone}; \node[anchor=base, text=team] at (1.08,0.09) {team};
+    \node[anchor=base, text=alone, rotate=90] at (-0.09,-0.36) {alone}; \node[anchor=base, text=team, rotate=90] at (-0.09,-1.08) {team};
   \end{scope}
-  \node[small, text width=1.85in] at (4.10,-2.03) {schematic; rows are first halves, columns second halves. Dark: all eight tests pass. Blocks: shared conventions};
+  \node[small, text width=1.88in] at (4.12,-2.10) {schematic; first halves in rows, second halves in columns; dark where all eight tests pass};
 \end{tikzpicture}

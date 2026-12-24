@@ -1,38 +1,25 @@
 % typefaces, by file name because the TeX engine brings its own fonts
 \usepackage[no-math]{fontspec}
-\setmainfont{texgyrepagella}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
-\setsansfont{SourceSansPro}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Semibold, ItalicFont=*-RegularIt, BoldItalicFont=*-SemiboldIt]
-\setmonofont{SourceCodePro}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Semibold, Scale=0.88]
+\setmainfont{EBGaramond}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-SemiBold, ItalicFont=*-Italic, BoldItalicFont=*-SemiBoldItalic]
+\setmonofont{lmmono10-regular.otf}[BoldFont=lmmonolt10-bold.otf, Scale=0.88]
 
-% colours and shapes that every figure shares: orange is always the author who works alone, blue the team
-\definecolor{alone}{HTML}{D1541A}
-\definecolor{team}{HTML}{1F6FB5}
-\definecolor{wrong}{HTML}{B01E55}
-\definecolor{ink}{HTML}{1F2933}
-\definecolor{grey}{HTML}{66707A}
-\definecolor{rule}{HTML}{CDD3D9}
-\definecolor{paper}{HTML}{F6F7F9}
-\colorlet{alonetint}{alone!7}
-\colorlet{teamtint}{team!7}
-\newcommand{\mono}{\ttfamily\fontsize{7.4}{9}\selectfont}
-\newcommand{\fig}{\sffamily\fontsize{8}{9.6}\selectfont\color{ink}}
-\newcommand{\key}[1]{\textbf{#1}}
+% colours and lines that every figure shares: orange is always the author who works alone, blue the team
+\definecolor{alone}{HTML}{B5541C}
+\definecolor{team}{HTML}{1F5490}
+\definecolor{wrong}{HTML}{8F1D3F}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{grey}{HTML}{5C5A55}
+\definecolor{rule}{HTML}{B9B5AB}
+\definecolor{stone}{HTML}{EFEDE7}
+\newcommand{\mono}{\ttfamily\fontsize{8.6}{10.2}\selectfont}
+\newcommand{\fig}{\fontsize{10}{11.4}\selectfont\color{ink}}
+\newcommand{\key}[1]{\textit{#1}}
 \tikzset{
-  figure/.style={x=1in, y=1in, line cap=round, line join=round, every node/.append style={inner sep=0pt, outer sep=0pt}},
+  figure/.style={x=1in, y=1in, line width=0.4pt, every node/.append style={inner sep=0pt, outer sep=0pt}},
   tl/.style={anchor=north west, align=flush left},
-  title/.style={tl, font=\sffamily\bfseries\fontsize{9}{10.8}\selectfont, text=ink},
-  small/.style={tl, font=\sffamily\fontsize{7.4}{8.8}\selectfont, text=grey},
+  title/.style={tl, font=\itshape\fontsize{11}{12}\selectfont, text=ink},
+  small/.style={tl, font=\fontsize{9.4}{10.6}\selectfont, text=grey},
   code/.style={tl, font=\mono, text=ink},
-  sheet/.style={fill=white, draw=rule, line width=0.5pt, rounded corners=2pt},
-  panel/.style={rounded corners=4pt},
-  flow/.style={-{Stealth[length=4.6pt,width=4pt]}, line width=0.8pt, draw=grey},
-  box/.style={minimum size=0.125in, rounded corners=1pt, line width=0.5pt},
+  sheet/.style={fill=white, draw=ink, line width=0.4pt},
+  flow/.style={-{Stealth[length=4.4pt,width=3pt]}, line width=0.4pt, draw=ink},
 }
-% a small neutral head for an agent: \agent{x}{y}{colour}
-\newcommand{\agent}[3]{%
-  \begin{scope}[shift={(#1,#2)}]
-    \draw[#3, line width=0.9pt] (0,0.095) -- (0,0.135);
-    \fill[#3] (0,0.145) circle[radius=0.014];
-    \fill[#3, rounded corners=2.2pt] (-0.095,-0.065) rectangle (0.095,0.095);
-    \fill[white] (-0.04,0.022) circle[radius=0.019] (0.04,0.022) circle[radius=0.019];
-  \end{scope}}
