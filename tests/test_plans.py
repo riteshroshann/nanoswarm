@@ -1,9 +1,11 @@
 """Every plan is well formed, hides its answers, and has a reference solution that follows its interfaces."""
 
+import re
 import sys
 
 import pytest
 
+import follow
 from merge import HERE, Sandbox, read_plans, works
 from swarm import read_files
 
@@ -46,15 +48,38 @@ def test_reference_solution(name, gold):
     assert not {m: answers[name, m] for m in plan.modules if not works(plan, m, answers[name, m])}
 
 
-def test_plain_plans_change_only_the_unit_of_some_demos():
+@pytest.mark.parametrize(("folder", "count"), [("plain", 5), ("turned", 9)])
+def test_changed_plans_differ_only_in_demos(folder, count):
     """the text for the agents differs in demo lines alone, and every new answer is an old one in another unit"""
-    plans, plain = read_plans(), read_plans(HERE / "plans" / "plain")
-    assert len(plain) == 5
-    for name, plan in plain.items():
-        old, new = (p.brief([]).splitlines() for p in (plans[name], plan))
-        changed = [(a, b) for a, b in zip(old, new, strict=True) if a != b]
-        assert changed
-        assert all(a.startswith("demo:") and b.startswith("demo:") for a, b in changed)
+    changed = read_plans(HERE / "plans" / folder)
+    assert len(changed) == count
+    for name, plan in changed.items():
+        lines = zip(PLANS[name].brief([]).splitlines(), plan.brief([]).splitlines(), strict=True)
+        pairs = [(a, b) for a, b in lines if a != b]
+        assert pairs
+        assert all(a.startswith("demo:") and b.startswith("demo:") for a, b in pairs)
+        assert plan.brief([], demos=False) == PLANS[name].brief([], demos=False)
         for m in plan.modules:
-            for a, b in zip(plans[name].expect[m].split(), plan.expect[m].split(), strict=True):
-                assert a == b or round(float(a) / float(b)) in (10, 100, 1000)
+            for a, b in zip(PLANS[name].expect[m].split(), plan.expect[m].split(), strict=True):
+                assert a == b or round(max(float(a) / float(b), float(b) / float(a))) in (10, 60, 100, 1000)
+
+
+def test_turned_plans_change_the_nouns_and_units_that_are_counted():
+    changed = read_plans(HERE / "plans" / "turned")
+    parts = {
+        (name, a.split()[0])
+        for name, plan in changed.items()
+        for a, b in zip(*(p.text.split("\n## ")[1:] for p in (PLANS[name], plan)), strict=True)
+        if a != b
+    }
+    assert parts == set(follow.WORDS) | set(follow.UNITS)
+    for (name, module), (_, noun) in follow.WORDS.items():
+        said = [w.replace("_", " ") for w in noun.split("|")]
+        text = changed[name].brief([]).lower()
+        assert sum(len(re.findall(rf"\b{w}\b", text)) for w in said) == 1, (module, noun)
+
+
+def test_takes_nouns_and_units():
+    assert follow.takes("def mean_stars(): pass", ("playlist", "opinions")) == (False, True)
+    assert follow.takes("OFF = {'student': 25, 'senior': 40}", ("trains", "railcards")) == (True, False)
+    assert follow.takes("OFF = {'student': 0.25, 'senior': 0.40}", ("trains", "railcards")) == (False, True)

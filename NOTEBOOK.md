@@ -346,3 +346,20 @@ Two controls with Opus on the 16 original plans. `calm` is `solo` with more word
 So the shift is not an effect of any change in the words. One prediction for Qwen4, written at 15:05, when 32 of its replies exist and none was checked for units:
 
 - (v) Over the 15 modules, its `fork` halves keep the unit of the plan more often than its `solo` programs.
+
+## Experiment 11: words or values, and no test at all
+
+Written on 24 December 2026 at 15:34, before any of these calls. Experiment 10 leaves three questions open.
+
+**Is it only good practice?** Cents and tenths are whole numbers, and good programmers like whole numbers. `plans/turned` turns the test the other way. The text and the original demo share a unit, and the changed demo asks for another one that nobody would choose without a reason: minutes to seconds, percent to a number between 0 and 1 (twice), grams to milligrams.
+
+**Does the agent copy the words of the test, or does it avoid work in the test?** In ten other modules of `plans/turned` the demo names the same thing with another noun ("rebate" for discount, "levy" for tax, "faction" for party). A new noun costs the demo nothing: it prints the same answer whatever the function is called. A new unit costs a conversion. An agent that copies words takes over both. An agent that makes its test easy takes over units only. `python follow.py` counts both. In all finished runs with the original demos `solo` uses none of the ten new nouns (0 of 320) and none of the four new units (0 of 128).
+
+**What does an agent do when there is no test?** `solo-bare` and `fork-bare` are the two main prompts with every demo line taken out of the plan and every sentence about demos taken out of the prompt.
+
+`turned`: 9 plans. `bare`: 16 plans. 8 `solo` runs and 4 `fork` runs per half, Opus and Sonnet. No answer is judged here, only the code is read. A call costs nothing beyond the subscription.
+
+- (w) **No test.** Over the 15 modules of Experiment 10, `solo-bare` Opus keeps the unit of the plan at least 0.25 more often than `solo` does (0.03).
+- (x) **No test, no split.** The difference between `fork-bare` and `solo-bare` in that count is smaller than the difference between `fork` and `solo` (0.32 for Opus).
+- (y) **Turned units.** `solo` Opus takes over the unit of the changed demo in at least half of the cases, and more often than `fork` does.
+- (z) **Values, not words.** For both models `solo` takes over the new nouns less often than the new units.

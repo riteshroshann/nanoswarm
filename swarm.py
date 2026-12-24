@@ -77,8 +77,16 @@ remaining modules are being written by the others at the same time.
 for each of them that your code needs, so that you can run your demos now. The stand-ins are thrown away when the \
 copies are put together, and the real modules replace them."""
 
-ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART, "guess": GUESS, "calm": CALM, "reword": REWORD}
-WHOLE = {"solo", "told", "calm"}  # arms that write every module
+# the two main prompts without any test: the demo lines are taken out of the plan too
+BARE = {
+    "solo-bare": SOLO.replace("\n\n{demos}", ""),
+    "fork-bare": FORK.replace("{demos} The", "The").replace(
+        "so that your demos run today", "so that your code runs today"
+    ),
+}
+
+ARMS = {"solo": SOLO, "fork": FORK, "told": TOLD, "part": PART, "guess": GUESS, "calm": CALM, "reword": REWORD} | BARE
+WHOLE = {"solo", "told", "calm", "solo-bare"}  # arms that write every module
 
 DEMOS = """Each demo file is a short script that uses its module to do what the module's demo line says and prints \
 only the answer."""
@@ -114,13 +122,15 @@ class Plan:
     def modules(self) -> list[str]:
         return list(self.uses)
 
-    def brief(self, pins: list[str]) -> str:
-        """what every agent sees: no answers, and only the pinned interfaces"""
+    def brief(self, pins: list[str], demos: bool = True) -> str:
+        """what every agent sees: no answers, only the pinned interfaces, and in two arms no demos"""
         lines, module = [], None
         for line in self.text.splitlines():
             if line.startswith("## "):
                 module = line[3:].split()[0]
-            if not line.startswith("expect:") and (module in pins or not line.startswith("interface:")):
+            if line.startswith("expect:") or (line.startswith("demo:") and not demos):
+                continue
+            if module in pins or not line.startswith("interface:"):
                 lines.append(line)
         return "\n".join(lines).strip()
 
@@ -136,8 +146,8 @@ def read_plan(path: str | Path) -> Plan:
 
 def prompt(plan: Plan, mine: list[str], agents: int, pins: list[str], arm: str, lang: str = "python") -> str:
     end, form = LANGS[lang]
-    files = ", ".join(f"`{m}.{end}`, `demo_{m}.{end}`" for m in mine)
-    head = ARMS[arm].format(plan=plan.brief(pins), files=files, agents=agents, demos=DEMOS)
+    files = ", ".join(f"`{m}.{end}`" if arm in BARE else f"`{m}.{end}`, `demo_{m}.{end}`" for m in mine)
+    head = ARMS[arm].format(plan=plan.brief(pins, arm not in BARE), files=files, agents=agents, demos=DEMOS)
     return head + "\n" + form.format(example=plan.modules[0])
 
 
@@ -232,7 +242,7 @@ def main() -> None:
     jobs = []
     for path in a.plans:
         plan = read_plan(path)
-        agents = 1 if a.arm in ("solo", "calm") else a.agents
+        agents = 1 if a.arm in WHOLE - {"told"} else a.agents
         pins = [m for m in plan.modules if a.pin == "all" or m in a.pin.split(",")]
         whole = a.arm in WHOLE
         shares = {tuple(b) for s in range(a.splits) for b in ([plan.modules] if whole else split(plan, agents, s))}
