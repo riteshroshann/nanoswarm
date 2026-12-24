@@ -652,3 +652,9 @@ Patches agree. The effect sits on the word in early layers and on the number and
 - (ww) **Failed.** `fork` minus `solo` towards the unit of the plan: +0.03, -0.07, -0.06 and -1.48 logits, higher in 8, 6, 7 and 4 of 14 (Qwen, Llama, Phi, Gemma).
 - (xx) **Mixed.** In the middle layer `told` lies beyond `part` in all four models (0.68 and 0.52, 0.90 and 0.30, 0.80 and 0.16, 0.90 and 0.50). The control prompts fall on the right sides in Qwen and Llama, `calm` misses narrowly in Phi (0.55), and in Gemma both are wrong (`calm` 0.60, `reword` 0.39). With (ww) lost, the direction has no behaviour to explain.
 - (yy) **Nothing to explain**, as (ww) failed.
+
+## Experiment 8, continued
+
+Written on 25 December 2026 at 00:45. 70 of the 448 replies existed, and none of them has been merged. The run goes on with the same model file, prompts and settings, now in this order: `solo` up to 8 runs per plan, then all of `fork`, then `solo` from 8 to 12. If it has to stop early, it is scored at the last finished step and the text says so. Predictions (g), (h), (i) and (v) stand as they were written.
+
+A pilot with a smaller model, for the record: Qwen3.5-4B on the first 12 problems of the `valid` part of CodeContests, 2 `solo` runs each, gave 1 program of 23 that passes at home. Small models cannot be merged this way.
