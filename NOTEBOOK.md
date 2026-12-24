@@ -84,3 +84,28 @@ To see whether the hosted model drifted between days, 4 solo programs per plan a
 **Reading, fixed in advance.** Above 0.50: this ingredient is enough to switch the dialect. Below 0.40: it is not. In between: undecided.
 
 **Prediction.** `told` ends above 0.50, because knowing about others changes how one writes. `part` ends below 0.40. If it is the other way round, the switch comes from writing a part, not from awareness of a team. If neither moves, only the combination matters.
+
+### Result
+
+24 December 2026, runs at commit 36486b8, scored at e1bd8f5 with `python dialect.py runs/claude-opus-5-6.jsonl runs/opus-told.jsonl runs/opus-part.jsonl` and `python dialect.py runs/claude-opus-5-6.jsonl again=runs/opus-again.jsonl`. New logs: `opus-told` (256 runs), `opus-part` (256), `opus-again` (128). Every demo passes at home in every arm.
+
+Survival when merged with an existing blind (`fork`) half, mean over 16 plans:
+
+| Half from | With a blind half | With its own kind |
+|---|---|---|
+| `solo` | 0.300 [0.158, 0.464] | 0.546 [0.401, 0.697] |
+| `told` | 0.587 [0.439, 0.735] | 0.625 [0.470, 0.777] |
+| `part` | 0.580 [0.430, 0.730] | 0.605 [0.452, 0.760] |
+| `fork` | 0.652 [0.499, 0.803] | same |
+
+Both new arms end above 0.50, so by the rule set in advance either ingredient is enough: being told about other engineers, or writing only a part. The prediction was right for `told` and **wrong for `part`**.
+
+The model did not drift. Fresh solo halves fit the older blind halves in 0.273 of merges, and fresh blind halves fit the older ones in 0.621.
+
+## Experiment 3: a second model, and a fix
+
+Written on 24 December 2026, before any of these calls.
+
+**Second model.** Sonnet 5.6, the same four arms, plans, split and run counts as Opus. Predictions: (a) a solo half fits a blind half at least 0.10 less often than the average of solo with solo and blind with blind, with a 95 percent interval over plans that excludes zero; (b) `told` and `part` halves both fit blind halves better than solo halves do; (c) `told` programs forecast the survival of blind pairs plan by plan with a smaller mean miss than `solo` programs. Point (c) was noticed in the Opus data after the fact, so Sonnet is its first real test.
+
+**Fix.** Opus blind teams of two and of eight on the same splits, with every interface written into the plan (`--pin all`). Prediction: survival above 0.95 at both widths.
