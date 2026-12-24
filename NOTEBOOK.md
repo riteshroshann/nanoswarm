@@ -658,3 +658,18 @@ Patches agree. The effect sits on the word in early layers and on the number and
 Written on 25 December 2026 at 00:45. 70 of the 448 replies existed, and none of them has been merged. The run goes on with the same model file, prompts and settings, now in this order: `solo` up to 8 runs per plan, then all of `fork`, then `solo` from 8 to 12. If it has to stop early, it is scored at the last finished step and the text says so. Predictions (g), (h), (i) and (v) stand as they were written.
 
 A pilot with a smaller model, for the record: Qwen3.5-4B on the first 12 problems of the `valid` part of CodeContests, 2 `solo` runs each, gave 1 program of 23 that passes at home. Small models cannot be merged this way.
+
+## Experiment 23: does the unit in the test split the authors?
+
+Written on 25 December 2026 at 01:10, before any call on the problems that are scored. So far the test was shown to set the unit, and not to cause the gap. Names drowned the answer. With signatures fixed, one plan (`courier`) still had a distance of 0.75, all of it silent, but few of our plans have a unit that crosses the cut.
+
+`money.py` takes the test part of GSM8K, word problems that people wrote for OpenAI, and keeps by rule the 33 whose answer is money and in which some amount is not a whole number of dollars. Module `prices` holds the amounts and `answer` works out the answer. Names and order are fixed. Every problem is written twice, and only the two test lines differ: they ask for dollars, the unit of the text, or for cents. Opus and then Sonnet, 8 solo programs and 8 team runs per half. The arms are the main `solo` and `fork` prompts, unchanged.
+
+A pilot on 10 problems of the train part, which are not used again: distance 0.00 with tests in dollars and 0.15 [0.01, 0.30] with tests in cents, all failures silent. In it we also saw team authors of `answer` guess the unit from the size of the number (`value if value >= 100 else value * 100`). The predictions, for Opus:
+
+- (kkk) With tests in cents the distance is at least 0.10 and its interval excludes zero.
+- (lll) With tests in dollars it stays below 0.03.
+- (mmm) The difference between the two excludes zero. This is the claim that the test causes a gap.
+- (nnn) At least 0.95 of the failed merges are silent.
+- (ooo) With tests in cents at least a third of the team authors of `answer` guess the unit (a fixed pattern, `SIZE` in `money.py`), and fewer than 0.05 of the solo authors do.
+- (ppp) For Sonnet (mmm) holds too.
