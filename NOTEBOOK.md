@@ -380,3 +380,29 @@ Written on 24 December 2026 at 15:36, before any of these calls.
 **14. Plans by another author.** All 16 plans were written with Opus. `author.py` lets Qwen4 write 20 plans on topics that are fixed in the script. Its answers are thrown away and replaced by what at least three of four Qwen4 solutions print. Plans without a clear answer for all eight demos are dropped by the script, and nobody edits or picks. Then Opus writes 8 `solo` programs and 8 `fork` halves of each side per plan.
 
 - (dd) On the plans that are left, the distance is positive with p below 0.05. It will be smaller than 0.30, because the author was not told to leave anything open on purpose.
+
+### Result of Experiment 11
+
+144 runs each in `runs/opus-turned.jsonl` and `runs/sonnet-turned.jsonl`, 256 each in `runs/opus-bare.jsonl` and `runs/sonnet-bare.jsonl`, none missing, finished at 15:44. `python units.py LOG` and `python follow.py LOG`.
+
+| Keeps the unit of the plan, 15 modules | Test visible | No test |
+|---|---|---|
+| Opus `solo` | 8 of 240 | 106 of 120 |
+| Opus `fork` | 42 of 120 | 57 of 60 |
+| Sonnet `solo` | 69 of 240 | 105 of 120 |
+| Sonnet `fork` | 48 of 120 | 50 of 60 |
+
+- (w) **Held.** The share rises from 0.03 to 0.88. Even the price list of the shop, which every run with a test stores in cents, is stored as 1.20 without one. The paper called cents an exception that owes nothing to the test. That is wrong: the word "cents" in the test wrote them.
+- (x) **Held.** The difference between `fork` and `solo` is 0.32 with the test and 0.07 without it for Opus, 0.11 and -0.04 for Sonnet. In this count, the author who works alone differs from the team member only because of the test.
+- (y) **Half held.** `solo` Opus takes over the new unit in 16 of 32 cases, exactly the half that was required, but `fork` does so in 8 of 16. The two halves are not a coin toss: percent becomes a fraction in every run, and minutes and grams never become seconds and milligrams, for both models and both arms (one Sonnet run aside). The demos of other modules in those two plans still ask for minutes and grams. So a test does not simply overwrite its module. This reading is an afterthought.
+- (z) **Held, but the idea behind it did not.** New nouns are taken over in 27 of 80 cases (0.34) against 0.50 for units by Opus, and in 35 of 80 (0.44) against 0.47 by Sonnet. A noun saves no work in the demo and is copied anyway, 62 times against 0 of 320 with the original demos. So the test also names functions. It wins every time where the text has no noun of its own ("how much a player gets", 24 of 24 "payout") and never against "average", "health" and the like (one or two exceptions for "party").
+
+## Experiment 15: tests after the code
+
+Written on 24 December 2026 at 15:47. One call was made before, to see that the script works. Its demos all passed, and it was merged with nothing.
+
+If the visible test separates solo code from team code, then hiding it while the interface is chosen should bring them together. `late.py` takes the finished code of `solo-bare` and `fork-bare`, freezes it, shows the plan with its demo lines, and asks for the demos in a new call. The arms are called `solo-late` and `fork-late`. The merge is judged as always. 8 `solo` programs and 8 halves per side, so `fork-bare` first gets 4 more runs per half. Opus and Sonnet.
+
+- (ee) For Opus the distance between `solo-late` and `fork-late` is below 0.15. With visible tests it is 0.30.
+- (ff) For Opus, mixed merges work at least 0.15 more often than the 0.30 with visible tests.
+- Whether blind teams get better is open. Without the word "cents" some authors may choose floats and others `Decimal`, and those two do not add.

@@ -15,6 +15,7 @@ import random
 import re
 import subprocess
 import urllib.request
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -212,6 +213,32 @@ def ask_claude(model: str, text: str) -> dict:
     return {"reply": answer["result"], "stop": answer["stop_reason"], "tokens": answer["usage"]["output_tokens"]}
 
 
+def ask_all(jobs: list[tuple[dict, str]], out: Path, slots: int, answer: Callable[[dict, str], dict]) -> None:
+    """logs every answer; after the first failure nothing more is asked, but every answer on its way is kept"""
+    random.Random(0).shuffle(jobs)  # so that a cut-off run is still a fair sample
+    out.parent.mkdir(parents=True, exist_ok=True)
+    failed: list[Exception] = []
+
+    def attempt(job: dict, text: str) -> dict | None:
+        if failed:
+            return None
+        try:
+            return answer(job, text)
+        except Exception as e:
+            failed.append(e)
+            return None
+
+    with ThreadPoolExecutor(slots) as pool, out.open("a", encoding="utf-8", newline="\n") as log:
+        asked = {pool.submit(attempt, job, text): job for job, text in jobs}
+        for n, future in enumerate(as_completed(asked), 1):
+            if reply := future.result():
+                print(json.dumps(asked[future] | reply), file=log, flush=True)
+                print(f"\r{n}/{len(jobs)}", end="", flush=True)
+    print()
+    if failed:
+        raise failed[0]
+
+
 def key(run: dict) -> tuple:
     """what makes two runs the same; early logs have no arm"""
     arm = run.get("arm", "solo" if run["agents"] == 1 else "fork")
@@ -254,30 +281,11 @@ def main() -> None:
                     job["lang"] = a.lang
                 if key(job) not in done:
                     jobs.append((job, prompt(plan, list(mine), agents, pins, a.arm, a.lang)))
-    random.Random(0).shuffle(jobs)  # so that a cut-off run is still a fair sample
 
-    out.parent.mkdir(parents=True, exist_ok=True)
-    failed: list[Exception] = []
+    def answer(job: dict, text: str) -> dict:
+        return ask_claude(a.model, text) if a.claude else ask(a.url, text, job["seed"], a.temperature, a.max_tokens)
 
-    def answer(job: dict, text: str) -> dict | None:
-        """after the first failure nothing more is asked, but every answer on its way is kept"""
-        if failed:
-            return None
-        try:
-            return ask_claude(a.model, text) if a.claude else ask(a.url, text, job["seed"], a.temperature, a.max_tokens)
-        except Exception as e:
-            failed.append(e)
-            return None
-
-    with ThreadPoolExecutor(a.slots) as pool, out.open("a", encoding="utf-8", newline="\n") as log:
-        asked = {pool.submit(answer, job, text): job for job, text in jobs}
-        for n, future in enumerate(as_completed(asked), 1):
-            if reply := future.result():
-                print(json.dumps(asked[future] | reply), file=log, flush=True)
-                print(f"\r{n}/{len(jobs)}", end="", flush=True)
-    print()
-    if failed:
-        raise failed[0]
+    ask_all(jobs, out, a.slots, answer)
 
 
 if __name__ == "__main__":
