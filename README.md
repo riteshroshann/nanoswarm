@@ -4,7 +4,7 @@
 
 ![One plan, one model, asked in two ways, and a merge that says 450 instead of 45](paper/example.png)
 
-The plan says 8.5 degrees. The test asks for tenths of a degree. Claude Opus 5.6, working alone, stores 85. The same model, told that others write the rest, stores 8.5. Both are correct and both pass. Merge half of one with half of the other and the average of a cool day is 450, with no error.
+The plan says 8.5 degrees. The test asks for tenths of a degree. Claude Opus 5.6, working alone, stores 85. The same model, told that others write the rest, stores 8.5. Both are correct and both pass. Merge half of one with half of the other and the average of a cool day prints as 450, and that script reports no error.
 
 This repository holds the experiment, all replies, and the paper: **[paper/paper.pdf](paper/paper.pdf)**.
 
@@ -14,11 +14,11 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 
 | Merges that pass every test | Opus 5.6 | Opus, in Rust | Sonnet 5.6 | Haiku 5.5 |
 |---|---|---|---|---|
-| alone + alone | 55% | 34% | 55% | 29% |
+| alone + alone | 55% | 34% | 55% | 28% |
 | team + team | 65% | 50% | 58% | 30% |
 | **one of each** | **30%** | **6%** | **38%** | **25%** |
 
-**The test is one cause, and it can be switched off.** Where plan and test use different units, Opus alone keeps the plan's unit in 8 of 128 modules. Without a test it does in 61 of 64, and with a test in the plan's unit in 63 of 64.
+**The test is one cause, and it can be switched off.** In eight modules the plan and the test use different units. There, Opus alone keeps the plan's unit in 8 of 128 cases. Without a test it does in 61 of 64, and with a test in the plan's unit in 63 of 64.
 
 ![How often code keeps the unit of the plan](paper/units.png)
 
@@ -28,7 +28,7 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 
 ![Who works with whom](paper/dialects.png)
 
-**Signatures remove the failures you would have noticed.** Sharing only names and arguments takes teams of eight from 36% to 83%, but about half of the failures that remain are wrong answers without an error. Add the unit and the return value, and every merge that we sampled works.
+**Signatures remove crashes better than wrong answers.** Sharing only names and arguments takes teams of eight from 36% to 83%, but about half of the failures that remain are wrong answers without an error, all in three plans. In one of them every merge used to crash, and the crash had hidden a wrong number. Add the unit and the return value, and every merge that we sampled works.
 
 ![How merges end, by what the agents shared](paper/contracts.png)
 

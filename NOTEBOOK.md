@@ -489,3 +489,13 @@ Signatures are a better contract than expected. They take away crashes more than
 The runs with an open-weights model (g to i, v) are not finished: 70 of 448 are in, and nothing is reported from them. Prediction (dd), on plans by another author, was not run.
 
 Correction to Experiment 15: the change of the distance is -0.09 [-0.21, 0.02] for Opus and -0.07 [-0.22, 0.10] for Sonnet. "About a third" is a point estimate, and both intervals include zero.
+
+## Corrections from an audit, 24 December 2026, 18:55
+
+Every sentence of the paper was checked again against the logs. What was wrong:
+
+- The merge in Figure 1 of the paper. `demo_averages.py` prints 450 without an error, but of the 128 merges of a solo first half with a team second half of `weather`, 112 crash in another module, 8 are silently wrong and 8 work.
+- (z): new nouns are not simply taken over "where the plan offers no noun of its own". `duration` is taken over in every solo run although the plan says "length". There is no simple rule. `payout` was 16 of 16 solo runs, not 24 of 24.
+- Experiment 17: the silent failures of eight agents with signatures (chess 0.72, courier 0.52, weather 0.10) are in other plans than those without a contract (pixels, kitchen, robot, library, garage, genome). In chess every merge crashed before.
+- `calm` adds two sentences, not three, and they are about the repository and the plan.
+- Opus and Sonnet: the difference between their distances is 0.109 [-0.039, 0.258], so "smaller for Sonnet" is not shown.

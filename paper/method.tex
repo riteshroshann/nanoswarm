@@ -5,22 +5,14 @@
   \node[title] at (4.10,0) {(c) Merge every pair and run it};
   % module graph
   \tikzset{module/.style={draw=ink, rounded corners=2pt, minimum height=0.19in, minimum width=0.64in, font=\sffamily\fontsize{6.4}{7}\selectfont}}
-  \foreach \n/\x/\y in {thermometer/0.80/-0.34, sirens/0.33/-0.88, heaters/0.33/-1.28, summaries/0.40/-1.92}
-    \node[module, fill=ink, text=white] (\n) at (\x,\y) {\n};
-  \foreach \n/\x/\y in {spreads/1.32/-0.76, averages/1.32/-1.12, nights/1.32/-1.48, trends/1.32/-1.92}
-    \node[module, fill=white, text=ink] (\n) at (\x,\y) {\n};
-  \begin{scope}[-{Stealth[length=3pt,width=2.6pt]}, line width=0.5pt, draw=grey!70]
-    \draw (thermometer) -- (sirens); \draw (heaters) -- (summaries);
-    \draw (thermometer.west) .. controls (-0.12,-0.50) and (-0.12,-1.0) .. (heaters.west);
-    \draw (sirens.east) .. controls (0.76,-1.1) and (0.76,-1.5) .. (summaries.north east);
+  \foreach \n/\y in {thermometer/-0.42, sirens/-0.90, heaters/-1.38, summaries/-1.86}
+    \node[module, fill=ink, text=white] (\n) at (0.34,\y) {\n};
+  \foreach \n/\y in {nights/-0.42, spreads/-0.90, averages/-1.38, trends/-1.86}
+    \node[module, fill=white, text=ink] (\n) at (1.32,\y) {\n};
+  \begin{scope}[-{Stealth[length=3.4pt,width=3pt]}, line width=0.8pt, draw=wrong]
+    \foreach \n in {nights, spreads, averages} \draw (thermometer.east) -- (\n.west);
+    \foreach \n in {spreads, averages} \draw (\n.west) -- (summaries.east);
   \end{scope}
-  \begin{scope}[-{Stealth[length=3pt,width=2.6pt]}, line width=0.8pt, draw=wrong]
-    \draw (thermometer) -- (spreads); \draw (thermometer) -- (averages.west);
-    \draw (thermometer) .. controls (0.86,-1.0) .. (nights.west);
-    \draw (averages.west) .. controls (0.9,-1.35) .. (summaries.20);
-    \draw (spreads.east) .. controls (1.86,-1.0) and (1.86,-2.2) .. (1.32,-2.16) .. controls (1.0,-2.14) .. (summaries.south east);
-  \end{scope}
-  \draw[line width=0.5pt, draw=grey!70, -{Stealth[length=3pt,width=2.6pt]}] (averages.east) .. controls (1.72,-1.3) and (1.72,-1.7) .. (trends.east);
   \node[small, text width=1.6in] at (0,-2.26) {first half (dark), second half (white), and the interfaces that \textcolor{wrong}{cross the cut}};
   % authors
   \foreach \y/\c/\t/\w/\d in {-0.26/alone/alonetint/alone/{writes all eight modules}, -1.24/team/teamtint/in a blind team/{writes one half, sees only the plan}} {

@@ -304,7 +304,7 @@ def style(ax, labels: list[str]) -> None:
     ax.set_yticks(range(len(labels)), labels)
     ax.invert_yaxis()
     ax.set_xlim(0, 1.02)
-    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0", "25%", "50%", "75%", "100%"])
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0", "0.25", "0.5", "0.75", "1"])
     ax.grid(axis="x", color="#e6e6e6", lw=0.6)
     ax.set_axisbelow(True)
     ax.tick_params(length=0, colors=GREY)
@@ -344,10 +344,10 @@ def draw_fit(shape: dict) -> None:
     style(ax, names)
     ax.set_yticks(places, names)
     ax.set_ylim(y - 0.6, -0.6)
-    ax.annotate("gap", (0.9, 0), ha="center", va="center", color=GREY, fontsize=8)
+    ax.annotate("distance", (0.9, 0), ha="center", va="center", color=GREY, fontsize=8)
     ax.set_xlim(0, 0.95)
-    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8], ["0", "20%", "40%", "60%", "80%"])
-    ax.set_xlabel("merges in which every test still passes", fontsize=8, color=GREY)
+    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8], ["0", "0.2", "0.4", "0.6", "0.8"])
+    ax.set_xlabel("share of merges in which every test still passes", fontsize=8, color=GREY)
     marks = [
         Line2D([], [], ls="", marker=m, color=c, ms=s, mec="white", label=name)
         for m, c, s, name in (
@@ -368,13 +368,13 @@ def draw_plans(by: dict) -> None:
             mixed, pure = by[f"{model} solo fork"][p], by[f"{model} fork fork"][p]
             ax.plot([mixed, pure], [i, i], color="#cccccc", lw=1.6, zorder=1)
             ax.plot(
-                pure, i, "o", color=BLUE, ms=6, mec="white", mew=0.8, label=None if i else "team half with team half"
+                pure, i, "o", color=BLUE, ms=8, mec="white", mew=0.8, label=None if i else "team half with team half"
             )
             ax.plot(
                 mixed,
                 i,
                 "D",
-                color=ORANGE,
+                color=INK,
                 ms=4.5,
                 mec="white",
                 mew=0.6,
@@ -382,7 +382,7 @@ def draw_plans(by: dict) -> None:
             )
         style(ax, order)
         ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
-    fig.supxlabel("merges in which every test still passes", fontsize=8, color=GREY)
+    fig.supxlabel("share of merges in which every test still passes", fontsize=8, color=GREY)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
     fig.savefig("paper/plans.pdf")
 
@@ -390,7 +390,7 @@ def draw_plans(by: dict) -> None:
 def draw_contracts(by: dict) -> None:
     """how merges end when the agents share nothing, only signatures, or whole interface lines"""
     rows = {"none": "nothing", "signatures": "signatures only", "reference": "signatures, units\nand return values"}
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 1.75), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.0), sharey=True, layout="constrained")
     for ax, n in zip(axes, (2, 8), strict=True):
         for i, k in enumerate(rows):
             left = 0.0
@@ -401,15 +401,21 @@ def draw_contracts(by: dict) -> None:
                 (silent, WRONG, "white"),
             ):
                 ax.barh(i, value, left=left, height=0.62, color=color, edgecolor="white", lw=1)
-                if value > 0.07:
-                    ax.annotate(
-                        f"{value:.0%}", (left + value / 2, i), ha="center", va="center", color=ink, fontsize=7.5
-                    )
+                if value > 0.004:  # a label that does not fit stands above its bar
+                    if value > 0.12:
+                        x, y, align = left + value / 2, i, "center"
+                    else:
+                        x, y, align, ink = (
+                            (left, i - 0.44, "left", WRONG)
+                            if color == WRONG
+                            else (left + 0.75 * value, i - 0.44, "right", GREY)
+                        )
+                    ax.annotate(f"{value:.2f}", (x, y), ha=align, va="center", color=ink, fontsize=7.5)
                 left += value
         style(ax, list(rows.values()))
         ax.grid(visible=False)
         ax.set_xticks([])
-        ax.set_ylim(2.5, -0.5)
+        ax.set_ylim(2.45, -0.65)
         ax.set_title(f"{n} blind agents", loc="left", fontsize=9, color=INK)
     marks = [
         Rectangle((0, 0), 1, 1, color=c, label=name)
