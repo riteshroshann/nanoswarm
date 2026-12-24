@@ -499,3 +499,16 @@ Every sentence of the paper was checked again against the logs. What was wrong:
 - Experiment 17: the silent failures of eight agents with signatures (chess 0.72, courier 0.52, weather 0.10) are in other plans than those without a contract (pixels, kitchen, robot, library, garage, genome). In chess every merge crashed before.
 - `calm` adds two sentences, not three, and they are about the repository and the plan.
 - Opus and Sonnet: the difference between their distances is 0.109 [-0.039, 0.258], so "smaller for Sonnet" is not shown.
+
+## Experiment 18: problems that other people wrote
+
+Written on 24 December 2026, before any call on these problems. The plans so far were written with Opus for this project. CodeContests (DeepMind, Li et al. 2022, CC BY 4.0) holds programming problems by Codeforces authors with hidden tests. `contests.py` takes its test part by fixed rules (rating up to 2000, no pictures, one right answer, at least three tests that fit the sandbox), which leaves 62 problems, and cuts all of them in the same way: `reader` turns the input into data, `solver` works out the answer. The rule and the two sentences about the modules are ours, the problems and the tests are not. The model has probably seen many of these problems, but not cut in this way.
+
+A trial on the first 6 problems of the valid part, 4 runs each, is not counted: distance 0.54. Solo readers were called `read_cases` in 20 of 24 runs, blind team readers `read_input` in 24 of 24.
+
+Opus, 4 runs per problem and share. About 2,200 calls through the Claude Code login.
+
+- (pp) Names open: the distance between `solo` and `fork` is above 0.30, with an interval above zero.
+- (qq) Team readers have the same function name more often than solo readers, and fit each other at least as often.
+- (rr) With the name fixed to `read()`, the distance is below 0.10: most of the effect here is the name.
+- (ss) `told`, which hears of a team and writes everything, is further from `solo` than `part`, which writes one module and hears of nobody. This is the test of "it thinks of its reader".
