@@ -31,10 +31,10 @@ from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
-import torch
+import torch  # pyright: ignore[reportMissingImports]
 
 os.environ["USE_HUB_KERNELS"] = "NO"  # or transformers downloads code and runs it
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer  # pyright: ignore[reportMissingImports]
 
 from contests import problems
 from contests import prompt as ask

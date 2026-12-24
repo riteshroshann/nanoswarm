@@ -18,7 +18,9 @@ import json
 import re
 import subprocess
 import sys
+from copy import deepcopy
 from dataclasses import dataclass
+from io import TextIOWrapper
 from pathlib import Path
 
 import numpy as np
@@ -156,9 +158,12 @@ def used(tests: str) -> set[str]:
     return names | {a.name for n in nodes if isinstance(n, ast.ImportFrom) for a in n.names}
 
 
-def call(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+type Function = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+def call(node: Function) -> str:
     """names and defaults, but no types, because a type can name a class of the other module"""
-    args = ast.parse(ast.unparse(node)).body[0].args
+    args = deepcopy(node.args)
     for a in [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]:
         if a:
             a.annotation = None
@@ -171,15 +176,16 @@ def make(node: ast.ClassDef) -> str:
     for n in node.body:
         if isinstance(n, ast.FunctionDef) and n.name == "__init__":
             return call(n).replace("__init__", node.name, 1)
-    fields = [n for n in node.body if isinstance(n, ast.AnnAssign) and not n.target.id.startswith("_")]
-    return f"{node.name}({', '.join(n.target.id + (f'={ast.unparse(n.value)}' if n.value else '') for n in fields)})"
+    fields = [(ast.unparse(n.target), n.value) for n in node.body if isinstance(n, ast.AnnAssign)]
+    shown = [name + (f"={ast.unparse(value)}" if value else "") for name, value in fields if not name.startswith("_")]
+    return f"{node.name}({', '.join(shown)})"
 
 
 def about(source: str, names: set[str]) -> str:
     """the docstrings of a module, with names only for what the tests name"""
     tree, items = ast.parse(source), []
 
-    def add(node: ast.AST, shown: bool, title: str) -> None:
+    def add(node: Function | ast.ClassDef, shown: bool, title: str) -> None:
         doc = ast.get_docstring(node) or ""
         if shown or (doc and not node.name.startswith("_")):
             items.append(
@@ -197,7 +203,9 @@ def about(source: str, names: set[str]) -> str:
     text = "\n".join(items)
     constants = []
     for node in tree.body:
-        target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
+        if not isinstance(node, (ast.Assign, ast.AnnAssign)) or not node.value:
+            continue
+        target = node.targets[0] if isinstance(node, ast.Assign) else node.target
         if isinstance(target, ast.Name) and target.id in names | (words(text) if target.id.isupper() else set()):
             constants.append(f"- `{target.id} = {ast.unparse(node.value)}`")
     return "\n".join([ast.get_docstring(tree) or "", "", *constants, text]).strip()
@@ -428,7 +436,8 @@ def score(log: Path, only: list[str]) -> None:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    if isinstance(sys.stdout, TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     match sys.argv[1:]:
         case ["clone"]:
             clone()

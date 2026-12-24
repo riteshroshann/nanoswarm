@@ -65,7 +65,7 @@ exec(compile({solver!r}, "solver.py", "exec"), {{"__name__": "__main__"}})
 
 
 def fetch() -> None:
-    import pyarrow.parquet as pq  # only needed here
+    import pyarrow.parquet as pq  # pyright: ignore[reportMissingImports], only needed here
 
     out = []
     for part, name in PARTS.items():

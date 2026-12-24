@@ -16,6 +16,7 @@ package = false
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
@@ -25,4 +26,4 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PTH"]
 
 [tool.basedpyright]
 typeCheckingMode = "standard"
-exclude = [".venv", "sandbox.py"]
+exclude = [".venv", "sandbox.py", "src"]
