@@ -60,7 +60,7 @@ def test_each_arm_changes_only_what_it_should():
     extra = swarm.GUESS.removeprefix(swarm.FORK)
     assert extra.count(".") == 1
     assert text["guess"].replace(extra, "") == text["fork"]
-    assert {a for a, t in text.items() if "demo_loyalty.py" in t} == {"solo", "told"}
+    assert {a for a, t in text.items() if "demo_loyalty.py" in t} == swarm.WHOLE
 
 
 def test_logs_are_plain_json():
