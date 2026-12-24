@@ -395,7 +395,7 @@ Written on 24 December 2026 at 15:36, before any of these calls.
 - (w) **Held.** The share rises from 0.03 to 0.88. Even the price list of the shop, which every run with a test stores in cents, is stored as 1.20 without one. The paper called cents an exception that owes nothing to the test. That is wrong: the word "cents" in the test wrote them.
 - (x) **Held.** The difference between `fork` and `solo` is 0.32 with the test and 0.07 without it for Opus, 0.11 and -0.04 for Sonnet. In this count, the author who works alone differs from the team member only because of the test.
 - (y) **Half held.** `solo` Opus takes over the new unit in 16 of 32 cases, exactly the half that was required, but `fork` does so in 8 of 16. The two halves are not a coin toss: percent becomes a fraction in every run, and minutes and grams never become seconds and milligrams, for both models and both arms (one Sonnet run aside). The demos of other modules in those two plans still ask for minutes and grams. So a test does not simply overwrite its module. This reading is an afterthought.
-- (z) **Held, but the idea behind it did not.** New nouns are taken over in 27 of 80 cases (0.34) against 0.50 for units by Opus, and in 35 of 80 (0.44) against 0.47 by Sonnet. A noun saves no work in the demo and is copied anyway, 62 times against 0 of 320 with the original demos. So the test also names functions. It wins every time where the text has no noun of its own ("how much a player gets", 24 of 24 "payout") and never against "average", "health" and the like (one or two exceptions for "party").
+- (z) **Held, but the idea behind it did not.** New nouns are taken over in 27 of 80 cases (0.34) against 0.50 for units by Opus, and in 35 of 80 (0.44) against 0.47 by Sonnet. A noun saves no work in the demo and is copied anyway, 62 times against 0 of 320 with the original demos. So the test also names functions. It wins every time where the text has no noun of its own ("how much a player gets", 24 of 24 "payout") and almost never against "average", "health", "party" or "DNA" (4 of 96).
 
 ## Experiment 15: tests after the code
 
@@ -406,3 +406,29 @@ If the visible test separates solo code from team code, then hiding it while the
 - (ee) For Opus the distance between `solo-late` and `fork-late` is below 0.15. With visible tests it is 0.30.
 - (ff) For Opus, mixed merges work at least 0.15 more often than the 0.30 with visible tests.
 - Whether blind teams get better is open. Without the word "cents" some authors may choose floats and others `Decimal`, and those two do not add.
+
+### Result of Experiment 15, Opus
+
+384 runs in `runs/opus-late.jsonl`. 2,039 of 2,048 demos pass when they are written after the code. `python geometry.py runs/opus-late.jsonl --arms solo-late fork-late`.
+
+| Opus, two halves | Test visible | Test after the code |
+|---|---|---|
+| solo with solo | 0.55 | 0.494 [0.335, 0.664] |
+| solo with team | 0.30 | 0.326 [0.196, 0.466] |
+| team with team | 0.65 | 0.581 [0.430, 0.728] |
+| distance | 0.30 | 0.211 [0.136, 0.288] |
+
+- (ee) **Failed.** The distance falls to 0.21, not below 0.15.
+- (ff) **Failed.** Mixed merges work 0.03 more often, not 0.15.
+
+So hiding the test repairs the units and does not repair the merge. In mixed merges that fail, about two thirds call a function that does not exist, with a visible test (0.68) and without one (0.64). The names differ for another reason than the test.
+
+## Experiment 16: whose words?
+
+Written on 24 December 2026 at 18:05. Reading the names that differ in the Opus runs suggests a reason: solo code says `path`, `seconds`, `owed`, and team code says `follow`, `time_spent`, `owes`, which are words of the plan ("follows the robot", "how much time a listener has spent", "what a member owes"). `names.py` measures it. The measure was made and tuned on `runs/claude-opus-5-6.jsonl` only, where the share of names made of the plan's words is 0.09 higher for team members, so that number is a discovery and not a test. No other log was looked at. If the reason is right, then authors who write for others stay with the document that all of them share, in units and in names, and the same measure must show it in the other finished runs:
+
+- (gg) Sonnet: `fork` above `solo`, interval above zero.
+- (hh) Opus in Rust: `fork` above `solo`.
+- (ii) Opus without a test (`fork-bare` against `solo-bare`): `fork` still above `solo`, because the test is not the reason here.
+- (jj) Opus `told` and `part`: both above `solo`.
+- (kk) Haiku, whose runs are not finished: `fork` above `solo`.

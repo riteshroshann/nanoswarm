@@ -1,0 +1,31 @@
+% Figure 1: real code from runs/claude-opus-5-6.jsonl, plan weather; the merged averages prints 450 on day 2
+\begin{tikzpicture}[
+  x=1in, y=1in, font=\footnotesize,
+  head/.style={anchor=north west, inner sep=0pt, font=\footnotesize\bfseries},
+  body/.style={anchor=north west, inner sep=0pt, align=left},
+  code/.style={anchor=north west, inner sep=0pt, align=left, font=\ttfamily\scriptsize},
+  flow/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, color=grey}]
+  % what every agent reads
+  \node[head] at (0,0) {Every agent reads};
+  \node[body, text width=1.42in] at (0,-0.24) {\textcolor{grey}{plan}\\[1pt] ``Holds the temperatures [\dots] in degrees: \textbf{8.5}, \textbf{15.0} and \textbf{11.0} on the first day''};
+  \node[body, text width=1.42in] at (0,-1.22) {\textcolor{grey}{test}\\[1pt] ``print the temperature at noon on the third day, in \textbf{tenths of a degree}''};
+  % two authors
+  \draw[flow] (1.50,-0.72) -- (1.74,-0.42);
+  \draw[flow] (1.50,-1.12) -- (1.74,-1.42);
+  \draw[alone, line width=2pt] (1.84,0.02) -- (1.84,-0.86);
+  \node[head, text=alone] at (1.94,0) {Works alone};
+  \node[code] at (1.94,-0.20) {\# thermometer.py\\1: (\textbf{85}, \textbf{150}, \textbf{110}),};
+  \node[code] at (1.94,-0.53) {\# its test\\print(noon)};
+  \draw[team, line width=2pt] (1.84,-1.04) -- (1.84,-1.88);
+  \node[head, text=team] at (1.94,-1.06) {Works in a blind team};
+  \node[code] at (1.94,-1.26) {\# thermometer.py\\1: (\textbf{8.5}, \textbf{15.0}, \textbf{11.0}),};
+  \node[code] at (1.94,-1.59) {\# its test\\print(round(noon * 10))};
+  \draw[flow] (3.62,-0.42) -- (3.86,-0.72);
+  \draw[flow] (3.62,-1.42) -- (3.86,-1.12);
+  % the merge
+  \node[head] at (3.97,0) {Merge the two};
+  \node[body, text width=1.55in] at (3.97,-0.24) {The thermometer of the \textcolor{alone}{\textbf{solo}} author under the averages of the \textcolor{team}{\textbf{team}} member:};
+  \node[code] at (3.97,-0.84) {\$ python demo\_averages.py};
+  \node[anchor=north west, inner sep=0pt, font=\ttfamily\LARGE\bfseries] at (3.97,-1.03) {450};
+  \node[body, text width=1.5in] at (3.97,-1.36) {The right answer is \textbf{45}. Nothing crashes, and both authors passed all of their own tests.};
+\end{tikzpicture}
