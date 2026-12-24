@@ -546,3 +546,21 @@ Opus, 8 solo programs and 8 team runs per module, 144 calls. Six cases are too f
 - New, `names`: in Experiment 18, Opus calls the reader's function `read_cases` alone and `read_input` in a team. That is one token, on 62 problems instead of 16 plans. `inside.py names` takes the first 40, finds the direction on 28 and tries it on 12.
 - (bbb) In at least two of the four open models the lean towards `input` is higher under `told` than under `solo`, on at least three quarters of the problems.
 - (ccc) In those models, adding the direction to `solo` moves the lean towards `input` more than a random direction does, at the best layer and at its neighbours.
+
+### Result of Experiment 18
+
+1,240 replies in `runs/contests.jsonl` and 744 in `runs/contests-named.jsonl`, all from `claude-opus-5-6` through the Claude Code login, `python contests.py score LOG`. In five problems nearly every program fails at home in every arm, because they have several right answers or need a dialogue. They drop out.
+
+- (pp) **Held.** 57 problems: solo with solo 0.817, team with team 1.000 (912 of 912 merges), distance 0.444 [0.388, 0.502], p = 0.00005. A team reader works with a solo solver in 0.11 of merges, a solo reader with a team solver in 0.82, because many team solvers search the reader for a function that they can call.
+- (qq) **Held.** `read_input` in 243 of 248 team readers. Solo readers: `read_cases` 182, `read` 41 of 237.
+- (rr) **Failed, narrowly.** With the name fixed to `read()`, the distance is 0.125 [0.072, 0.187], p = 0.00005. Most of the effect is the name, the rest is the shape of the data.
+- (ss) **Held.** `told` 0.839 [0.789, 0.885], `part` 0.670 [0.594, 0.743]. `read_input` in 235 of 236 programs of `told` and in 190 of 248 readers of `part`. On the 16 plans both cues were equally strong. Here the cue of other people alone is enough and is the stronger one.
+
+### Result of Experiment 20
+
+144 runs in `runs/repos.jsonl`, `python repos.py score`. Every B passes at home, 96 of 96.
+
+- (zz) **Failed.** The distance is between -0.08 and 0.00 in all six cases. There is no gap between solo and team authors here.
+- (aaa) **Held.** 6 of 56 merges of two solo halves in `dedup` are silently wrong.
+
+Two things happen instead. In `presentation`, `database` and `filters` the docstrings say enough and nearly every merge works. In `dedup`, `pairs` and `sweep` solo halves often do not fit each other (20, 26 and 40 of 56), but team halves always do, because no team author of B imports A. They write the work of A again inside B. Over the six cases 14 of 48 team authors of B use A, against 48 of 48 solo authors. In the 16 plans team authors import the other half in 660 of 704 cases. The scorer was changed after the first case was seen, to test such a B next to the upstream A.

@@ -116,8 +116,11 @@ def ends(merges: list[tuple[list, str, str]], sandbox: Sandbox) -> list[str]:
     return out
 
 
-def tables(log: str, part: str, sandbox: Sandbox) -> dict[str, Table]:
-    """every solver that passes with the reader it was written with, against every reader; one table per problem"""
+def tables(log: str, part: str, sandbox: Sandbox) -> tuple[dict[str, Table], dict[str, dict]]:
+    """
+    Every solver that passes with the reader it was written with, against every reader; one table per problem. And for
+    every arm how many pass at home and what the functions of the readers are called.
+    """
     tests = {name: p["tests"] for name, p in problems(part).items()}
     runs = []
     for line in Path(log).read_text(encoding="utf-8").splitlines():
@@ -129,19 +132,21 @@ def tables(log: str, part: str, sandbox: Sandbox) -> dict[str, Table]:
     right = [r for r, end in zip(whole, home, strict=True) if end == "works"]
     # a reader that was written on its own has no test at home
     left = [r for r in runs if "reader" in r.mine and "reader" in r.files and (r in right or r.mine == ["reader"])]
+    arms = {}
     for arm in dict.fromkeys(r.arm for r in runs):
         names = Counter(
             n for r in left if r.arm == arm for n in re.findall(r"^def ([a-z]\w*)", r.files["reader"], re.M)
         )
         passed, tried = (sum(r.arm == arm for r in some) for some in (right, whole))
         print(f"{arm}: {passed} of {tried} pass at home; functions of the reader: {names.most_common(5)}")
+        arms[arm] = {"passed": passed, "tried": tried, "names": dict(names.most_common(5))}
 
     sides = {p: ([r for r in left if r.problem == p], [r for r in right if r.problem == p]) for p in tests}
     pairs = [
         (tests[p], a.files["reader"], b.files["solver"]) for p, (one, two) in sides.items() for a in one for b in two
     ]
     end = iter(ends(pairs, sandbox))
-    return {
+    grids = {
         p: Table(
             np.array([[next(end) for _ in two] for _ in one], dtype="<U7").reshape(len(one), len(two)),
             np.array([r.arm for r in one]),
@@ -151,10 +156,12 @@ def tables(log: str, part: str, sandbox: Sandbox) -> dict[str, Table]:
         )
         for p, (one, two) in sides.items()
     }
+    return grids, arms
 
 
 def score(log: str, part: str) -> None:
-    every = tables(log, part, Sandbox())
+    every, arms = tables(log, part, Sandbox())
+    out: dict = {"arms": arms, "pairs": {}}
     for arm in KINDS[1:]:
         full = [
             t for t in every.values() if all((side == g).sum() > 1 for side in (t.left, t.right) for g in ("solo", arm))
@@ -165,11 +172,15 @@ def score(log: str, part: str) -> None:
         fit = {(x, y): np.array([t.fit(x, y) for t in full]) for x in ("solo", arm) for y in ("solo", arm)}
         for (x, y), value in fit.items():
             cells = np.concatenate([t.between(x, y) for t in full])
-            count = ", ".join(f"{end} {(cells == end).sum()}" for end in ("works", "crash", "silent"))
+            count = {end: int((cells == end).sum()) for end in ("works", "crash", "silent")}
             print(f"  reader {x}, solver {y}: {interval(value)}  {count}")
         pure, mixed = fit["solo", "solo"] + fit[arm, arm], fit["solo", arm] + fit[arm, "solo"]
         p = chance(full, "solo", arm, np.random.default_rng(0))
         print(f"  distance {interval((pure - mixed) / 2)}  p {' '.join(f'{v:.5f}' for v in p)}")
+        per = {f"{x} {y}": [round(float(v), 4) for v in value] for (x, y), value in fit.items()}
+        out["pairs"][arm] = {"per problem": per, "p": p[0]}
+    path = Path("results") / f"{Path(log).stem}.json"
+    path.write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
 
 
 def main() -> None:

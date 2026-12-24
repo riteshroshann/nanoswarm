@@ -384,12 +384,12 @@ def uses(case: Case, source: str) -> bool:
 
 def score(log: Path, only: list[str]) -> None:
     """
-    B must pass with the A of its own reply, or with the real A if it brings none. `uses A` counts the B that import A at
-    all; the others do its work themselves. An A that a team member wrote has no test at home, so a bad one counts as
-    a merge that fails. That lowers both kinds of merge with this A and so does not make a distance out of nothing.
+    B must pass with the A of its own reply, or with the real A if it brings none. `uses A` counts the B that import A;
+    the others do its work themselves. An A that a team member wrote has no test at home, so a bad one counts as a merge
+    that fails. That lowers both kinds of merge with this A and so does not make a distance out of nothing.
     """
     runs = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
-    tables = []
+    tables, out = [], {}
     for name, case in ((n, c) for n, c in CASES.items() if n in only or not only):
         mine = [(r["arm"], r["part"], read_reply(case, r["reply"])) for r in runs if r["plan"] == name]
         real = {case.a: read(case.path(case.a))}
@@ -416,8 +416,15 @@ def score(log: Path, only: list[str]) -> None:
             line += f" | distance {far:.2f}"
             tables.append((far, table))
         print(line, flush=True)
+        ends = {
+            f"{x} {y}": {e: int((got == e).sum()) for e in ("works", "crash", "silent")}
+            for (x, y), got in cells.items()
+        }
+        out[name] = {"repo": case.repo, "passed": passed, "uses": lean, "ends": ends}
     p = chance([t for _, t in tables], "solo", "fork", np.random.default_rng(0))
     print(f"mean distance {np.mean([d for d, _ in tables]):.3f} over {len(tables)} cases, p {p[0]:.5f}")
+    if not only:
+        Path("results/repos.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
 
 
 def main() -> None:
