@@ -10,6 +10,7 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
 
 from results import BLUE, GREY, INK, ORANGE, SLATE, Cell, mean, save
 
@@ -19,6 +20,26 @@ ARMS = {
     "told": "writes everything,\nhears of a team",
     "fork": "blind team",
 }
+
+
+MODELS = {"coder": "Qwen2.5-Coder 7B", "gemma": "Gemma 3 4B", "phi": "Phi-4-mini", "llama": "Llama 3.2 3B"}
+MARKS = dict(zip(MODELS, "osD^", strict=True))
+CUTS = {
+    "number": "the number",
+    "number, line": "+ its line of code",
+    "number, line, file name": "+ the file name",
+    "number, line, file name, request": "+ the request",
+    "control": "control: other text",
+}
+PLACES = {
+    "number": "the number",
+    "line": "its line of code",
+    "file name": "the file name",
+    "request": "the request",
+    "rest of the plan": "rest of the plan",
+    "word": "the word",
+}
+LATE = 2 / 3  # where a direction is read: the mean over the last third of the layers
 
 
 def read(name: str) -> dict:
@@ -81,6 +102,56 @@ def draw_outside(free: dict, named: dict) -> None:
     save(fig, "outside", picture=True)
 
 
+def left(cases: list[dict], cut: str) -> float:
+    """the part of the effect that survives a cut, over all modules"""
+    whole = sum(a - b for a, b in (c["lean"] for c in cases))
+    return sum(a - b for a, b in (c["cut"][cut] for c in cases)) / whole
+
+
+def patched(cases: list[dict]) -> np.ndarray:
+    """the part of the effect that comes back, for every group of positions and layer"""
+    whole = sum(a - b for a, b in (c["lean"] for c in cases))
+    zero = [0.0] * len(cases[0]["depth"])
+    return np.array([np.sum([c["patch"].get(g, zero) for c in cases], axis=0) / whole for g in PLACES])
+
+
+def placed(found: dict, arm: str) -> float:
+    """where a prompt lies between solo, 0, and the blind team, 1, on groups that did not give the direction"""
+    lines = np.array([c["place"][arm] for c in found["choices"] if c["test"]])
+    return float(lines[:, int(LATE * lines.shape[1]) :].mean())
+
+
+def draw_inside(unit: dict[str, list[dict]], name: dict[str, dict]) -> None:
+    fig, (one, two, three) = plt.subplots(1, 3, figsize=(5.5, 2.45), layout="constrained", width_ratios=[1, 1.05, 1])
+    for m, mark in MARKS.items():
+        style = {"marker": mark, "ls": "", "ms": 5, "mec": "white", "mew": 0.6, "alpha": 0.95}
+        color = INK if m == "coder" else GREY
+        one.plot([left(unit[m], c) for c in CUTS], range(len(CUTS)), color=color, label=MODELS[m], **style)
+        arms = ["calm", "part", "told", "reword"]
+        three.plot([placed(name[m], a) for a in arms], range(len(arms)), color=color, **style)
+    one.set_yticks(range(len(CUTS)), list(CUTS.values()))
+    one.axhline(len(CUTS) - 1.5, color="#e6e6e6", lw=0.8)
+    three.set_yticks(range(4), ["two more sentences", "writes one half", "hears of a team", "team, reworded"])
+    for ax, title in ((one, "Left after a cut"), (three, "From solo to team")):
+        ax.invert_yaxis()
+        bare(ax, title)
+        ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
+        ax.grid(axis="x", color="#e6e6e6", lw=0.6)
+    grid = patched(unit["coder"])
+    two.imshow(grid, cmap=LinearSegmentedColormap.from_list("ink", ["#f1f3f5", INK]), vmin=0, vmax=1, aspect="auto")
+    for (y, x), v in np.ndenumerate(grid):
+        if v > 0.15:
+            two.text(
+                x, y, f"{v:.1f}".lstrip("0"), ha="center", va="center", fontsize=6, color="white" if v > 0.5 else INK
+            )
+    two.set_yticks(range(len(PLACES)), list(PLACES.values()))
+    two.set_xticks(range(grid.shape[1]), [str(d) for d in unit["coder"][0]["depth"]])
+    bare(two, "Brought back by a patch")
+    two.set_xlabel("layer", fontsize=7.5, color=GREY)
+    fig.legend(loc="outside lower center", ncols=4, frameon=False, fontsize=7.5, handletextpad=0.1)
+    save(fig, "inside", picture=True)
+
+
 def main() -> None:
     mpl.rcParams |= {"font.family": "Arial", "font.size": 8, "pdf.fonttype": 42}
     free, named = read("contests"), read("contests-named")
@@ -90,13 +161,16 @@ def main() -> None:
         out[name] = f"{cell[0]:.2f}"
         out[f"{name}CI"] = f"{cell[0]:.2f} [{cell[1]:.2f}, {cell[2]:.2f}]"
 
-    for prefix, log in (("Out", free), ("OutNamed", named)):
+    for prefix, log in (("Out", free), ("OutNamed", named), ("OutSonnet", read("contests-sonnet"))):
         for arm, pair in log["pairs"].items():
             put(f"{prefix}{arm.title()}Distance", distance(pair, arm))
             for cell, name in ((f"{arm} {arm}", "Pure"), (f"{arm} solo", "Reader"), (f"solo {arm}", "Solver")):
                 put(f"{prefix}{arm.title()}{name}", mean(pair["per problem"][cell]))
         put(f"{prefix}Solo", mean(log["pairs"]["fork"]["per problem"]["solo solo"]))
     draw_outside(free, named)
+    unit = {m: read(f"inside/{m}-unit")["unit"] for m in MODELS}
+    name = {m: read(f"inside/{m}-names")["names"] for m in MODELS}
+    draw_inside(unit, name)
     text = "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in out.items())
     Path("paper/outside.tex").write_text(text, encoding="utf-8", newline="\n")
     print(text)
