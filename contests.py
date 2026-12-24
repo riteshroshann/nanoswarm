@@ -8,6 +8,8 @@ with hidden tests (Li et al. 2022, CC BY 4.0). Every problem is cut by one rule.
     uv run python contests.py ask fork --model claude-opus-5-6 --out runs/contests.jsonl
     uv run python contests.py ask fork --named --model claude-opus-5-6 --out runs/contests-named.jsonl
     uv run python contests.py score runs/contests.jsonl
+
+With `--url http://127.0.0.1:8137` the replies come from a local llama.cpp server and `--model` is only a label.
 """
 
 import argparse
@@ -24,7 +26,7 @@ import numpy as np
 from dialect import interval
 from geometry import Table, chance
 from merge import Sandbox, same
-from swarm import ARMS, FORMAT, WHOLE, ask_all, ask_claude, read_files
+from swarm import ARMS, FORMAT, WHOLE, ask, ask_all, ask_claude, read_files
 
 KINDS = ("solo", "fork", "told", "part")
 COMMIT = "802411c3010cb00d1b05bad57ca77365a3c699d6"
@@ -196,16 +198,17 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="do", required=True)
     sub.add_parser("fetch")
-    ask, judge = sub.add_parser("ask"), sub.add_parser("score")
-    for s in (ask, judge):
+    asks, judge = sub.add_parser("ask"), sub.add_parser("score")
+    for s in (asks, judge):
         s.add_argument("--part", choices=PARTS, default="test")
-    ask.add_argument("arm", choices=KINDS)
-    ask.add_argument("--model", required=True)
-    ask.add_argument("--runs", type=int, default=4)
-    ask.add_argument("--slots", type=int, default=8)
-    ask.add_argument("--named", action="store_true", help="fix the name of the reader's function")
-    ask.add_argument("--limit", type=int, help="only the first problems")
-    ask.add_argument("--out", required=True)
+    asks.add_argument("arm", choices=KINDS)
+    asks.add_argument("--model", required=True)
+    asks.add_argument("--runs", type=int, default=4)
+    asks.add_argument("--slots", type=int, default=8)
+    asks.add_argument("--named", action="store_true", help="fix the name of the reader's function")
+    asks.add_argument("--limit", type=int, help="only the first problems")
+    asks.add_argument("--url", help="a local server; without it Claude Code is asked")
+    asks.add_argument("--out", required=True)
     judge.add_argument("log")
     a = ap.parse_args()
     if a.do == "fetch":
@@ -224,7 +227,11 @@ def main() -> None:
                 if (name, a.arm, tuple(mine), seed, a.model) not in done:
                     job = {"plan": name, "arm": a.arm, "mine": mine, "seed": seed, "model": a.model}
                     jobs.append((job, prompt(problem["text"], mine, a.arm, a.named)))
-    ask_all(jobs, out, a.slots, lambda _, text: ask_claude(a.model, text))
+
+    def answer(job: dict, text: str) -> dict:
+        return ask(a.url, text, job["seed"], 0.7, 3000) if a.url else ask_claude(a.model, text)
+
+    ask_all(jobs, out, a.slots, answer)
 
 
 if __name__ == "__main__":
