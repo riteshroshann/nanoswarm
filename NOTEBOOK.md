@@ -251,3 +251,18 @@ A guess at the reason, written at 12:29 before testing it: each agent answers wh
 - Rehearsing makes some plans worse, such as `kitchen` for Sonnet and `robot` and `shop` in Rust.
 
 What can be proved. Suppose every half speaks one of several dialects and halves fit exactly when they speak the same one. Let x_k and y_k be the shares of first and second halves in dialect k. As m grows, the reply rule sends the first author to the dialect with the largest y_k and the second author to the one with the largest x_k. If these differ, they never meet. The pair rule sends both to the dialect with the largest x_k y_k, so if that dialect is unique they always meet, and nobody has communicated. With m = 4 the counts are too noisy to show the difference.
+
+### Result of Experiment 6
+
+256 `guess` runs per model, in `runs/opus-guess.jsonl` and `runs/sonnet-guess.jsonl`. A usage limit stopped both logs part of the way. They were scored once at that point, then completed to the planned size with the same command. `python geometry.py LOG GUESS-LOG --arms fork guess`.
+
+| Halves | Opus | Sonnet |
+|---|---|---|
+| `fork` with `fork` | 0.652 [0.499, 0.803] | 0.583 [0.439, 0.731] |
+| `guess` with `guess` | 0.747 [0.617, 0.870] | 0.560 [0.419, 0.705] |
+| `fork` with `guess` | 0.574 [0.404, 0.742] | 0.476 [0.354, 0.610] |
+
+- (j) **Failed.** The gain over both models is 0.036 [-0.068, 0.134], not 0.05. Opus gains 0.095 [0.004, 0.176] and Sonnet -0.023 [-0.188, 0.130].
+- (k) **Held.** Both stay below 0.90.
+
+One sentence about guessing the others moves the conventions again (distance 0.125 for Opus and 0.095 for Sonnet, p = 0.00005 for both). It does not reliably bring the agents together.
