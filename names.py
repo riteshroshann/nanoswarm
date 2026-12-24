@@ -57,7 +57,7 @@ def borrowed(logs: list[str]) -> dict[str, dict[str, float]]:
     shared = set.intersection(*(set(modules) for modules in seen.values()))
     return {
         arm: {
-            p: float(np.mean([np.mean(modules[k]) for k in shared if k[0] == p]))
+            p: float(np.mean([np.mean(modules[k]) for k in sorted(shared) if k[0] == p]))
             for p in sorted({p for p, _ in shared})
         }
         for arm, modules in seen.items()

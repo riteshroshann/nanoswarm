@@ -162,7 +162,7 @@ def geometry() -> dict[str, Cell | float]:
         out |= {
             f"{name}Plans": len(every),
             f"{name}Hard": len(hard),
-            **{f"{name}{k}": mean(v) for k, v in pattern.items()},
+            **{f"{name}{k}": mean(v) for k, v in pattern.items() if len(v)},
             f"{name}StrictPlans": len(pattern["Strict"]),
             f"{name}Alone": mean(fit[x, x]),
             f"{name}Mixed": mean(fit[x, y]),
@@ -297,7 +297,7 @@ def draw_units(count: dict) -> None:
         ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
     fig.supylabel("code keeps the plan's unit", fontsize=8, color=GREY)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
-    fig.savefig("paper/units.pdf")
+    save(fig, "units", picture=True)
 
 
 def style(ax, labels: list[str]) -> None:
@@ -312,10 +312,11 @@ def style(ax, labels: list[str]) -> None:
     ax.spines[:].set_visible(False)
 
 
-def dot(ax, y: float, cell: Cell, color: str, label: str = "") -> None:
-    value, low, high = cell
-    ax.plot([low, high], [y, y], color=color, lw=1.6, solid_capstyle="round", alpha=0.45)
-    ax.plot(value, y, "o", color=color, ms=6, mec="white", mew=0.8, label=label or None)
+def save(fig, name: str, picture: bool = False) -> None:
+    """the chart for the paper, without a date so that the same numbers give the same file, and one for the README"""
+    fig.savefig(f"paper/{name}.pdf", metadata={"CreationDate": None})
+    if picture:
+        fig.savefig(f"paper/{name}.png", dpi=288)
 
 
 def draw_fit(shape: dict) -> None:
@@ -357,7 +358,7 @@ def draw_fit(shape: dict) -> None:
         )
     ]
     fig.legend(handles=marks, loc="outside upper center", ncols=3, frameon=False)
-    fig.savefig("paper/fit.pdf")
+    save(fig, "fit")
 
 
 def draw_plans(by: dict) -> None:
@@ -384,7 +385,7 @@ def draw_plans(by: dict) -> None:
         ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
     fig.supxlabel("share of merges in which every test still passes", fontsize=8, color=GREY)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=2, frameon=False)
-    fig.savefig("paper/plans.pdf")
+    save(fig, "plans")
 
 
 def draw_contracts(by: dict) -> None:
@@ -422,7 +423,7 @@ def draw_contracts(by: dict) -> None:
         for c, name in ((INK, "works"), (SLATE, "crashes"), (WRONG, "wrong answer, no error"))
     ]
     fig.legend(handles=marks, loc="outside upper center", ncols=3, frameon=False)
-    fig.savefig("paper/contracts.pdf")
+    save(fig, "contracts", picture=True)
 
 
 def draw_dialects(every: dict[str, Table], show: list[str], name: str) -> None:
@@ -450,7 +451,7 @@ def draw_dialects(every: dict[str, Table], show: list[str], name: str) -> None:
         ax.set_title(p, loc="left", fontsize=8.5, color=INK, pad=8)
     fig.supxlabel("second half", fontsize=8, color=GREY)
     fig.supylabel("first half", fontsize=8, color=GREY)
-    fig.savefig(f"paper/{name}.pdf")
+    save(fig, name, picture=name == "dialects")
 
 
 def by_dialect(fits: np.ndarray, team: np.ndarray) -> list[int]:
@@ -511,7 +512,11 @@ def main() -> None:
     }
     by_plan, extra = measure()
     shape, count, taken = geometry() | words() | blame(), units(), copied()
-    out = json.dumps({"by plan": by_plan, "extra": extra, "geometry": shape, "units": count, "copied": taken}, indent=1)
+    out = json.dumps(
+        {"by plan": by_plan, "extra": extra, "geometry": shape, "units": count, "copied": taken},
+        indent=1,
+        allow_nan=False,
+    )
     Path("results/survival.json").write_text(out, encoding="utf-8", newline="\n")
     Path("paper/numbers.tex").write_text(numbers(by_plan, extra, shape, count, taken), encoding="utf-8", newline="\n")
     draw_fit(shape)

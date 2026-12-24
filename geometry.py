@@ -17,7 +17,8 @@ distance    how far mixed teams fall short of the mean of the two pure kinds. Wi
             zero if only one side moves. It is positive if both move alike, also if both only spread out or concentrate.
 below       how far mixed teams fall short of the worse of the two pure kinds. If one group is the other mixed with an
             even choice between all dialects, this is never positive, so a positive value means other conventions.
-p           exact tests: if the group does not matter, its labels can be dealt again, on both sides or on one side only.
+p           permutation tests: if the group does not matter, its labels can be dealt again, on both sides or on one side
+            only. With 20,000 deals p cannot go below 0.00005.
             Solo programs give either a first or a second half here, never both, so that all halves are independent.
 """
 

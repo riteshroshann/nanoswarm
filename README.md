@@ -18,7 +18,7 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 | team + team | 65% | 50% | 58% | 30% |
 | **one of each** | **30%** | **6%** | **38%** | **25%** |
 
-**The test is one cause, and it can be switched off.** In eight modules the plan and the test use different units. There, Opus alone keeps the plan's unit in 8 of 128 cases. Without a test it does in 61 of 64, and with a test in the plan's unit in 63 of 64.
+**The test is one cause, and it can be switched off.** In eight modules the plan and the test use different units. There, Opus alone keeps the plan's unit in 8 of 128 cases (16 programs each). Without a test it does in 61 of 64, and with a test in the plan's unit in 63 of 64.
 
 ![How often code keeps the unit of the plan](paper/units.png)
 
@@ -40,19 +40,20 @@ You need [uv](https://docs.astral.sh/uv/) and a running Docker. The replies are 
 
 ```
 git clone https://github.com/riteshroshann/nanoswarm && cd nanoswarm
-docker build -t nanoswarm-rust - < Dockerfile
+docker build -t nanoswarm-rust .
 uv run pytest                 # plans, merging, arithmetic: seconds
 uv run python results.py      # every merge, number and figure: about 8 minutes
 ```
 
-`results.py` rewrites `paper/numbers.tex`, `results/survival.json` and the charts. The text of the paper contains almost no typed numbers; it reads them from that file. With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF.
+`results.py` rewrites `paper/numbers.tex`, `results/survival.json` and the charts. The paper reads its numbers from that file. The exceptions are the outcomes in the table of predictions, which come from the notebook, and the type checker counts, which `typecheck.py` prints. With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF.
 
 One result at a time:
 
 ```
 uv run python geometry.py runs/claude-opus-5-6.jsonl --arms solo fork    # do the two kinds of halves fit?
-uv run python units.py runs/claude-opus-5-6.jsonl                        # whose unit does a module store?
+uv run python units.py runs/claude-opus-5-6.jsonl                        # whose unit do modules store? (all 15 of them)
 uv run python causes.py runs/claude-opus-5-6.jsonl                       # what breaks the merges that fail?
+uv run python typecheck.py runs/claude-opus-5-6.jsonl                    # would a type checker have seen it?
 ```
 
 To collect new replies, use Claude Code with `--claude`, or a local llama.cpp server without it:
@@ -74,11 +75,13 @@ Plain Python with numpy and matplotlib. Each file does one thing and says so in 
 | **Merge** | |
 | `merge.py`, `sandbox.py` | merges parts and runs every test in a container without network |
 | **Measure** | |
-| `dialect.py`, `geometry.py` | who fits whom, distances, block pattern, exact tests |
+| `dialect.py`, `geometry.py` | who fits whom, distances, block pattern, permutation tests |
 | `units.py`, `follow.py`, `names.py` | whose units and whose words does the code use? |
 | `causes.py`, `typecheck.py` | what breaks a merge, and would a type checker see it? |
-| `rehearse.py`, `score.py`, `law.py` | more versions instead of messages, teams of any size, error bars |
+| `rehearse.py`, `score.py`, `law.py` | more versions instead of messages, teams of any size, error bars and the arithmetic of the first, failed idea |
 | `results.py` | all of it, for the paper |
+
+`runs/` holds one line per reply. The paper does not use three of them: `opus-again.jsonl` is a repeat described in the notebook, and `claude-haiku-5-5.jsonl` and `qwen4.jsonl` are runs that were stopped early.
 
 [NOTEBOOK.md](NOTEBOOK.md) is the lab notebook. Most predictions were pushed before their runs, and the ones that failed are still there. The first idea, that solo runs can forecast a swarm, was one of them.
 

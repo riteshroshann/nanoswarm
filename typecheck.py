@@ -19,12 +19,6 @@ from merge import Sandbox, Team, check, load, read_plans
 from score import teams_of
 
 
-def outcome(team: Team) -> str:
-    """silent: every wrong demo still runs to the end and prints an answer"""
-    wrong = [team.answers[m] for m, ok in team.passed.items() if not ok]
-    return "works" if not wrong else "crashes" if any(a["err"] for a in wrong) else "silent"
-
-
 def flagged(teams: list[Team]) -> list[bool]:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
@@ -52,7 +46,7 @@ def main() -> None:
             teams += list({tuple(t.files.items()): t for t in some}.values())[: a.each]
     hits = defaultdict(lambda: defaultdict(list))
     for t, hit in zip(teams, flagged(check(teams, sandbox)), strict=True):
-        hits[outcome(t)][t.plan.name].append(hit)
+        hits[t.end][t.plan.name].append(hit)
     rng = np.random.default_rng(0)
     for kind, by in sorted(hits.items()):
         n, k = (np.array([f(v) for v in by.values()]) for f in (len, sum))

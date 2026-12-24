@@ -1,7 +1,8 @@
 """
 Score the runs: does each model pass alone, do its programs fit each other, and do real blind teams do as badly?
 
-    python score.py runs/*.jsonl
+    python score.py runs/claude-opus-5-6.jsonl
+    python score.py runs/opus-rust.jsonl --lang rust
 """
 
 import argparse
@@ -13,7 +14,7 @@ import numpy as np
 
 from law import survival
 from merge import Run, Sandbox, Team, check, draw, load, read_plans
-from swarm import split
+from swarm import LANGS, split
 
 WIDTHS = 2, 4, 8
 
@@ -44,9 +45,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("logs", nargs="+")
     ap.add_argument("--draws", type=int, default=200, help="merges per plan, width and kind")
+    ap.add_argument("--lang", choices=LANGS, default="python")
     ap.add_argument("--pinned", action="store_true", help="score the runs that saw the interfaces, not the others")
     a = ap.parse_args()
-    plans, sandbox = read_plans(), Sandbox()
+    plans, sandbox = read_plans(), Sandbox(a.lang)
     for log in a.logs:
         runs = load(log, plans, sandbox)
         teams = teams_of(plans, runs, a.draws, a.pinned)
