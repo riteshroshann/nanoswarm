@@ -48,3 +48,18 @@ The first four Opus runs of each plan came from the same command with `--runs 4`
 | 8 | 0.322 [0.155, 0.507], 15 plans |
 
 The blind forks use the same split of each plan. The final forecast will use all 256 solo programs, so it may move a little; both will be reported.
+
+## Result for Opus: the forecast fails plan by plan
+
+24 December 2026, `python score.py runs/claude-opus-5-6.jsonl` at commit d71d2e8. Log: 256 solo programs, 256 halves (`fork --agents 2 --splits 1 --runs 8`) and 702 of 768 single modules (`fork --agents 8 --splits 1 --runs 6`, cut short by a usage limit). Every demo passes at home, in solo programs and in blind parts.
+
+| Agents | Forecast from solo programs | Real blind agents | Forecast minus real | Mean size of the miss per plan |
+|---|---|---|---|---|
+| 2 | 0.549 [0.402, 0.700] | 0.650 [0.494, 0.803] | -0.101 [-0.291, 0.084] | 0.318 |
+| 8 | 0.320 [0.161, 0.501] | 0.359 [0.201, 0.532] | -0.039 [-0.212, 0.151] | 0.280 |
+
+Sampling noise alone would give misses near 0.09 and 0.12. Guessing the average of the other plans misses by 0.289 and 0.311, so the forecast is no better than that. The averages look close only because large misses in both directions cancel: `genome` with two agents was forecast at 0.14 and came out at 1.00, `election` at 0.81 and 0.16.
+
+**Prediction 2 failed.** The miss at two agents is just over 0.10, and it leans the other way from what was predicted. Four agents: not run.
+
+A lead, not a result: blind authors choose different interfaces from solo authors. In `genome`, the solo programs mostly write `readings(dna)`, while all eight blind halves write `codons(dna, reading)`.
