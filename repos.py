@@ -3,7 +3,8 @@ Merge halves of real modules. A case is a module A and a module B that uses it, 
 
 The plan is cut out of the repository by a rule, and no sentence about a case is ours: the docstrings of both modules,
 and the tests of B as they are. Names and arguments are shown only for what the tests name. Everything else has its
-docstring but no name, so how B calls A stays open.
+docstring but no name, so how B calls A stays open. With `named` at the end of a command, the plan gives the name and
+the arguments of every public function and class of A.
 
     docker build -t nanoswarm-repos -f Dockerfile.repos .
     uv run python repos.py clone                                          # fetch the pinned commits
@@ -11,6 +12,7 @@ docstring but no name, so how B calls A stays open.
     uv run python repos.py prompt dedup fork a                            # what one of two blind agents reads
     uv run python repos.py ask claude-opus-5-6 runs/repos.jsonl           # solo and fork, 8 runs each
     uv run python repos.py score runs/repos.jsonl
+    uv run python repos.py ask claude-opus-5-6 runs/repos-named.jsonl named
 """
 
 import ast
@@ -118,7 +120,7 @@ CASES = {
 
 PLAN = """# {package}
 
-A name and its arguments are given only where the tests use them.
+{rule}
 
 ## {a}
 {about_a}
@@ -129,6 +131,8 @@ A name and its arguments are given only where the tests use them.
 ## Tests
 {tests}"""
 
+RULE = "A name and its arguments are given only where the tests use them."
+RULE_NAMED = "Names and arguments are given for the first module, and for the second where the tests use them."
 CONTEXT = "\n## Already in the repository\n{files}\n"
 TESTS = "The tests of the project are shown above."  # takes the place of the sentence about the demo scripts
 
@@ -249,29 +253,37 @@ def test_name(name: str) -> str:
     return name.removeprefix("../")
 
 
-def spec(case: Case) -> str:
+def public(source: str) -> set[str]:
+    """the functions and classes of a module, and the methods, without private ones"""
+    nodes = [n for n in ast.walk(ast.parse(source)) if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+    return {n.name for n in nodes if not n.name.startswith("_")}
+
+
+def spec(case: Case, named: bool = False) -> str:
     tests = {t: read(case.path(t)) for t in case.tests}
     names = set().union(*map(used, tests.values()))
+    a = read(case.path(case.a))
     others = "\n".join(block(c, read(case.path(c))) for c in context(case))
     return PLAN.format(
         package=case.a.split("/")[0],
+        rule=RULE_NAMED if named else RULE,
         a=case.a,
         b=case.b,
-        about_a=about(read(case.path(case.a)), names),
+        about_a=about(a, names | public(a) if named else names),
         about_b=about(read(case.path(case.b)), names),
         context=CONTEXT.format(files=others) if others else "",
         tests="\n".join(block(test_name(t), source) for t, source in tests.items()),
     )
 
 
-def prompt(case: Case, arm: str, part: str = "") -> str:
+def prompt(case: Case, arm: str, part: str = "", named: bool = False) -> str:
     """the prompts of swarm.py with tests in the place of demos"""
     mine = {"": [case.a, case.b], "a": [case.a], "b": [case.b]}[part]
     text = {"solo": SOLO, "fork": FORK.replace("so that your demos run", "so that the tests run")}[arm]
     libraries = {
         m for f in (case.a, case.b) for m in imports(case, f) if not m.endswith(".py")
     } - sys.stdlib_module_names
-    head = text.format(plan=spec(case), files=", ".join(f"`{m}`" for m in mine), agents=2, demos=TESTS)
+    head = text.format(plan=spec(case, named), files=", ".join(f"`{m}`" for m in mine), agents=2, demos=TESTS)
     allowed = "".join(f", {m}" for m in sorted(libraries))
     return head + "\n" + FORMAT.format(example=dotted(case.a), libraries=allowed, file=case.a)
 
@@ -370,11 +382,11 @@ def clone() -> None:
         assert head.stdout.strip() == case.sha, f"{folder} is not at the pinned commit"
 
 
-def ask(model: str, out: Path) -> None:
+def ask(model: str, out: Path, named: bool) -> None:
     old = map(json.loads, out.read_text(encoding="utf-8").splitlines()) if out.exists() else ()
     done = {(r["plan"], r["arm"], r["part"], r["seed"], r["model"]) for r in old}
     jobs = [
-        ({"plan": name, "arm": arm, "part": part, "seed": seed, "model": model}, prompt(case, arm, part))
+        ({"plan": name, "arm": arm, "part": part, "seed": seed, "model": model}, prompt(case, arm, part, named))
         for name, case in CASES.items()
         for arm, part in (("solo", ""), ("fork", "a"), ("fork", "b"))
         for seed in range(RUNS)
@@ -432,23 +444,24 @@ def score(log: Path, only: list[str]) -> None:
     p = chance([t for _, t in tables], "solo", "fork", np.random.default_rng(0))
     print(f"mean distance {np.mean([d for d, _ in tables]):.3f} over {len(tables)} cases, p {p[0]:.5f}")
     if not only:
-        Path("results/repos.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+        Path(f"results/{log.stem}.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
 
 
 def main() -> None:
     if isinstance(sys.stdout, TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
-    match sys.argv[1:]:
+    named = sys.argv[-1] == "named"
+    match sys.argv[1 : -1 if named else None]:
         case ["clone"]:
             clone()
         case ["spec", name]:
-            print(spec(CASES[name]))
+            print(spec(CASES[name], named))
         case ["prompt", name, "solo"]:
-            print(prompt(CASES[name], "solo"))
+            print(prompt(CASES[name], "solo", named=named))
         case ["prompt", name, "fork", "a" | "b" as part]:
-            print(prompt(CASES[name], "fork", part))
+            print(prompt(CASES[name], "fork", part, named))
         case ["ask", model, out]:
-            ask(model, Path(out))
+            ask(model, Path(out), named)
         case ["score", log, *names]:
             score(Path(log), names)
         case ["control", *names]:

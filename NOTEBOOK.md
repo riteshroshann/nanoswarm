@@ -589,3 +589,31 @@ Seen first: in Qwen2.5-Coder 7B, `told` leans further towards `read_input` than 
 
 - (fff) On the 12 problems that did not give it, `told` lies near 1, `calm` below 0.5 and `part` below 0.5.
 - (ggg) Swapping in the state of the last prompt token from `told` moves the lean of `solo` towards `read_input` at some layer by at least half of the difference between the two.
+
+### Result of Experiment 19, `names`
+
+`results/inside/*-names.json` and `results/inside/coder-told.json`, 40 problems, 12 of them held out. The lean is in logits towards `read_input`, compared with `solo`, and in brackets the number of problems where it is higher.
+
+| | calm | reword | fork | told | part |
+|---|---|---|---|---|---|
+| Qwen2.5-Coder 7B | -0.10 (8) | -0.10 (17) | -0.47 (0) | +0.44 (40) | -0.48 (0) |
+| Llama 3.2 3B | +0.34 (39) | +0.64 (40) | +0.18 (29) | +0.31 (35) | -0.33 (5) |
+| Phi-4-mini | +0.21 (30) | +0.36 (33) | +0.06 (20) | -0.13 (13) | +0.11 (30) |
+| Gemma 3 4B | +0.56 (26) | -0.21 (18) | -2.59 (1) | -0.22 (18) | -0.72 (15) |
+
+No open model does what Opus does. All four prefer `input` to `cases` by several logits in every arm, so none of these shifts would change a name in the code.
+
+- (bbb) **Held in form, not in substance.** Qwen and Llama pass the bar. In Llama two extra sentences without a team do as much, so only Qwen shows something that is about the team.
+- (ccc) **Failed.** In Qwen the added direction gives -0.88, +1.18 and +0.32 at layers 16, 20 and 24, in Llama -1.23 at layer 12 and little elsewhere. The sign changes from layer to layer.
+- (fff) **Held at the middle layer, not at all layers.** With the direction from `solo` to `told`, `told` lies between 0.93 and 1.03 everywhere. At layer 12 `calm` and `part` lie at 0.42. `calm` is 0.51 and 0.54 at layers 0 and 4, `part` 0.61 and 0.73 at layers 16 and 20. Adding this direction to `solo` moves the lean the wrong way.
+- (ggg) **Failed.** Swapping in the state of the last prompt token moves the lean by at most 5% of the difference, at every layer tried. The effect does not pass through that token.
+
+## Experiment 22: real repositories, with the names given
+
+Written on 24 December 2026 before the calls. An audit of Experiment 20 found a cause that we had put there ourselves. The plan shows a name only where the lab's tests use it. In the four pairs where no team author uses A (`dedup`, `pairs`, `sweep`, `filters`), the function that B needs has a docstring in the plan and no stated name. A team author who writes the logic again may just be avoiding a guess. In a real repository the names would often be known. Also, when no B depends on A, every merge with it works, so the distance is near zero by construction and says nothing about whether two authors would agree.
+
+`python repos.py ask claude-opus-5-6 runs/repos-named.jsonl named`: the same six pairs, arms and 8 runs, and the plan now gives the name and arguments of every public function and class of A.
+
+- (hhh) In at least three of these four pairs, at least half of the team authors of B now import A.
+- (iii) Two solo halves then work together in at least 0.90 of merges, on average over the six pairs.
+- (jjj) The distance stays below 0.10 on average.
