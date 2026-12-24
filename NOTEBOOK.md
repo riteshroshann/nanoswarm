@@ -325,3 +325,24 @@ Two controls with Opus on the 16 original plans. `calm` is `solo` with more word
 
 - (t) The distance between `calm` and `solo` is below 0.05.
 - (u) The distance between `reword` and `fork` is below 0.10, and so far below the 0.30 between `solo` and `fork`.
+
+### Result of Experiment 10
+
+120 runs each in `runs/opus-plain.jsonl` and `runs/sonnet-plain.jsonl`, 128 each in `runs/opus-calm.jsonl` and `runs/opus-reword.jsonl`. All runs are complete. `python units.py LOG` and `python geometry.py LOG --plans plans/plain`.
+
+| Keeps the unit of the plan, 8 modules | Original demos | Demos in the unit of the plan |
+|---|---|---|
+| Opus `solo` | 8 of 128 | 63 of 64 |
+| Opus `fork` | 42 of 64 | 64 of 64 |
+| Sonnet `solo` | 69 of 128 | 64 of 64 |
+| Sonnet `fork` | 48 of 64 | 63 of 64 |
+
+- (q) **Held**, 0.98 against the 0.80 that was required.
+- (r) **Held.** The share rises by 0.92 for `solo` and 0.34 for `fork` (Opus), and by 0.46 and 0.23 (Sonnet).
+- (s) **Held in direction only.** On the five plans the distance for Opus goes from 0.399 to 0.287, a change of -0.112 [-0.546, 0.378]. It vanishes on `weather` (0.82 to 0.00) and `courier` (0.21 to -0.02) and grows on `kitchen` (0.23 to 1.00), where solo code now calls a function `scaled` and team code calls it `scale`. Units cause a part of the distance. Names and types cause the rest.
+- (t) **Held.** `calm` against `solo`: 0.017 [-0.003, 0.044], p = 0.069.
+- (u) **Held.** `reword` against `fork`: 0.006 [-0.028, 0.038], p = 0.36.
+
+So the shift is not an effect of any change in the words. One prediction for Qwen4, written at 15:05, when 32 of its replies exist and none was checked for units:
+
+- (v) Over the 15 modules, its `fork` halves keep the unit of the plan more often than its `solo` programs.

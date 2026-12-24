@@ -19,6 +19,7 @@ from merge import Sandbox, check, load, read_plans
 from rehearse import RULES, meet
 from score import teams_of
 from typecheck import outcome
+from units import flips, kept
 
 ARMS = {
     "solo": "works alone,\nwrites everything",
@@ -30,12 +31,23 @@ MODELS = {
     "Opus": ["claude-opus-5-6", "opus-told", "opus-part"],
     "Sonnet": ["claude-sonnet-5-6", "sonnet-told", "sonnet-part"],
 }
-PAIRS = {  # logs, language and the two arms to compare
-    "Opus": (["claude-opus-5-6"], "python", "solo", "fork"),
-    "Sonnet": (["claude-sonnet-5-6"], "python", "solo", "fork"),
-    "Rust": (["opus-rust", "opus-rust-fork"], "rust", "solo", "fork"),
-    "OpusGuess": (["claude-opus-5-6", "opus-guess"], "python", "fork", "guess"),
-    "SonnetGuess": (["claude-sonnet-5-6", "sonnet-guess"], "python", "fork", "guess"),
+PAIRS = {  # logs, language, plans and the two arms to compare
+    "Opus": (["claude-opus-5-6"], "python", "all", "solo", "fork"),
+    "Sonnet": (["claude-sonnet-5-6"], "python", "all", "solo", "fork"),
+    "Rust": (["opus-rust", "opus-rust-fork"], "rust", "all", "solo", "fork"),
+    "OpusGuess": (["claude-opus-5-6", "opus-guess"], "python", "all", "fork", "guess"),
+    "SonnetGuess": (["claude-sonnet-5-6", "sonnet-guess"], "python", "all", "fork", "guess"),
+    "OpusCalm": (["claude-opus-5-6", "opus-calm"], "python", "all", "solo", "calm"),
+    "OpusReword": (["claude-opus-5-6", "opus-reword"], "python", "all", "fork", "reword"),
+    "OpusFive": (["claude-opus-5-6"], "python", "five", "solo", "fork"),
+    "OpusPlain": (["opus-plain"], "python", "plain", "solo", "fork"),
+    "SonnetFive": (["claude-sonnet-5-6"], "python", "five", "solo", "fork"),
+    "SonnetPlain": (["sonnet-plain"], "python", "plain", "solo", "fork"),
+}
+UNITS = {  # who stores numbers in the unit of the plan: logs with the original demos and with the changed ones
+    "Opus": (MODELS["Opus"], ["opus-plain"]),
+    "Sonnet": (MODELS["Sonnet"], ["sonnet-plain"]),
+    "Rust": (["opus-rust", "opus-rust-fork"], []),
 }
 BLUE, ORANGE, INK, GREY = "#257de0", "#f47230", "#191919", "#666666"
 Cell = tuple[float, float, float]
@@ -85,9 +97,11 @@ def usable(t: Table, groups: tuple[str, ...]) -> bool:
 def geometry() -> dict[str, Cell | float]:
     """what the matrices of all merges say: dialects, distances, how merges fail, and what rehearsing alone is worth"""
     out, gain, rng = {}, {}, np.random.default_rng(0)
-    plans, boxes = read_plans(), {"python": Sandbox(), "rust": Sandbox("rust")}
-    for name, (logs, lang, x, y) in PAIRS.items():
-        every = tables([f"runs/{log}.jsonl" for log in logs], plans, boxes[lang], [x, y])
+    boxes = {"python": Sandbox(), "rust": Sandbox("rust")}
+    plans = {"all": read_plans(), "plain": read_plans("plans/plain")}
+    plans["five"] = {p: plans["all"][p] for p in plans["plain"]}
+    for name, (logs, lang, which, x, y) in PAIRS.items():
+        every = tables([f"runs/{log}.jsonl" for log in logs], plans[which], boxes[lang], [x, y])
         every = {p: t for p, t in every.items() if usable(t, (x, y))}
         if name == "Opus":
             draw_dialects(every, ["weather", "genome", "library", "courier"], "dialects")
@@ -116,7 +130,7 @@ def geometry() -> dict[str, Cell | float]:
             **{f"{name}{end.title()}": int((ends == end).sum()) for end in ("works", "compile", "crash", "silent")},
         }
         gain[name] = fit[y, y] - fit[x, x]
-        if y != "fork":
+        if y != "fork" or which != "all":
             continue
         pure = [t.fits[np.ix_(t.left == y, t.right == y)] for t in every.values()]
         for m, word in ((2, "Two"), (4, "Four")):
@@ -130,7 +144,7 @@ def geometry() -> dict[str, Cell | float]:
                 out[f"{name}Search{word}Extra"] = mean(gain[f"{name}Search{word}"] + fit[y, y] - tries)
     for model in MODELS:
         out[f"{model}ReplyOverGuess"] = mean(gain[f"{model}ReplyFour"] - gain[f"{model}Guess"])
-    both = tables([f"{m}=runs/{PAIRS[m][0][0]}.jsonl" for m in MODELS], plans, boxes["python"], ["solo", "fork"])
+    both = tables([f"{m}=runs/{PAIRS[m][0][0]}.jsonl" for m in MODELS], plans["all"], boxes["python"], ["solo", "fork"])
 
     def far(a: str, b: str) -> np.ndarray:
         return np.array([(t.fit(a, a) + t.fit(b, b) - t.fit(a, b) - t.fit(b, a)) / 2 for t in both.values()])
@@ -138,6 +152,44 @@ def geometry() -> dict[str, Cell | float]:
     prompt = (far("Opus solo", "Opus fork") + far("Sonnet solo", "Sonnet fork")) / 2
     model = (far("Opus solo", "Sonnet solo") + far("Opus fork", "Sonnet fork")) / 2
     return out | {"ChangePrompt": mean(prompt), "ChangeModel": mean(model), "ChangeGap": mean(prompt - model)}
+
+
+def units() -> dict[str, dict[str, dict[str, list[int]]]]:
+    """{model: {demos: {arm: [modules that keep the unit of the plan, modules]}}}; the last two on the same 8 modules"""
+    out = {}
+    for model, (old, new) in UNITS.items():
+        first, second = (kept([f"runs/{log}.jsonl" for log in logs]) for logs in (old, new))
+        same = set(second["solo"])
+        out[model] = {
+            demos: {
+                arm: [f([x for m, v in got.items() if m in only for x in v]) for f in (sum, len)]
+                for arm, got in arms.items()
+            }
+            for demos, arms, only in (("all", first, flips().keys()), ("other", first, same), ("plan", second, same))
+        }
+    return out
+
+
+def draw_units(count: dict) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 1.9), sharey=True, layout="constrained")
+    for ax, model in zip(axes, MODELS, strict=True):
+        for arm, color, name in (("solo", ORANGE, "alone"), ("fork", BLUE, "team")):
+            y = [count[model][demos][arm][0] / count[model][demos][arm][1] for demos in ("other", "plan")]
+            ax.plot([0, 1], y, "o-", color=color, lw=2, ms=6, mec="white", mew=0.8)
+            ax.annotate(
+                f"{name} {y[0]:.0%}", (0, y[0]), (-7, 0), textcoords="offset points", ha="right", va="center", color=INK
+            )
+        ax.set_xlim(-0.55, 1.25)
+        ax.set_ylim(-0.04, 1.08)
+        ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
+        ax.set_xticks([0, 1], ["test asks for\nanother unit", "test asks for\nthe plan's unit"])
+        ax.grid(axis="y", color="#e6e6e6", lw=0.6)
+        ax.set_axisbelow(True)
+        ax.tick_params(length=0, colors=GREY)
+        ax.spines[:].set_visible(False)
+        ax.set_title(f"{model} 5.6", loc="left", fontsize=9, color=INK)
+    fig.supylabel("code keeps the plan's unit", fontsize=8, color=GREY)
+    fig.savefig("paper/units.pdf")
 
 
 def style(ax, labels: list[str]) -> None:
@@ -246,13 +298,13 @@ def by_dialect(fits: np.ndarray, team: np.ndarray) -> list[int]:
     return sorted(range(len(fits)), key=lambda i: (team[i], -fits[i].sum(), tuple(-fits[i])))
 
 
-def numbers(by: dict, extra: dict, shape: dict) -> str:
+def numbers(by: dict, extra: dict, shape: dict, count: dict) -> str:
     """LaTeX macros, so that no number in the text is typed by hand"""
     out = {}
 
     def put(name: str, cell: Cell) -> None:
-        out[name] = f"{cell[0]:.2f}"
-        out[name + "CI"] = f"{cell[0]:.2f} [{cell[1]:.2f}, {cell[2]:.2f}]"
+        value, low, high = (f"{round(x, 2) + 0.0:.2f}" for x in cell)  # adding zero turns -0.0 into 0.0
+        out[name], out[name + "CI"] = value, f"{value} [{low}, {high}]"
 
     for model in MODELS:
         g = {k: np.array(list(by[f"{model} {k}"].values())) for k in
@@ -275,7 +327,12 @@ def numbers(by: dict, extra: dict, shape: dict) -> str:
         if isinstance(v, tuple):
             put(f"Geo{k}", v)
         else:
-            out[f"Geo{k}"] = f"{v:.5f}" if isinstance(v, float) else f"{v:,}"
+            out[f"Geo{k}"] = (f"{v:.2f}" if v > 0.01 else f"{v:.5f}") if isinstance(v, float) else f"{v:,}"
+    for model, demos in count.items():
+        for which, arms in demos.items():
+            for arm, (n, total) in arms.items():
+                if total:
+                    out[f"Unit{model}{which.title()}{arm.title()}"] = f"{n} of {total}"
     out["PerfectLead"] = str(sum(v == 1 for v in by["lead 8"].values()))
     return "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n".replace("%", "\\%") for k, v in out.items())
 
@@ -289,13 +346,14 @@ def main() -> None:
         "figure.constrained_layout.wspace": 0.08,
     }
     by_plan, extra = measure()
-    shape = geometry()
-    out = json.dumps({"by plan": by_plan, "extra": extra, "geometry": shape}, indent=1)
+    shape, count = geometry(), units()
+    out = json.dumps({"by plan": by_plan, "extra": extra, "geometry": shape, "units": count}, indent=1)
     Path("results/survival.json").write_text(out, encoding="utf-8", newline="\n")
-    Path("paper/numbers.tex").write_text(numbers(by_plan, extra, shape), encoding="utf-8", newline="\n")
+    Path("paper/numbers.tex").write_text(numbers(by_plan, extra, shape, count), encoding="utf-8", newline="\n")
     draw_arms(by_plan)
     draw_plans(by_plan)
     draw_contracts(by_plan)
+    draw_units(count)
     print({k: round(v, 3) for k, v in extra.items()})
 
 
