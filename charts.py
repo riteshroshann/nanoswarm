@@ -124,7 +124,7 @@ def draw_fit(shape: dict) -> None:
         share(ax)
     axes[0].set_ylabel("Working merges (%)")
     key(fig, {name: color for _, color, name in PAIRS})
-    save(fig, "fit")
+    save(fig, "fit", picture=False)
 
 
 def draw_plans(by: dict) -> None:
