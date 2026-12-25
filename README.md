@@ -1,16 +1,16 @@
 # nanoswarm
 
-**A coding agent that passes every test alone writes a different interface in a team, and the halves do not fit.**
+What happens when you merge code from coding agents that never talked to each other? This repo is the whole experiment: the plans, the prompts, every reply, and the scripts that merge and score them.
 
-![One plan, one model, asked in two ways, and a merge that says 450 instead of 45](paper/example.png)
+**Read the paper: [The Test Writes the Interface (PDF)](paper/paper.pdf)**
 
-The plan says 8.5 degrees. The test asks for tenths of a degree. Claude Opus 5.6, working alone, stores 85. The same model, told that others write the rest, stores 8.5. Both are correct and both pass. Merge half of one with half of the other and the average of a cool day prints as 450, and that script reports no error.
+![One plan, one model, asked in two ways, and a merge that says 450 instead of 45](paper/figures/example.png)
 
-This repository holds the experiment, all replies, and the paper: **[paper/paper.pdf](paper/paper.pdf)**.
+The plan says 8.5 degrees. The test asks for tenths of a degree. Claude Opus 5.6 working alone stores 85. The same model, told that others write the rest, stores 8.5. Both are correct and both pass. Merge half of one with half of the other and the average of a cool day prints as 450, with no error.
 
-## What we found
+## Main result
 
-Sixteen small plans, eight modules each. One model writes every program many times, alone or as a blind member of a team. Every program is cut in half, and every first half is merged with every second half.
+Sixteen small plans, eight modules each. One model writes each program many times, either alone or as one blind member of a team. Cut every program in half, merge every first half with every second half, run the tests.
 
 | Merges that pass every test | Opus 5.6 | Opus, in Rust | Sonnet 5.6 | Haiku 5.5 |
 |---|---|---|---|---|
@@ -18,114 +18,93 @@ Sixteen small plans, eight modules each. One model writes every program many tim
 | team + team | 65% | 50% | 58% | 30% |
 | **one of each** | **30%** | **6%** | **38%** | **25%** |
 
-**The test is one cause, and it can be switched off.** In eight modules the plan and the test use different units. There, Opus alone keeps the plan's unit in 8 of 128 cases (16 programs each). Without a test it does in 61 of 64, and with a test in the plan's unit in 63 of 64.
+The gap is widest for Opus. It is narrower for Sonnet, though 16 plans cannot tell those two apart. For Haiku it is a few points, and its mixed merges are not clearly worse than its solo ones.
 
-![How often code keeps the unit of the plan](paper/units.png)
+![Who works with whom](paper/figures/dialects.png)
 
-**It is not the only cause.** Writing the tests after the code narrows the gap by about a third (0.30 to 0.21), and with 16 plans that change is not clearly different from zero. Most of what is left is names.
+Each row is a first half, each column a second half, and a coloured cell means they work together. Light blue is two solo halves, dark blue two team halves, red one of each.
 
-**You can see the hidden conventions without reading code.** Each row is a first half, each column a second half, and a coloured cell means that they work together: light blue for two solo halves, dark blue for two team halves, red for one of each.
+## Why
 
-![Who works with whom](paper/dialects.png)
+**Units.** In eight modules the plan and the test use different units. Opus alone keeps the plan's unit in 8 of 128 cases. Take the test away and it does in 61 of 64. Put the test in the plan's unit and it does in 63 of 64.
 
-**Signatures remove crashes better than wrong answers.** Sharing only names and arguments takes teams of eight from 36% to 83%, but about half of the failures that remain are wrong answers without an error, all in three plans. In one of them every merge used to crash, and the crash had hidden a wrong number. Add the unit and the return value, and every merge that we sampled works.
+![How often code keeps the unit of the plan](paper/figures/units.png)
 
-![How merges end, by what the agents shared](paper/contracts.png)
+**Names.** Most of what is left. Writing the tests after the code narrows the gap from 0.30 to 0.21, but with 16 plans that change is not clearly different from zero.
 
-## Does it hold on tasks that other people wrote?
+**What helps.** Sharing only names and arguments takes teams of eight from 36% to 83%. About half of the failures that remain are wrong answers without an error. Add the unit and the return value, and every merge we sampled works.
 
-**On problems from DeepMind's CodeContests, more strongly.** 62 problems with their own tests, all cut by one rule: a reader and a solver. The effect is mostly one word. Alone, Opus calls the reader's function `read_cases`. In a blind team it is `read_input` in 243 of 248 cases, and all 912 merges of two team halves work. A team reader with a solo solver works in 11%.
+![How merges end, by what the agents shared](paper/figures/contracts.png)
 
-![What the function is called, who searches the other half, and the distance to solo](paper/outside.png)
+## Does it hold elsewhere?
 
-Being told that other people exist is enough: an author who still writes the whole program changes the name in 235 of 236 cases. And 86% of the solvers written in a blind team search the reader at run time for something to call. No author who works alone does that, and neither does one who writes the same half without hearing of anybody else.
+**CodeContests: yes, more strongly.** 62 problems, all cut into a reader and a solver. A team reader with a solo solver works in 11% of merges, two team halves in all 912. It is mostly one word: alone, Opus usually calls the function `read_cases`, in a blind team almost always `read_input`.
 
-**In real repositories the gap is not there, and the reason is useful.** Six pairs of modules from public repositories of Anthropic, Google DeepMind and Meta, judged by the labs' own tests. We predicted a gap and were wrong. A team author relies only on names that the plan states: 7 of 48 use a name that it does not mention, against 48 of 48 solo authors. In four pairs the plan does not name the function that they need, so they write their colleague's logic again, and all tests pass. Give the names, and 48 of 48 use the colleague's module.
+**Real repositories: no.** We predicted a gap in six pairs of modules from public repos of Anthropic, Google DeepMind and Meta, and we were wrong. There, team authors mostly rely only on names that the plan states.
 
-**Copies agree on wrong things too.** In one pair, 248 of 248 merges of Opus halves work, and only 2 of 16 halves work next to the lab's own module. They all assume a dictionary where the lab returns a list.
+**Inside a model.** Claude's weights are closed, so we opened four small models (Qwen, Gemma, Phi, Llama). They look the unit up in the test while they write the number. The effect of a team does not show in them in any consistent way.
 
-## What happens inside a model?
+![What is left when the number cannot see the test, where the effect sits, and how prompts move a name](paper/figures/inside.png)
 
-Claude's weights are closed, so we opened four small models that anybody can download (Qwen, Gemma, Phi, Llama). Change one word of a test, `cents` to `euros`, and the number that the model is about to write is pulled along. Stop the number and its line from seeing the test, and at most 5% of the pull is left. So these models look the unit up while they write the number. They do not settle it before.
+If you run several agents: write tests in the units and words of the spec, evaluate agents under the prompt the team will use, and let one agent write the interfaces first, with units.
 
-![What is left when the number cannot see the test, where the effect sits, and how prompts move a name](paper/inside.png)
-
-The effect of a team does not show in these models in any consistent way, and we found no direction for "others will use this".
-
-If you run several agents: write tests in the units and words of the spec, evaluate agents under the prompt that the team will use, and let one agent write the interfaces first, with units.
-
-## Reproduce it
+## Reproduce
 
 You need [uv](https://docs.astral.sh/uv/) and a running Docker. The replies are in `runs/`, so nothing here calls a model.
 
 ```
 git clone https://github.com/riteshroshann/nanoswarm && cd nanoswarm
 docker build -t nanoswarm-rust .
-uv run pytest                 # plans, merging, arithmetic: seconds
-uv run python results.py      # every merge and every number: about 8 minutes
-uv run python charts.py       # every chart, from the stored results: seconds
+uv run pytest                          # seconds
+uv run python nanoswarm/results.py     # every merge and every number, about 8 minutes
+uv run python nanoswarm/charts.py      # every chart, seconds
 ```
 
-`results.py` rewrites `paper/numbers.tex`, `results/survival.json` and `results/matrices.json`. The paper reads its numbers from the first. The exceptions are the outcomes in the table of predictions, which come from the notebook, and the type checker counts, which `typecheck.py` prints. With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF.
+With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF. Its numbers come from `results.py` and `outside.py`, except the outcomes in the table of predictions (from the notebook) and the type checker counts (printed by `typecheck.py`).
 
-One result at a time:
-
-```
-uv run python geometry.py runs/claude-opus-5-6.jsonl --arms solo fork    # do the two kinds of halves fit?
-uv run python units.py runs/claude-opus-5-6.jsonl                        # whose unit do modules store? (all 15 of them)
-uv run python causes.py runs/claude-opus-5-6.jsonl                       # what breaks the merges that fail?
-uv run python typecheck.py runs/claude-opus-5-6.jsonl                    # would a type checker have seen it?
-```
-
-The tasks of other people have their own scripts. The first fetches the problems from Hugging Face, and the second clones six repositories at fixed commits. Both run everything in a container:
+CodeContests and the real repositories are fetched at fixed commits:
 
 ```
-uv run --with pyarrow python contests.py fetch && uv run python contests.py score runs/contests.jsonl
+uv run --with pyarrow python nanoswarm/contests.py fetch
+uv run python nanoswarm/contests.py score runs/contests.jsonl
+
 docker build -t nanoswarm-repos -f Dockerfile.repos .
-uv run python repos.py clone && uv run python repos.py score runs/repos.jsonl    # about 5 minutes
-uv run python outside.py                                                         # their numbers
+uv run python nanoswarm/repos.py clone
+uv run python nanoswarm/repos.py score runs/repos.jsonl
 ```
-
-`inside.py` needs a GPU with 6 GB. Its first lines say how to run it, and what it measured is in `results/`.
 
 To collect new replies, use Claude Code with `--claude`, or a local llama.cpp server without it:
 
 ```
-uv run python swarm.py fork plans/*.md --agents 2 --claude --model claude-opus-5-6 --out runs/new.jsonl
+uv run python nanoswarm/swarm.py fork plans/*.md --agents 2 --claude --model claude-opus-5-6 --out runs/new.jsonl
 ```
 
-## The code
+## Files
 
-Plain Python with numpy and matplotlib. Each file does one thing and says so in its first lines.
+```
+nanoswarm/    the code, one script per question
+plans/        what the agents are asked to build
+runs/         every reply, one per line
+results/      what the scripts measured
+paper/        paper.pdf, its source and figures
+tests/
+NOTEBOOK.md   the lab notebook, failed predictions included
+```
 
-| | |
-|---|---|
-| **Ask** | |
-| `swarm.py` | asks a model for a whole project or a part of it; every prompt is here |
-| `lead.py`, `late.py` | one agent writes the interfaces first; tests are written after the code |
-| `author.py` | lets another model write the plans (not used in the paper) |
-| **Merge** | |
-| `merge.py`, `sandbox.py` | merges parts and runs every test in a container without network |
-| **Measure** | |
-| `dialect.py`, `geometry.py` | who fits whom, distances, block pattern, permutation tests |
-| `units.py`, `follow.py`, `names.py` | whose units and whose words does the code use? |
-| `causes.py`, `typecheck.py` | what breaks a merge, and would a type checker see it? |
-| `rehearse.py`, `score.py`, `law.py` | more versions instead of messages, teams of any size, error bars and the arithmetic of the first, failed idea |
-| `results.py` | all of it, for the paper |
-| **Elsewhere** | |
-| `contests.py` | the same experiment on programming problems from CodeContests |
-| `repos.py`, `repobox.py` | the same on pairs of modules from real repositories, with their own tests |
-| `inside.py` | patching, cut attention and steering in open models |
-| `outside.py` | the numbers of these three |
-| **Draw** | |
-| `charts.py` | every chart, from `results/` |
+Start with `swarm.py` (asks a model, holds every prompt) and `merge.py` (merges parts and runs the tests in a container without network). Then:
 
-`runs/` holds one line per reply. The paper does not use four of them: `opus-again.jsonl` is a repeat described in the notebook, `claude-haiku-5-5.jsonl` was stopped early, and `qwen4.jsonl` and `cents.jsonl` belong to experiments 8 and 23, which are not finished.
+- `geometry.py`, `dialect.py`: which halves fit
+- `units.py`, `names.py`, `follow.py`: whose units and words the code uses
+- `causes.py`, `typecheck.py`: what breaks a merge, and whether a type checker would see it
+- `lead.py`, `late.py`, `rehearse.py`: interfaces first, tests last, more versions
+- `score.py`, `law.py`: teams of any size, and the first idea, which failed
+- `contests.py`, `repos.py`, `inside.py`, `outside.py`: CodeContests, real repositories, open models, and their numbers
+- `results.py`, `charts.py`: everything for the paper
 
-[NOTEBOOK.md](NOTEBOOK.md) is the lab notebook. Most predictions were pushed before their runs, and the ones that failed are still there. The first idea, that solo runs can forecast a swarm, was one of them.
+`author.py` and `money.py` are not used in the paper. Neither are four logs: `opus-again.jsonl` (a repeat), `claude-haiku-5-5.jsonl` (stopped early), and `qwen4.jsonl` and `cents.jsonl` (unfinished).
 
 ## Limits
 
-All code was written by three Claude models. The open models only completed single tokens. Our own plans are small and were written with Opus, the six real pairs are few, and one agent can solve every task alone, so this shows how merges break and not when a swarm is worth it. One merge, no repair. For Claude itself we have no mechanism.
+All code was written by three Claude models. Our plans are small and were written with Opus, and the real pairs are only six. One agent can solve every task alone, so this shows how merges break, not when a swarm is worth it. One merge, no repair. For Claude itself we have no mechanism.
 
 Engineered by Ritesh Roshan. MIT licence.

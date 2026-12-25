@@ -2,6 +2,8 @@
 
 Every number in this repository comes from a run listed here, with its command, commit, model, seeds and log. A run that has not happened says `not run`.
 
+On 25 December 2026 the scripts moved into `nanoswarm/` and the figures into `paper/figures/`. Commands below are as they were typed, at the commits given, so add `nanoswarm/` to run them now.
+
 ## Words
 
 - **Home pass**: a demo prints the right answer inside the copy of the agent who wrote it.
