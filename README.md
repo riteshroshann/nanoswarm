@@ -2,7 +2,9 @@
 
 What happens when you merge code from coding agents that never talked to each other? This repo is the whole experiment: the plans, the prompts, every reply, and the scripts that merge and score them.
 
-**Read the paper: [The Test Writes the Interface (PDF)](paper/paper.pdf)**
+**Read the paper: [Social context shifts the implicit conventions of language model agents in swarms (PDF)](paper/draft-v3.pdf)**
+
+It is a draft and not peer reviewed. The earlier version, [The Test Writes the Interface](paper/paper.pdf), has the same experiments and numbers.
 
 ![One plan, one model, asked in two ways, and a merge that says 450 instead of 45](paper/figures/example.png)
 
@@ -60,7 +62,7 @@ uv run python nanoswarm/results.py     # every merge and every number, about 8 m
 uv run python nanoswarm/charts.py      # every chart, seconds
 ```
 
-With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the PDF. Its numbers come from `results.py` and `outside.py`, except the outcomes in the table of predictions (from the notebook) and the type checker counts (printed by `typecheck.py`).
+With [tectonic](https://tectonic-typesetting.github.io), `tectonic -X compile paper/paper.tex` builds the earlier paper. Its numbers come from `results.py` and `outside.py`, except the outcomes in the table of predictions (from the notebook) and the type checker counts (printed by `typecheck.py`). The new draft uses the same numbers and adds one estimate, the mean of √D, which follows from `results/matrices.json` but has no script here yet. Its LaTeX source is not in this repo.
 
 CodeContests and the real repositories are fetched at fixed commits:
 
@@ -86,7 +88,7 @@ nanoswarm/    the code, one script per question
 plans/        what the agents are asked to build
 runs/         every reply, one per line
 results/      what the scripts measured
-paper/        paper.pdf, its source and figures
+paper/        draft-v3.pdf, and the earlier paper.pdf with its source and figures
 tests/
 NOTEBOOK.md   the lab notebook, failed predictions included
 ```
