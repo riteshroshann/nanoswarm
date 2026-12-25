@@ -1,8 +1,8 @@
 """
 Score the runs: does each model pass alone, do its programs fit each other, and do real blind teams do as badly?
 
-    python score.py runs/claude-opus-5-6.jsonl
-    python score.py runs/opus-rust.jsonl --lang rust
+    python nanoswarm/score.py runs/claude-opus-5-6.jsonl
+    python nanoswarm/score.py runs/opus-rust.jsonl --lang rust
 """
 
 import argparse

@@ -4,7 +4,8 @@ something about these models and not about Claude.
 
 MODEL is a checkpoint in 4 bits, such as unsloth/Qwen2.5-Coder-7B-Instruct-bnb-4bit, so that 6 GB are enough.
 
-    uv run --with torch --with transformers --with bitsandbytes --with accelerate python inside.py unit MODEL OUT.json
+    uv run --with torch --with transformers --with bitsandbytes --with accelerate python nanoswarm/inside.py \
+        unit MODEL OUT.json
 
 unit        A plan gives a price as 1.20 and one visible test asks for it in `cents` or in `euros`. The two prompts
             differ in that one word. The answer is cut just before the module's first number, and the lean is the

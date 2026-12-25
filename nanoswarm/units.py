@@ -3,7 +3,7 @@ Whose unit does a module use? A plan gives some numbers in one unit (8.5 degrees
 (tenths of a degree, cents). A module keeps the unit of the plan if most of its numbers appear in the code as the plan
 writes them. The modules come from the original plans, so that runs on `plans/plain` are counted on the same ones.
 
-    python units.py runs/claude-opus-5-6.jsonl runs/opus-told.jsonl
+    python nanoswarm/units.py runs/claude-opus-5-6.jsonl runs/opus-told.jsonl
 """
 
 import argparse

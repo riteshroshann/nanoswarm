@@ -1,7 +1,7 @@
 """
 Every chart of the paper, drawn from the stored results in a few seconds.
 
-    python charts.py      # reads results/*.json, writes paper/*.pdf and the pictures of the README
+    python nanoswarm/charts.py  # reads results/*.json, writes paper/figures
 """
 
 from pathlib import Path
@@ -89,9 +89,9 @@ def look() -> None:
 
 def save(fig: Figure, name: str, picture: bool = True) -> None:
     """without a date, so that the same numbers give the same file"""
-    fig.savefig(f"paper/{name}.pdf", metadata={"CreationDate": None})
+    fig.savefig(f"paper/figures/{name}.pdf", metadata={"CreationDate": None})
     if picture:
-        fig.savefig(f"paper/{name}.png", dpi=288)
+        fig.savefig(f"paper/figures/{name}.png", dpi=288)
     plt.close(fig)
 
 

@@ -2,7 +2,7 @@
 Do two ways of asking the same model lead to code that fits together? Every half from one group of runs is merged with
 every half from another, in both directions.
 
-    python dialect.py runs/claude-opus-5-6.jsonl runs/opus-told.jsonl runs/opus-part.jsonl
+    python nanoswarm/dialect.py runs/claude-opus-5-6.jsonl runs/opus-told.jsonl runs/opus-part.jsonl
 
 A group is an arm (solo, fork, told, part). A log given as `again=FILE` gets its name put in front of its arms.
 """

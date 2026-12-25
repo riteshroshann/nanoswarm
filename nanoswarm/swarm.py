@@ -5,8 +5,8 @@ A plan is a markdown file. Each section is a module and `(uses x)` names the mod
 small script must print, `expect:` is the answer, which no agent ever sees, and `interface:` is one way to call the
 module, which agents see only if it is pinned. Everything else about how modules talk is left open.
 
-    python swarm.py solo plans/*.md --model qwen3.5-4b --out runs/q.jsonl   # one agent writes everything
-    python swarm.py fork plans/*.md --model qwen3.5-4b --out runs/q.jsonl   # each agent writes its share, blind
+    python nanoswarm/swarm.py solo plans/*.md --model qwen3.5-4b --out runs/q.jsonl  # one agent writes everything
+    python nanoswarm/swarm.py fork plans/*.md --model qwen3.5-4b --out runs/q.jsonl  # each agent its share, blind
 """
 
 import argparse

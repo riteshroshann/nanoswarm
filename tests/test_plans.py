@@ -6,7 +6,7 @@ import sys
 import pytest
 
 import follow
-from merge import HERE, Sandbox, read_plans, works
+from merge import ROOT, Sandbox, read_plans, works
 from swarm import read_files
 
 PLANS = read_plans()
@@ -35,7 +35,7 @@ def test_agents_never_see_answers(name):
 @pytest.fixture(scope="session")
 def gold():
     """every reference solution and what its demos print, all run in one container"""
-    replies = {n: read_files((HERE / "plans" / "gold" / f"{n}.md").read_text(encoding="utf-8")) for n in NAMES}
+    replies = {n: read_files((ROOT / "plans" / "gold" / f"{n}.md").read_text(encoding="utf-8")) for n in NAMES}
     jobs = [(n, m) for n in NAMES for m in PLANS[n].modules]
     answers = Sandbox()([(replies[n], f"demo_{m}") for n, m in jobs])
     return replies, dict(zip(jobs, answers, strict=True))
@@ -51,7 +51,7 @@ def test_reference_solution(name, gold):
 @pytest.mark.parametrize(("folder", "count"), [("plain", 5), ("turned", 9)])
 def test_changed_plans_differ_only_in_demos(folder, count):
     """the text for the agents differs in demo lines alone, and every new answer is an old one in another unit"""
-    changed = read_plans(HERE / "plans" / folder)
+    changed = read_plans(ROOT / "plans" / folder)
     assert len(changed) == count
     for name, plan in changed.items():
         lines = zip(PLANS[name].brief([]).splitlines(), plan.brief([]).splitlines(), strict=True)
@@ -65,7 +65,7 @@ def test_changed_plans_differ_only_in_demos(folder, count):
 
 
 def test_turned_plans_change_the_nouns_and_units_that_are_counted():
-    changed = read_plans(HERE / "plans" / "turned")
+    changed = read_plans(ROOT / "plans" / "turned")
     parts = {
         (name, a.split()[0])
         for name, plan in changed.items()

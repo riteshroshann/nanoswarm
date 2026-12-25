@@ -3,8 +3,8 @@ Whose words does a module use for its functions? A public function takes its nam
 name occurs, up to its ending, in the sentences about that module. The demo line does not count, and names that the plan
 gives in backticks are left out. The share is a mean over functions, then modules, then plans.
 
-    python names.py runs/claude-opus-5-6.jsonl
-    python names.py runs/opus-bare.jsonl --arms solo-bare fork-bare
+    python nanoswarm/names.py runs/claude-opus-5-6.jsonl
+    python nanoswarm/names.py runs/opus-bare.jsonl --arms solo-bare fork-bare
 """
 
 import argparse

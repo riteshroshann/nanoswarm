@@ -1,7 +1,7 @@
 """
 Does a type checker see a broken merge before anything runs?
 
-    python typecheck.py runs/claude-opus-5-6.jsonl
+    python nanoswarm/typecheck.py runs/claude-opus-5-6.jsonl
 
 Real blind teams are merged and run. Then basedpyright reads the same files without running them.
 """

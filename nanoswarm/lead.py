@@ -1,8 +1,9 @@
 """
 A lead reads the plan and settles the interfaces before the team starts. Its lines replace the ones in the plan file.
 
-    python lead.py plans/*.md --model claude-opus-5-6 --out runs/led-0
-    python swarm.py fork runs/led-0/*.md --pin all --claude --model claude-opus-5-6 --out runs/opus-led-0.jsonl
+    python nanoswarm/lead.py plans/*.md --model claude-opus-5-6 --out runs/led-0
+    python nanoswarm/swarm.py fork runs/led-0/*.md --pin all --claude \
+        --model claude-opus-5-6 --out runs/opus-led-0.jsonl
 """
 
 import argparse

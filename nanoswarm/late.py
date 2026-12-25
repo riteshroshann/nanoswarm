@@ -2,7 +2,7 @@
 Tests after the code. The modules come from finished runs whose authors saw no test (`solo-bare`, `fork-bare`). They
 are fixed now, and one more call writes the demos for them. The new log holds both and can be merged like any other.
 
-    python late.py runs/opus-bare.jsonl --model claude-opus-5-6 --out runs/opus-late.jsonl
+    python nanoswarm/late.py runs/opus-bare.jsonl --model claude-opus-5-6 --out runs/opus-late.jsonl
 """
 
 import argparse

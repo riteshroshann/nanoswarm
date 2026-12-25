@@ -4,9 +4,10 @@ which other people wrote, become plans of two modules. The names and the order o
 unit is all that the plan leaves open. Each problem is written twice, with tests in dollars, the unit of the text, and
 with tests in cents. Nothing else differs.
 
-    uv run python money.py fetch                   # writes plans/money/{dollars,cents}/*.md, from a fixed commit
-    uv run python swarm.py solo plans/money/cents/*.md --runs 8 --claude --model claude-opus-5-6 --out runs/cents.jsonl
-    uv run python money.py score opus              # runs/{dollars,cents}.jsonl; for sonnet runs/sonnet-*.jsonl
+    uv run python nanoswarm/money.py fetch  # writes plans/money/{dollars,cents}/*.md, from a fixed commit
+    uv run python nanoswarm/swarm.py solo plans/money/cents/*.md --runs 8 --claude \
+        --model claude-opus-5-6 --out runs/cents.jsonl
+    uv run python nanoswarm/money.py score opus  # runs/{dollars,cents}.jsonl; for sonnet runs/sonnet-*.jsonl
 """
 
 import argparse

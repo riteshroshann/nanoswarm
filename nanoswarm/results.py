@@ -1,7 +1,7 @@
 """
 Every number of the paper, computed from the logs. The charts are drawn by charts.py.
 
-    python results.py      # writes results/survival.json, results/matrices.json and paper/numbers.tex
+    python nanoswarm/results.py  # writes results/survival.json, results/matrices.json and paper/numbers.tex
 """
 
 import json

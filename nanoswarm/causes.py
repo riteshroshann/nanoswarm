@@ -6,7 +6,7 @@ arguments   it passes other arguments than the function takes
 shape       it gets something that it cannot use, such as a tuple where it expects a number
 value       it runs to the end and prints a wrong answer
 
-    python causes.py runs/claude-opus-5-6.jsonl --arms solo fork
+    python nanoswarm/causes.py runs/claude-opus-5-6.jsonl --arms solo fork
 """
 
 import argparse

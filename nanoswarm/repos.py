@@ -7,13 +7,13 @@ docstring but no name, so how B calls A stays open. With `named` at the end of a
 the arguments of every public function and class of A.
 
     docker build -t nanoswarm-repos -f Dockerfile.repos .
-    uv run python repos.py clone                                          # fetch the pinned commits
-    uv run python repos.py control                # upstream must work, a renamed or changed A must not
-    uv run python repos.py prompt dedup fork a                            # what one of two blind agents reads
-    uv run python repos.py ask claude-opus-5-6 runs/repos.jsonl           # solo and fork, 8 runs each
-    uv run python repos.py score runs/repos.jsonl
-    uv run python repos.py unsaid runs/repos.jsonl                        # who relies on a name that the plan lacks
-    uv run python repos.py ask claude-opus-5-6 runs/repos-named.jsonl named
+    uv run python nanoswarm/repos.py clone  # fetch the pinned commits
+    uv run python nanoswarm/repos.py control  # upstream must work, a renamed or changed A must not
+    uv run python nanoswarm/repos.py prompt dedup fork a  # what one of two blind agents reads
+    uv run python nanoswarm/repos.py ask claude-opus-5-6 runs/repos.jsonl  # solo and fork, 8 runs each
+    uv run python nanoswarm/repos.py score runs/repos.jsonl
+    uv run python nanoswarm/repos.py unsaid runs/repos.jsonl  # who relies on a name that the plan lacks
+    uv run python nanoswarm/repos.py ask claude-opus-5-6 runs/repos-named.jsonl named
 """
 
 import ast
@@ -33,7 +33,8 @@ from merge import DOCKER
 from swarm import FORK, SOLO, ask_all, ask_claude
 
 HERE = Path(__file__).parent
-SRC = HERE / "src"
+ROOT = HERE.parent
+SRC = ROOT / "src"
 WORKERS = 10
 RUNS = 8
 

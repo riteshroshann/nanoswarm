@@ -15,15 +15,17 @@ dev = ["basedpyright", "pytest", "ruff"]
 package = false
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["nanoswarm"]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
+src = ["nanoswarm"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PTH"]
 
 [tool.basedpyright]
 typeCheckingMode = "standard"
-exclude = [".venv", "sandbox.py", "src"]
+exclude = [".venv", "nanoswarm/sandbox.py", "src"]
+extraPaths = ["nanoswarm"]

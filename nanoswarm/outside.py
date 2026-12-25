@@ -1,7 +1,7 @@
 """
 The numbers of the two later parts of the paper: tasks that other people wrote, and open models from inside.
 
-    python outside.py      # reads results/*.json, writes paper/outside.tex
+    python nanoswarm/outside.py  # reads results/*.json, writes paper/outside.tex
 """
 
 import json

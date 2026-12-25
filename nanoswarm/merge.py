@@ -18,6 +18,7 @@ from pathlib import Path
 from swarm import Plan, read_files, read_plan
 
 HERE = Path(__file__).parent
+ROOT = HERE.parent
 DOCKER = [
     "docker",
     "run",
@@ -208,5 +209,5 @@ def check(teams: list[Team], sandbox: Sandbox) -> list[Team]:
     return teams
 
 
-def read_plans(folder: str | Path = HERE / "plans") -> dict[str, Plan]:
+def read_plans(folder: str | Path = ROOT / "plans") -> dict[str, Plan]:
     return {p.stem: read_plan(p) for p in sorted(Path(folder).glob("*.md"))}

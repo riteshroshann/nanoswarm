@@ -3,11 +3,11 @@ The same experiment on tasks that other people wrote: programming problems from 
 with hidden tests (Li et al. 2022, CC BY 4.0). Every problem is cut by one rule. `reader` turns the input into data and
 `solver` works out the answer from it. The problem says nothing about how the data should look.
 
-    uv run --with pyarrow python contests.py fetch                                  # contests.json, from a fixed commit
-    uv run python contests.py ask solo --model claude-opus-5-6 --out runs/contests.jsonl
-    uv run python contests.py ask fork --model claude-opus-5-6 --out runs/contests.jsonl
-    uv run python contests.py ask fork --named --model claude-opus-5-6 --out runs/contests-named.jsonl
-    uv run python contests.py score runs/contests.jsonl
+    uv run --with pyarrow python nanoswarm/contests.py fetch  # contests.json, from a fixed commit
+    uv run python nanoswarm/contests.py ask solo --model claude-opus-5-6 --out runs/contests.jsonl
+    uv run python nanoswarm/contests.py ask fork --model claude-opus-5-6 --out runs/contests.jsonl
+    uv run python nanoswarm/contests.py ask fork --named --model claude-opus-5-6 --out runs/contests-named.jsonl
+    uv run python nanoswarm/contests.py score runs/contests.jsonl
 
 With `--url http://127.0.0.1:8137` the replies come from a local llama.cpp server and `--model` is only a label.
 """

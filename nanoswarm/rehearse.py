@@ -2,7 +2,7 @@
 Can agents meet without talking? Each one writes m versions of both halves alone, merges them with each other, and
 hands in one version of its own half. Two agents never share a version. Drawn from finished runs; no model is called.
 
-    python rehearse.py claude-opus-5-6=runs/claude-opus-5-6.jsonl
+    python nanoswarm/rehearse.py claude-opus-5-6=runs/claude-opus-5-6.jsonl
 
 first   hand in any version
 reply   the version that fits most of my own versions of the other half

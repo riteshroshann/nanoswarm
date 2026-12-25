@@ -2,7 +2,7 @@
 The geometry of conventions. Every first half is merged with every second half, which gives one matrix of zeros and
 ones per plan. Everything here is read off that matrix; nobody has to look at the code to see what the authors chose.
 
-    python geometry.py opus=runs/claude-opus-5-6.jsonl opus=runs/opus-told.jsonl opus=runs/opus-part.jsonl
+    python nanoswarm/geometry.py opus=runs/claude-opus-5-6.jsonl opus=runs/opus-told.jsonl opus=runs/opus-part.jsonl
 
 A group is a name and an arm, such as `opus solo`.
 

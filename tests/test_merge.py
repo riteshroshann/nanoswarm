@@ -1,10 +1,10 @@
 """Merging, checked on the reference solutions: they fit themselves, and a planted mismatch is caught."""
 
-from merge import HERE, Run, Sandbox, Team, check, needed, read_plans
+from merge import ROOT, Run, Sandbox, Team, check, needed, read_plans
 from swarm import read_files
 
 SHOP = read_plans()["shop"]
-GOLD = read_files((HERE / "plans" / "gold" / "shop.md").read_text(encoding="utf-8"))
+GOLD = read_files((ROOT / "plans" / "gold" / "shop.md").read_text(encoding="utf-8"))
 LEFT, RIGHT = SHOP.modules[:2], SHOP.modules[2:]
 
 

@@ -3,8 +3,8 @@ What does code take over from its test, the words or the value? The demos in `pl
 ones in ten nouns that the plan does not use, and in four units. For every arm: how many modules define a name with the
 noun of the demo, and how many write their numbers down in the unit of the demo.
 
-    python follow.py runs/claude-opus-5-6.jsonl          # the original demos, for comparison
-    python follow.py runs/opus-turned.jsonl
+    python nanoswarm/follow.py runs/claude-opus-5-6.jsonl  # the original demos, for comparison
+    python nanoswarm/follow.py runs/opus-turned.jsonl
 """
 
 import argparse

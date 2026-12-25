@@ -5,7 +5,7 @@ One call writes a plan about a given topic, and its answers are thrown away. Fou
 interface shown. If three of the four solutions print the same words for every demo, those words are the answers and the
 plan is kept as it is. Otherwise it is dropped. Nobody edits a plan or picks between plans.
 
-    python author.py --model qwen4-35b-a3b-q3 --out plans/qwen --log runs/qwen4-author.jsonl
+    python nanoswarm/author.py --model qwen4-35b-a3b-q3 --out plans/qwen --log runs/qwen4-author.jsonl
 """
 
 import argparse

@@ -9,7 +9,7 @@ import pytest
 import geometry
 import rehearse
 import swarm
-from merge import HERE, Sandbox
+from merge import ROOT, Sandbox
 
 
 def test_reads_files_inside_and_outside_fences():
@@ -30,7 +30,7 @@ def test_a_failed_call_stops_the_queue_and_keeps_the_answers(tmp_path, monkeypat
 
     out = tmp_path / "log.jsonl"
     monkeypatch.setattr(swarm, "ask_claude", ask)
-    args = ["solo", str(HERE / "plans" / "shop.md"), "--claude", "--model", "m", "--slots", "1", "--runs", "50"]
+    args = ["solo", str(ROOT / "plans" / "shop.md"), "--claude", "--model", "m", "--slots", "1", "--runs", "50"]
     monkeypatch.setattr(sys, "argv", ["swarm.py", *args, "--out", str(out)])
     with pytest.raises(RuntimeError):
         swarm.main()
@@ -51,7 +51,7 @@ def test_a_noisy_job_cannot_break_the_others():
 
 
 def test_each_arm_changes_only_what_it_should():
-    plan = swarm.read_plan(HERE / "plans" / "shop.md")
+    plan = swarm.read_plan(ROOT / "plans" / "shop.md")
     half = plan.modules[:4]
     text = {a: swarm.prompt(plan, plan.modules if a in swarm.WHOLE else half, 2, [], a) for a in swarm.ARMS}
     assert {a for a, t in text.items() if "engineers" in t} == {"fork", "told", "guess", "fork-bare", "fork-named"}
@@ -67,7 +67,7 @@ def test_each_arm_changes_only_what_it_should():
 
 
 def test_logs_are_plain_json():
-    for path in (HERE / "runs").glob("*.jsonl"):
+    for path in (ROOT / "runs").glob("*.jsonl"):
         assert all(json.loads(line)["reply"] for line in path.read_text(encoding="utf-8").splitlines())
 
 
