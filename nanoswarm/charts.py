@@ -87,11 +87,9 @@ def look() -> None:
     }
 
 
-def save(fig: Figure, name: str, picture: bool = True) -> None:
+def save(fig: Figure, name: str) -> None:
     """without a date, so that the same numbers give the same file"""
     fig.savefig(f"paper/figures/{name}.pdf", metadata={"CreationDate": None})
-    if picture:
-        fig.savefig(f"paper/figures/{name}.png", dpi=288)
     plt.close(fig)
 
 
@@ -137,7 +135,7 @@ def draw_fit(shape: dict) -> None:
         share(ax)
     axes[0].set_ylabel("Working merges (%)")
     key(fig, {name: color for _, color, name in PAIRS})
-    save(fig, "fit", picture=False)
+    save(fig, "fit")
 
 
 def draw_plans(by: dict) -> None:
@@ -154,7 +152,7 @@ def draw_plans(by: dict) -> None:
         share(ax, "Working merges (%)", 1.02)
     axes[1].set_xticks(range(len(order)), order, rotation=35, ha="right", rotation_mode="anchor")
     key(fig, {name: color for _, color, name in PAIRS})
-    save(fig, "plans", picture=False)
+    save(fig, "plans")
 
 
 def draw_units(count: dict) -> None:
