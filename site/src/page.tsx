@@ -111,6 +111,13 @@ const Code = ({ children }: { children: string }) => (
   </div>
 );
 
+const Part = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div>
+    <dt>{name}</dt>
+    <dd>{children}</dd>
+  </div>
+);
+
 function Results() {
   const { contests, plans } = data;
   const row = (model: string, merge: (number | undefined)[], gap: (number | undefined)[]) => [
@@ -124,7 +131,7 @@ function Results() {
     const t = plans.table[key];
     return row(name, [t.alone[0], t.team[0], t.mixed[0]], t.distance);
   };
-  const head = ["Model", "both alone", "both team", "one of each", "gap"];
+  const head = (team: string) => ["Model", "both alone", team, "one of each", "gap"];
   return (
     <Section id="results">
       <p>
@@ -134,7 +141,7 @@ function Results() {
       <div className="scroll wide">
         <Table
           caption="62 problems from Google DeepMind's CodeContests"
-          head={head}
+          head={head("both told")}
           rows={[
             row("Opus 5.6", contests.opus.merge, contests.opus.gap),
             row("Sonnet 5.6", contests.sonnet.merge, contests.sonnet.gap),
@@ -142,7 +149,7 @@ function Results() {
         />
         <Table
           caption="16 small programs, made for this project"
-          head={head}
+          head={head("both team")}
           rows={[
             small("opus", "Opus 5.6"),
             small("rust", "Opus 5.6, Rust"),
@@ -188,7 +195,8 @@ function Small() {
       <p>I wrote these 16 plans using agents, with Opus. Every one is a program of eight modules.</p>
       <Figure chart="plans" n={2} size="tabbed" table={ranked("plans")}>
         Merges of two halves on the 16 small programs. Opus reaches {whole(data.plans.opus.merge[0])} alone,{" "}
-        {whole(data.plans.opus.merge[1])} in a team and {whole(data.plans.opus.merge[2])} with one of each.
+        {whole(data.plans.opus.merge[1])} in a team and {whole(data.plans.opus.merge[2])} with one of each. The curves
+        are smoothed, and the data below is not.
       </Figure>
       <p>
         One example. The plan says 8.5 degrees and the test asks for tenths of a degree. Alone, Opus stores 85. In a
@@ -704,64 +712,79 @@ export function Page() {
             If every agent in a team passes its own tests, when does their combined work pass too? And does an agent
             write different code once it is told it has a teammate?
           </p>
-          <div className="intro">
-            <p>
-              <b>Why it matters.</b> We test agents one at a time and then run them together. If being in a team changes
-              what an agent writes, its score alone says little about the team.
-            </p>
-            <p>
-              <b>Problem.</b> A plan usually leaves some choices open: a name, a unit, what a function returns. Agents
-              that cannot talk have to make the same choices anyway. In machine learning this is called{" "}
-              <A to="https://arxiv.org/abs/2003.02979">zero-shot coordination</A>. Here the agents are language models and
-              the thing they must agree on is code.
-            </p>
-            <p>
-              <b>Measure.</b> Give one model the same task under two prompts. Alone (a): you build the whole project by
-              yourself. Told (t): two engineers are building it, and their modules will be mixed at the end. There is no
-              second engineer. Only the prompt changes. Every program has two halves. Take programs that pass, and join
-              the first half of one with the second half of another. F(x, y) is the share of these merges that pass every
-              test, when the first half was written under prompt x and the second under prompt y.
-            </p>
-            <p className="formula">
-              <span>gap = ½ [F(a, a) + F(t, t)]</span> <span>− ½ [F(a, t) + F(t, a)]</span>
-            </p>
-            <p>If being told changes nothing, the gap is zero.</p>
-            <p>
-              <b>Result.</b> On 62 problems from Google DeepMind, Claude Opus 5.6 passes about 95% of the time under either
-              prompt. Scored alone, the two look the same. Merged, they do not:
-            </p>
-            <ul>
-              <li>
-                Both alone: <b>{whole(data.contests.opus.merge[0])}</b> of the merges work.
-              </li>
-              <li>
-                Both told: <b>{whole(data.contests.opus.merge[1])}</b>.
-              </li>
-              <li>
-                One of each: <b>{whole(data.contests.opus.merge[2])}</b>.
-              </li>
-            </ul>
-            <p>
-              The gap is {Math.round(data.contests.opus.gap[0] ?? 0)} points, with a 95% interval from {Math.round(data.contests.opus.gap[1] ?? 0)} to{" "}
-              {Math.round(data.contests.opus.gap[2] ?? 0)}. Much of it is one name. Alone, Opus usually calls the function that reads the
-              input <code>read_cases</code>. Told about a teammate, it calls it <code>read_input</code>. The plan never said
-              which. Both are fine, and they do not fit together.
-            </p>
-            <p>
-              <b>Where it did not hold.</b> I predicted a gap in at least four of six pairs of modules from real
-              repositories. I found it in none.
-            </p>
-            <p>
-              <b>Still open.</b> Does the gap survive when agents have tools, can talk, and can repair the merge? And if an
-              honest teammate can break the work by accident, how far does the damage go when one is{" "}
-              <a href="#next">compromised on purpose</a>?
-            </p>
-          </div>
+          <dl className="problem">
+            <Part name="Why it matters">
+              <p>
+                We test agents one at a time and then run them together. If being in a team changes what an agent writes,
+                its score alone says little about the team.
+              </p>
+            </Part>
+            <Part name="Problem">
+              <p>
+                A plan usually leaves some choices open: a name, a unit, what a function returns. Agents that cannot talk
+                have to make the same choices anyway. In machine learning this is called{" "}
+                <A to="https://arxiv.org/abs/2003.02979">zero-shot coordination</A>. Here the agents are language models
+                and the thing they must agree on is code.
+              </p>
+            </Part>
+            <Part name="Measure">
+              <p>Give one model the same task under two prompts.</p>
+              <ul>
+                <li>Alone (a): you build the whole project by yourself.</li>
+                <li>Told (t): two engineers are building it, and their modules will be mixed at the end.</li>
+              </ul>
+              <p>There is no second engineer. Only the prompt changes.</p>
+              <p>
+                Every program has two halves. Take programs that pass, and join the first half of one with the second half
+                of another. F(x, y) is the share of these merges that pass every test, when the first half was written
+                under prompt x and the second under prompt y.
+              </p>
+              <p className="formula">
+                <span>gap = ½ [F(a, a) + F(t, t)]</span> <span>− ½ [F(a, t) + F(t, a)]</span>
+              </p>
+              <p>If being told changes nothing, the gap is zero.</p>
+            </Part>
+            <Part name="Result">
+              <p>
+                On 62 problems from Google DeepMind, Claude Opus 5.6 passes about 95% of the time under either prompt.
+                Scored alone, the two look the same. Merged, they do not. The share of merges that work:
+              </p>
+              <ul className="three">
+                {["both alone", "both told", "one of each"].map((name, i) => (
+                  <li key={name}>
+                    <b>{whole(data.contests.opus.merge[i])}</b>
+                    {name}
+                  </li>
+                ))}
+              </ul>
+              <p>
+                The gap is {Math.round(data.contests.opus.gap[0] ?? 0)} points, with a 95% interval from{" "}
+                {Math.round(data.contests.opus.gap[1] ?? 0)} to {Math.round(data.contests.opus.gap[2] ?? 0)}. Much of it is
+                one name. Alone, Opus usually calls the function that reads the input <code>read_cases</code>. Told about a
+                teammate, it calls it <code>read_input</code>. The plan never said which. Both are fine, and they do not
+                fit together.
+              </p>
+            </Part>
+          </dl>
           <Figure chart="contests" n={1} size="tabbed" table={ranked("contests")}>
             Merges of two halves on {data.contests.opus.problems} of the 62 CodeContests problems. Three are left out
             because almost no program passes them alone. The prompts differ in one paragraph. The curves are smoothed over
             neighbouring ranks, and the data below is not.
           </Figure>
+          <dl className="problem">
+            <Part name="Where it did not hold">
+              <p>
+                I predicted a gap in at least four of six pairs of modules from real repositories. I found it in none.
+              </p>
+            </Part>
+            <Part name="Still open">
+              <p>
+                Does the gap survive when agents have tools, can talk, and can repair the merge? And if an honest teammate
+                can break the work by accident, how far does the damage go when one is{" "}
+                <a href="#next">compromised on purpose</a>?
+              </p>
+            </Part>
+          </dl>
         </div>
         <div className="body">
           <nav className="toc" aria-label="Contents">

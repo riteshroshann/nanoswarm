@@ -1,5 +1,5 @@
 // the charts. page.tsx leaves an empty box for each one and client.tsx fills it in.
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import {
   Area,
   Bar,
@@ -10,6 +10,7 @@ import {
   Line,
   ReferenceLine,
   ResponsiveContainer,
+  Text,
   Tooltip,
   XAxis,
   YAxis,
@@ -56,6 +57,16 @@ function Tabs<T extends string>(p: { names: Record<T, string>; on: T; pick: (t: 
   );
 }
 
+// the first and the last name of a category axis stay inside the plot
+function EndsIn(p: { x: number | string; y: number | string; index: number; visibleTicksCount: number; payload: { value: string } }) {
+  const anchor = p.index === 0 ? "start" : p.index === p.visibleTicksCount - 1 ? "end" : "middle";
+  return (
+    <text x={p.x} y={Number(p.y) + 9} textAnchor={anchor} {...tick}>
+      {p.payload.value}
+    </text>
+  );
+}
+
 type Tip = {
   active?: boolean;
   label?: number | string;
@@ -74,6 +85,7 @@ function Curves(p: {
   height?: number;
 }) {
   const move = !still();
+  const id = useId();
   const tip = ({ active, label, payload }: Tip): ReactNode => {
     if (!active || !payload?.length) return null;
     const row = payload[0]?.payload;
@@ -94,8 +106,16 @@ function Curves(p: {
     <>
       <Legend series={p.series} />
       <p className="axis">{p.y.label}</p>
-      <ResponsiveContainer width="100%" height={p.height ?? (narrow() ? 260 : 380)}>
+      <ResponsiveContainer width="100%" height={p.height ?? (narrow() ? 260 : 420)}>
         <ComposedChart data={p.rows} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
+          <defs>
+            {p.series.map((s) => (
+              <linearGradient key={s.key} id={`${id}${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={s.color} stopOpacity={0.24} />
+                <stop offset="100%" stopColor={s.color} stopOpacity={0} />
+              </linearGradient>
+            ))}
+          </defs>
           <CartesianGrid vertical={false} stroke={HAIR} syncWithTicks />
           <XAxis
             dataKey="x"
@@ -105,10 +125,9 @@ function Curves(p: {
             tickFormatter={p.x.format}
             tickLine={false}
             axisLine={{ stroke: "#cfcfcf" }}
-            tick={tick}
+            tick={p.x.category ? EndsIn : tick}
             tickMargin={10}
-            padding={p.x.category ? { left: 30, right: narrow() ? 50 : 60 } : undefined}
-            interval={p.x.category ? 0 : "preserveStartEnd"}
+                        interval={p.x.category ? 0 : "preserveStartEnd"}
           />
           <YAxis
             domain={p.y.domain}
@@ -129,12 +148,12 @@ function Curves(p: {
               <Area
                 key={`area ${s.key}`}
                 dataKey={s.key}
-                type="monotone"
+                type={p.stacked ? "bumpX" : "monotone"}
                 stackId={p.stacked ? "all" : undefined}
                 stroke={p.stacked && s.fill ? s.color : "none"}
                 strokeWidth={3}
-                fill={s.color}
-                fillOpacity={p.stacked && !s.fill ? (s.key === "crash" ? 0.45 : 0.85) : 0.08}
+                fill={p.stacked && !s.fill ? s.color : `url(#${id}${s.key})`}
+                fillOpacity={p.stacked && !s.fill ? (s.key === "crash" ? 0.45 : 0.85) : 1}
                 activeDot={false}
                 isAnimationActive={move}
                 animationDuration={1100}
@@ -150,11 +169,11 @@ function Curves(p: {
                 strokeWidth={3}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                dot={s.dots ? { r: 4, fill: s.color, stroke: "#fff", strokeWidth: 2 } : false}
-                activeDot={{ r: 6, fill: s.color, stroke: "#fff", strokeWidth: 2 }}
+                dot={s.dots ? { r: 3.5, fill: s.color, stroke: "#fff", strokeWidth: 1.5 } : false}
+                activeDot={{ r: 6, fill: s.color, stroke: "#fff", strokeWidth: 3 }}
                 isAnimationActive={move}
-                animationDuration={1300}
-                animationEasing="ease-out"
+                animationDuration={1100}
+                animationEasing="ease-in-out"
               />
             ))}
         </ComposedChart>
@@ -166,14 +185,14 @@ function Curves(p: {
 
 const percent = (v: number) => `${Math.round(v)}%`;
 const quarters = [0, 25, 50, 75, 100];
-const merges = (mean: number[]): Series[] => [
+const merges = (mean: number[], team: string): Series[] => [
   { key: "alone", name: "both alone", mean: percent(mean[0] ?? 0), color: INK },
-  { key: "team", name: "both in a team", mean: percent(mean[1] ?? 0), color: BLUE },
+  { key: "team", name: team, mean: percent(mean[1] ?? 0), color: BLUE },
   { key: "mixed", name: "one of each", mean: percent(mean[2] ?? 0), color: RED, fill: true },
 ];
 const CLAUDE = { opus: "Opus 5.6", sonnet: "Sonnet 5.6" };
 
-function Ranked({ from, what, note }: { from: "contests" | "plans"; what: string; note: string }) {
+function Ranked({ from, what }: { from: "contests" | "plans"; what: string }) {
   const [model, pick] = useState<"opus" | "sonnet">("opus");
   return (
     <>
@@ -181,10 +200,10 @@ function Ranked({ from, what, note }: { from: "contests" | "plans"; what: string
       <Curves
         key={model}
         rows={data[from][model].curve}
-        series={merges(data[from][model].merge)}
-        title={(x) => `after ${percent(Number(x))} of the ${what}`}
+        series={merges(data[from][model].merge, from === "contests" ? "both told" : "both in a team")}
+        title={(x) => `${percent(Number(x))} of the way down the ranking`}
         value={percent}
-        x={{ label: `${what}, each curve ranked from best to worst${note && `, ${note}`}`, ticks: quarters, format: percent }}
+        x={{ label: `${what}, each curve ranked best to worst`, ticks: quarters, format: percent }}
         y={{ label: "merges that pass every test", domain: [0, 100], ticks: quarters, format: percent }}
       />
     </>
@@ -290,8 +309,11 @@ function Counts({ rows }: { rows: Count[] }) {
           width={narrow() ? 130 : 290}
           tickLine={false}
           axisLine={{ stroke: "#cfcfcf" }}
-          tick={{ ...tick, fill: INK, fontSize: narrow() ? 12 : 14 }}
-          tickMargin={12}
+          tick={({ y, payload }: { y: number | string; payload: { value: string } }) => (
+            <Text x={0} y={Number(y)} width={narrow() ? 120 : 280} verticalAnchor="middle" {...tick} fill={INK} fontSize={narrow() ? 12 : 14}>
+              {payload.value}
+            </Text>
+          )}
         />
         <Bar
           dataKey="share"
@@ -318,8 +340,8 @@ const { open, named } = data.repos;
 const count = (name: string, pair: number[], color: string): Count => ({ name, n: pair[0] ?? 0, of: pair[1] ?? 1, color });
 
 export const CHARTS: Record<string, () => ReactNode> = {
-  contests: () => <Ranked from="contests" what="problems" note="smoothed" />,
-  plans: () => <Ranked from="plans" what="programs" note="" />,
+  contests: () => <Ranked from="contests" what="problems" />,
+  plans: () => <Ranked from="plans" what="programs" />,
   contract: Contract,
   tokens: Tokens,
   layers: Layers,

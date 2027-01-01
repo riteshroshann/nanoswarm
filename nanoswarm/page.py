@@ -38,15 +38,19 @@ def ranked(alone: list[float], team: list[float], mixed: list[float]) -> list[di
     ]
 
 
-def smoothed(rows: list[dict], width: float = 2.5) -> list[dict]:
-    """with two to four programs per problem a ranking is a staircase, so every rank is averaged with its neighbours"""
-    far = 10
-    bell = np.exp(-0.5 * (np.arange(-far, far + 1) / width) ** 2)
-    curves = {
-        k: np.convolve(np.pad([r[k] for r in rows], far, mode="reflect"), bell / bell.sum(), "valid").tolist()
-        for k in ("alone", "team", "mixed")
-    }
-    return [{"x": r["x"]} | {k: v[i] for k, v in curves.items()} for i, r in enumerate(rows)]
+def smoothed(rows: list[dict], width: float) -> list[dict]:
+    """
+    A ranking is a staircase, so every point is averaged with its neighbours, `width` in percent of the ranking. The
+    window narrows to nothing at the two ends, so both ends stay where they were measured.
+    """
+    x = np.linspace(0, 100, 201)
+    edge = np.minimum(x, 100 - x)
+    wide = width * (1 - np.exp(-edge / (2.5 * width))) + 1e-3
+    bell = np.exp(-0.5 * ((x[:, None] - x) / wide[:, None]) ** 2) * (np.abs(x[:, None] - x) <= edge[:, None] + 1e-9)
+    bell /= bell.sum(axis=1, keepdims=True)
+    at = [r["x"] for r in rows]
+    curves = {k: bell @ np.interp(x, at, [r[k] for r in rows]) for k in ("alone", "team", "mixed")}
+    return [{"x": float(v)} | {k: float(c[n]) for k, c in curves.items()} for n, v in enumerate(x)]
 
 
 def contests() -> dict:
@@ -59,7 +63,7 @@ def contests() -> dict:
         arms = {a: [d["arms"][a]["passed"], d["arms"][a]["tried"]] for a in ("solo", "told")}
         out[model] = {
             "ranked": rows,
-            "curve": smoothed(rows),
+            "curve": smoothed(rows, 7),
             "merge": [100 * mean(v) for v in (cell["solo solo"], cell["told told"], mixed)],
             "gap": [100 * float(v) for v in distance(d["pairs"]["told"], "told")],
             "problems": len(mixed),
@@ -71,10 +75,10 @@ def contests() -> dict:
 
 
 def density(values: list[int], grid: np.ndarray) -> list[float]:
-    """Gaussian kernel, Silverman's width"""
+    """Gaussian kernel, a third wider than Silverman's rule"""
     v = np.asarray(values, dtype=float)
     spread = min(v.std(ddof=1), np.subtract(*np.percentile(v, [75, 25])) / 1.34)
-    width = 0.9 * spread * len(v) ** -0.2
+    width = 1.2 * spread * len(v) ** -0.2
     bumps = np.exp(-0.5 * ((grid[:, None] - v) / width) ** 2)
     return (bumps.mean(axis=1) / (width * np.sqrt(2 * np.pi))).tolist()
 
@@ -102,7 +106,7 @@ def plans() -> dict:
     for model in ("Opus", "Sonnet"):
         cells = [list(by[f"{model} {pair}"].values()) for pair in ("solo solo", "fork fork", "solo fork")]
         rows = ranked(*cells)
-        out[model.lower()] = {"ranked": rows, "curve": rows, "merge": [100 * mean(c) for c in cells]}
+        out[model.lower()] = {"ranked": rows, "curve": smoothed(rows, 8), "merge": [100 * mean(c) for c in cells]}
     out["table"] = {
         m.lower(): {k.lower(): [100 * v for v in geometry[f"{m}{k}"]] for k in ("Alone", "Team", "Mixed", "Distance")}
         for m in ("Opus", "Rust", "Sonnet", "Haiku")

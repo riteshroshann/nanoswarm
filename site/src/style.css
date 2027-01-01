@@ -3,6 +3,9 @@
   --soft: #595959;
   --hair: #e4e4e4;
   --blue: #2563eb;
+  --red: #e5432d;
+  --rail: 190px;
+  --gutter: clamp(32px, 6vw, 88px);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -28,13 +31,19 @@ code, pre, button { font: inherit; }
 .by { color: var(--soft); }
 h1 { font-size: clamp(32px, 5.4vw, 68px); line-height: 1.08; font-weight: 400; letter-spacing: -0.055em; max-width: 17ch; margin-top: 20px; text-wrap: balance; }
 .dek { font-size: clamp(16px, 1.5vw, 19px); line-height: 1.65; max-width: 62ch; margin-top: 32px; }
-.intro { max-width: 68ch; margin-top: 28px; display: grid; gap: 18px; }
-.formula { padding-left: 24px; }
+.problem { gap: clamp(40px, 4.4vw, 60px); font-size: inherit; margin-top: clamp(56px, 7vw, 96px); }
+.problem div { grid-template-columns: var(--rail) minmax(0, 72ch); gap: 12px var(--gutter); }
+.problem dt { font-weight: 700; }
+.problem dd { display: grid; gap: 20px; color: var(--ink); }
+.problem ul { padding-left: 3ch; display: grid; gap: 8px; }
+.formula { font-size: clamp(16px, 1.6vw, 20px); padding-block: 12px; }
 .formula span { display: inline-block; }
-.intro ul { display: grid; gap: 6px; }
-.hero figure { margin-top: clamp(48px, 6vw, 80px); }
+.problem .three { list-style: none; padding: 12px 0; grid-template-columns: repeat(3, 1fr); gap: 20px; color: var(--soft); }
+.three b { display: block; color: var(--ink); font-size: clamp(36px, 5vw, 60px); font-weight: 400; line-height: 1.15; letter-spacing: -0.05em; }
+.three li:last-child b { color: var(--red); }
+.hero figure { margin-block: clamp(64px, 7vw, 104px); }
 
-.body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); margin-top: clamp(72px, 10vw, 136px); }
+.body { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: var(--gutter); margin-top: clamp(72px, 10vw, 136px); }
 .toc { position: sticky; top: 40px; align-self: start; font-size: 13px; }
 .toc ul { list-style: none; padding: 0; display: grid; gap: 7px; }
 .toc a { color: var(--soft); text-decoration: none; }
@@ -54,8 +63,8 @@ section > ol + p { margin-top: 24px; }
 li::marker { color: #8a8a8a; }
 
 figure { margin: 48px 0; }
-.chart { min-height: 473px; }
-.chart.tabbed { min-height: 534px; }
+.chart { min-height: 513px; }
+.chart.tabbed { min-height: 574px; }
 .chart.four { min-height: 240px; }
 .chart.three { min-height: 182px; }
 figcaption { color: var(--soft); font-size: 13px; line-height: 1.65; max-width: 78ch; margin-top: 18px; }
@@ -73,7 +82,7 @@ details .scroll { max-height: 320px; margin-top: 12px; }
 .legend li { display: flex; align-items: center; gap: 9px; }
 .axis { color: var(--soft); font-size: 12px; margin: 18px 0 4px; }
 .axis.below { text-align: right; margin: 6px 14px 0 0; }
-.tip { background: #fff; border: 1px solid var(--hair); padding: 10px 14px; font-size: 12px; line-height: 1.8; }
+.tip { background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px rgb(0 0 0 / 5%), 0 10px 30px -8px rgb(0 0 0 / 18%); padding: 12px 16px; font-size: 12px; line-height: 1.8; }
 .tip p:first-child { color: var(--soft); }
 .tip p { display: flex; align-items: center; gap: 8px; }
 .tip i { width: 8px; height: 8px; border-radius: 50%; }
@@ -84,6 +93,7 @@ details .scroll { max-height: 320px; margin-top: 12px; }
 section > .scroll { margin: 28px 0; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 table + table { margin-top: 44px; }
+@media (min-width: 641px) { #results table { table-layout: fixed; } #results th:last-child { width: 24%; } }
 caption { text-align: left; font-weight: 700; padding-bottom: 12px; }
 th, td { padding: 11px 20px 11px 0; text-align: right; font-weight: 400; white-space: nowrap; border-bottom: 1px solid var(--hair); }
 th:first-child { text-align: left; }
@@ -118,7 +128,8 @@ footer { padding-block: clamp(96px, 12vw, 160px) 48px; color: var(--soft); font-
 .lost { min-height: 80vh; display: grid; align-content: center; gap: 24px; justify-items: start; }
 
 @media (max-width: 900px) {
-  .body { grid-template-columns: minmax(0, 1fr); }
+  .body, .problem div { grid-template-columns: minmax(0, 1fr); }
+  .body { row-gap: 72px; }
   .toc { position: static; }
   .toc ul { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 16px; }
 }
