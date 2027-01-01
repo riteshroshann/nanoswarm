@@ -10,6 +10,8 @@ Tell an LLM that it has teammates and it writes different code. Not worse code, 
 
 This repo is the whole experiment in plain Python: the plans, the prompts, about 13,000 raw replies, and the scripts that merge and score them. No framework. The core is `swarm.py` (~300 lines, asks the model), `merge.py` (~200 lines, glues the halves) and `sandbox.py` (~100 lines, runs the tests).
 
+The results are on one page here: **[riteshroshann.github.io/nanoswarm](https://riteshroshann.github.io/nanoswarm/)**.
+
 The paper is here: **[Social context shifts the implicit conventions of language model agents in swarms (PDF)](paper/draft-v3.pdf)**. It's a draft and not peer reviewed. There is also an [earlier version](paper/paper.pdf) with the same experiments and numbers.
 
 ## quick start
