@@ -1,5 +1,9 @@
 # nanoswarm
 
+> Sapiens can cooperate in extremely flexible ways with countless numbers of strangers. That’s why Sapiens rule the world, whereas ants eat our leftovers and chimps are locked up in zoos and research laboratories.
+>
+> Yuval Noah Harari, *Sapiens: A Brief History of Humankind*
+
 ![Merges that work for three Claude models, three plans drawn as networks of halves, and the experiment](paper/figures/v3/merges.webp)
 
 Tell an LLM that it has teammates and it writes different code. Not worse code, it still passes all of its tests. But take half of a program it wrote alone, take the other half from a program it wrote "in a team", glue them together, and most of the time the thing breaks. Same weights, same plan, same tests. The only thing that changed is the prompt.

@@ -712,6 +712,15 @@ export function Page() {
             If every agent in a team passes its own tests, when does their combined work pass too? And does an agent
             write different code once it is told it has a teammate?
           </p>
+          <div className="epigraph">
+            <p>
+              Yuval Noah Harari, <cite>Sapiens</cite>
+            </p>
+            <blockquote>
+              “Sapiens can cooperate in extremely flexible ways with countless numbers of strangers. That’s why Sapiens rule
+              the world, whereas ants eat our leftovers and chimps are locked up in zoos and research laboratories.”
+            </blockquote>
+          </div>
           <dl className="problem">
             <Part name="Why it matters">
               <p>
