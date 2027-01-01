@@ -1,0 +1,133 @@
+nanoswarm, release memo
+ritesh roshan, 1 jan 2027
+
+
+tell an agent it has a teammate. does it write different code?
+
+yes. it still passes its own tests. then you merge it with code
+written alone, and it breaks. that's on small programs, where the model
+can't run anything. on real repos i didn't see it. with real tools it
+passed the same and cost about the same, and i haven't merged those yet.
+
+alone = you build all of it
+team  = you write one half, someone else writes the other
+told  = you write all of it, others are working on it too
+merge = join two halves, run every test
+
+
+1. my own problems
+16 small programs, no tools, dec 2026
+i wrote these using agents, with opus.
+
+merges that work      opus 5.6    sonnet 5.6    haiku 5.5
+alone + alone         55%         55%           28%
+team + team           65%         58%           30%
+one of each           30%         38%           25%
+
+plan says 8.5 degrees. test wants tenths. alone, opus stores 85. in a
+team, more often 8.5. both pass. merge them and you can get 450 instead
+of 45. no error.
+
+8 agents in a team, how many merges work:
+share nothing                       36%
+share signatures                    83%
+share units and return values too   every one i sampled
+
+-> each half is right. what breaks is the part nobody wrote down.
+
+
+2. google deepmind's problems
+62 from codecontests, no tools, dec 2026
+
+                      opus 5.6                sonnet 5.6
+                      alone    told           alone    told
+pass                  237/248  236/248        118/124  118/124
+mean output tokens    440      667 (+51%)     429      529 (+23%)
+
+merges that work      opus 5.6    sonnet 5.6
+alone + alone         81%         92%
+told + told           99%         64%
+one of each           6%          60%
+
+one paragraph in the prompt did that. for opus a lot of it is one name.
+alone it writes read_cases (182 of 237). told, read_input (235 of 236).
+
+best part: in a team, 214 of 248 opus programs search the teammate's
+module at run time for a function name nobody gave them. don't mention
+a teammate: 0 of 248. sonnet in a team: 2 of 124.
+
+-> same skill, different habits. it can't ask its teammate, so it
+   writes code that asks the teammate's code.
+
+
+3. real repos
+6 pairs of modules from anthropic, deepmind, meta. opus, no tools
+
+i predicted a gap in at least 4 of 6. got 0.
+34 of 48 team authors just wrote the teammate's part again. gave them
+the function names: 0 of 48.
+
+-> the duplicated work was my plan's fault. names were missing.
+
+
+4. inside small open models
+qwen, llama, phi, gemma. can't open claude, so these
+
+unit: the model looks back at the test while it writes the number.
+block that and at most 5% of the effect is left.
+teammate: no clear mechanism. i looked.
+
+-> the test is part of your spec, whether you meant it or not.
+   may not hold inside claude.
+
+
+5. real tools
+claude code with a shell and tests, opus 5.6, 1 jan 2027
+20 cooperbench features, each done twice, 40 runs
+
+                      not told    told
+pass                  17/20       17/20, the same 17
+tests after last edit 20/20       20/20
+mentions teammate     0/20        9/20 (p = 0.004)
+steps, median change              +0.5 (-1 to 1)
+tokens, median change             +179 (-228 to 353), on ~7,300
+
+-> it talks about the teammate, then works the same. 20 pairs, so a
+   small effect could hide. no merges here. that's the open question.
+
+
+what i take from it
+
+- a teammate in the prompt changes habits, not skill. clear in opus and
+  sonnet, small in haiku.
+- test one agent alone and you won't see it. you see it at the merge.
+- test with the prompt the swarm will really use.
+- write down names, units, return values. cheapest fix i found.
+
+
+caveat
+
+all started from my own pc, one agent per task. put it on a cluster,
+many agents at once, tokens maxed out, and it may look different. these
+numbers don't account for that.
+
+
+next, not done
+
+- merge the code from agents with tools. does the gap come back?
+- two live agents in one repo, not a sentence about one.
+- longer tasks. these took about a minute each.
+- cluster scale.
+- compromise one teammate. how far does it spread, who catches it?
+
+
+files
+
+1  ../plans/  ../nanoswarm/swarm.py  ../nanoswarm/merge.py
+2  ../nanoswarm/contests.py  ../runs/contests.jsonl
+3  ../nanoswarm/repos.py  ../runs/repos.jsonl
+4  ../nanoswarm/inside.py  ../results/inside/
+5  told.py  results/
+
+lab notes, failed predictions included:
+../NOTEBOOK.md (1 to 4)  NOTEBOOK.md (5)
