@@ -28,6 +28,10 @@ code, pre, button { font: inherit; }
 .by { color: var(--soft); }
 h1 { font-size: clamp(32px, 5.4vw, 68px); line-height: 1.08; font-weight: 400; letter-spacing: -0.055em; max-width: 17ch; margin-top: 20px; text-wrap: balance; }
 .dek { font-size: clamp(16px, 1.5vw, 19px); line-height: 1.65; max-width: 62ch; margin-top: 32px; }
+.intro { max-width: 68ch; margin-top: 28px; display: grid; gap: 18px; }
+.formula { padding-left: 24px; }
+.formula span { display: inline-block; }
+.intro ul { display: grid; gap: 6px; }
 .hero figure { margin-top: clamp(48px, 6vw, 80px); }
 
 .body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); margin-top: clamp(72px, 10vw, 136px); }
@@ -93,6 +97,11 @@ small { color: var(--soft); font-size: 12px; }
 dl { display: grid; gap: 7px; font-size: 13px; }
 dl div { display: grid; grid-template-columns: 200px 1fr; gap: 20px; }
 dd { margin: 0; color: var(--soft); }
+.ask { font-size: inherit; gap: 18px; max-width: 78ch; }
+.ask div { grid-template-columns: 12ch 1fr; }
+.ask dt { font-weight: 700; }
+.ask dd { color: var(--ink); }
+.ask + p { margin-top: 28px; }
 #index .scroll + dl { margin-top: 28px; }
 #index p + dl, #index dl + p { margin-top: 16px; }
 
@@ -122,6 +131,7 @@ footer { padding-block: clamp(96px, 12vw, 160px) 48px; color: var(--soft); font-
   #results caption { white-space: normal; }
   dl div { grid-template-columns: 1fr; gap: 0; }
   dl { gap: 14px; }
+  .ask div { grid-template-columns: 1fr; }
   th, td { padding-right: 16px; }
   tbody th { white-space: normal; }
   #index tbody th { white-space: nowrap; }

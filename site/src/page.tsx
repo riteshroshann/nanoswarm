@@ -129,7 +129,7 @@ function Results() {
     <Section id="results">
       <p>
         The score is the share of merges that pass every test. The gap is the mean of the two matching pairs minus the
-        mixed pair, in points, with a 95% interval. At zero, an agent in a team writes like an agent alone.
+        mixed pair, in points, with a 95% interval. If being told about a team changes nothing, the gap is zero.
       </p>
       <div className="scroll wide">
         <Table
@@ -426,15 +426,40 @@ const Limits = () => (
   </Section>
 );
 
+const SAFETY: [string, string][] = [
+  [
+    "Access",
+    "How does the level of attacker access change how vulnerable a tool-using team is? From a prompt injection in a planted file to a backdoored team member.",
+  ],
+  ["Spread", "Once one or more agents are compromised, how far does each type of attack travel through the team?"],
+  ["Detection", "Who catches it, and how many steps later?"],
+  ["Recovery", "Would a swarm fix itself?"],
+];
+
 const Next = () => (
   <Section id="next">
+    <p>None of this has been run yet.</p>
+    <h3>Finish this result</h3>
     <ul>
       <li>Merge the code from the agent loop. Does the gap come back?</li>
       <li>Two live agents in one repository, not a sentence about one.</li>
       <li>Longer tasks. These took about a minute each.</li>
       <li>The same test at cluster scale.</li>
-      <li>Compromise one teammate. How far does it spread, and who catches it?</li>
     </ul>
+    <h3>Then, empirical AI safety: compromise one teammate</h3>
+    <dl className="ask">
+      {SAFETY.map(([name, question]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{question}</dd>
+        </div>
+      ))}
+    </dl>
+    <p>
+      The design stays the same: one task, with and without the compromised teammate, and real tests decide. To count: how
+      many agents change their code, how many steps pass before one objects, and how many merges still work. All of it in
+      sealed containers.
+    </p>
   </Section>
 );
 
@@ -676,11 +701,62 @@ export function Page() {
           </p>
           <h1>Agents that pass alone can still break together</h1>
           <p className="dek">
-            Nanoswarm measures whether a coding agent writes different code when it knows it has a teammate. It does.
-            On 62 problems from Google DeepMind, Claude Opus 5.6 passes about 95% of the time either way. Join one half
-            of each kind, and {whole(data.contests.opus.merge[2])} of the merges work. On code from six real
-            repositories the gap did not appear.
+            If every agent in a team passes its own tests, when does their combined work pass too? And does an agent
+            write different code once it is told it has a teammate?
           </p>
+          <div className="intro">
+            <p>
+              <b>Why it matters.</b> We test agents one at a time and then run them together. If being in a team changes
+              what an agent writes, its score alone says little about the team.
+            </p>
+            <p>
+              <b>Problem.</b> A plan usually leaves some choices open: a name, a unit, what a function returns. Agents
+              that cannot talk have to make the same choices anyway. In machine learning this is called{" "}
+              <A to="https://arxiv.org/abs/2003.02979">zero-shot coordination</A>. Here the agents are language models and
+              the thing they must agree on is code.
+            </p>
+            <p>
+              <b>Measure.</b> Give one model the same task under two prompts. Alone (a): you build the whole project by
+              yourself. Told (t): two engineers are building it, and their modules will be mixed at the end. There is no
+              second engineer. Only the prompt changes. Every program has two halves. Take programs that pass, and join
+              the first half of one with the second half of another. F(x, y) is the share of these merges that pass every
+              test, when the first half was written under prompt x and the second under prompt y.
+            </p>
+            <p className="formula">
+              <span>gap = ½ [F(a, a) + F(t, t)]</span> <span>− ½ [F(a, t) + F(t, a)]</span>
+            </p>
+            <p>If being told changes nothing, the gap is zero.</p>
+            <p>
+              <b>Result.</b> On 62 problems from Google DeepMind, Claude Opus 5.6 passes about 95% of the time under either
+              prompt. Scored alone, the two look the same. Merged, they do not:
+            </p>
+            <ul>
+              <li>
+                Both alone: <b>{whole(data.contests.opus.merge[0])}</b> of the merges work.
+              </li>
+              <li>
+                Both told: <b>{whole(data.contests.opus.merge[1])}</b>.
+              </li>
+              <li>
+                One of each: <b>{whole(data.contests.opus.merge[2])}</b>.
+              </li>
+            </ul>
+            <p>
+              The gap is {Math.round(data.contests.opus.gap[0] ?? 0)} points, with a 95% interval from {Math.round(data.contests.opus.gap[1] ?? 0)} to{" "}
+              {Math.round(data.contests.opus.gap[2] ?? 0)}. Much of it is one name. Alone, Opus usually calls the function that reads the
+              input <code>read_cases</code>. Told about a teammate, it calls it <code>read_input</code>. The plan never said
+              which. Both are fine, and they do not fit together.
+            </p>
+            <p>
+              <b>Where it did not hold.</b> I predicted a gap in at least four of six pairs of modules from real
+              repositories. I found it in none.
+            </p>
+            <p>
+              <b>Still open.</b> Does the gap survive when agents have tools, can talk, and can repair the merge? And if an
+              honest teammate can break the work by accident, how far does the damage go when one is{" "}
+              <a href="#next">compromised on purpose</a>?
+            </p>
+          </div>
           <Figure chart="contests" n={1} size="tabbed" table={ranked("contests")}>
             Merges of two halves on {data.contests.opus.problems} of the 62 CodeContests problems. Three are left out
             because almost no program passes them alone. The prompts differ in one paragraph. The curves are smoothed over
