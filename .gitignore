@@ -5,3 +5,4 @@ __pycache__/
 desktop.ini
 /contests.json
 /src/
+node_modules/

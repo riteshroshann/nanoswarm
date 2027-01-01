@@ -1,0 +1,23 @@
+{
+  "name": "nanoswarm-page",
+  "private": true,
+  "author": "Ritesh Roshan",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "bun src/build.tsx",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-is": "^19.3.1",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}
