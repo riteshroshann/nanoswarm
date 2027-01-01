@@ -1,6 +1,6 @@
 // what each figure shows. a figure with several views has one tab for each.
 import { contests, layers, pilot, plans, repos, tokens } from "../data.json";
-import { counts, DEEP, grouped, INK, lines, NAVY, pairs, POWDER, type Series, SKY, stacked, steps } from "./figures";
+import { AMBER, counts, grouped, INK, lines, PALE, pairs, type Series, stacked, steps, YELLOW } from "./figures";
 
 type Draw = (W: number) => string;
 export type Chart = { views: Record<string, Draw>; legend?: Series[] };
@@ -10,9 +10,9 @@ const rate = { min: 0, max: 100, step: 25, fmt: percent, label: "Merges that pas
 
 // one colour for each way of writing, on the whole page
 const halves = (team: string): [Series, Series, Series] => [
-  { name: "both alone", color: SKY },
-  { name: team, color: DEEP },
-  { name: "one of each", color: NAVY },
+  { name: "both alone", color: YELLOW },
+  { name: team, color: AMBER },
+  { name: "one of each", color: INK, bare: true },
 ];
 
 type Ranked = { x: number; alone: number; team: number; mixed: number }[];
@@ -49,15 +49,15 @@ const length =
       means: t.mean,
       title: (x) => `${x.toLocaleString("en-US")} tokens`,
       curves: [
-        { name: "alone", color: SKY, points: t.curve.map((r) => [r.x, r.alone]) },
-        { name: "told", color: DEEP, points: t.curve.map((r) => [r.x, r.team]) },
+        { name: "alone", color: YELLOW, points: t.curve.map((r) => [r.x, r.alone]) },
+        { name: "told", color: AMBER, points: t.curve.map((r) => [r.x, r.team]) },
       ],
     });
 
 const places: [Series, Series, Series] = [
-  { name: "the unit word in the test", color: SKY },
-  { name: "the line of code", color: DEEP },
-  { name: "the spot before the number", color: NAVY },
+  { name: "the unit word in the test", color: YELLOW },
+  { name: "the line of code", color: AMBER },
+  { name: "the spot before the number", color: INK },
 ];
 const depth =
   ({ curve }: { curve: { x: number; word: number; line: number; number: number }[] }): Draw =>
@@ -76,8 +76,8 @@ const depth =
 
 const row = (label: string, [n = 0, of = 1]: number[], color: string) => ({ label, n, of, color });
 const how = [
-  { name: "no team mentioned", color: SKY },
-  { name: "told about a team", color: DEEP },
+  { name: "no team mentioned", color: YELLOW },
+  { name: "told about a team", color: AMBER },
 ];
 
 export const CHARTS = {
@@ -99,17 +99,23 @@ export const CHARTS = {
   },
   steps: {
     views: {
-      all: (W) =>
-        steps(W, {
-          task: ["1. One task", "A plan and its tests"],
-          group: "2. The same model, two prompts",
+      all: (W) => {
+        const [alone = "", told = "", mixed = ""] = contests.opus.merge.map(([mean = 0]) => percent(mean));
+        return steps(W, {
+          label: "One task goes to one model under two prompts. Every program is cut in two and the halves are joined in three ways.",
+          heads: ["One task", "Two prompts", "Cut and join", "Pass every test"],
+          task: "plan and tests",
           prompts: [
-            { title: "Alone", text: "You build the whole project by yourself." },
-            { title: "Told", text: "Two engineers are building it, and their modules will be mixed at the end." },
+            { name: "Alone", text: "You build the whole project by yourself.", color: YELLOW },
+            { name: "Told", text: "Two engineers are building it, and their modules will be mixed at the end.", color: AMBER },
           ],
-          join: ["3. Cut and join", "The first half of one program, the second half of another"],
-          end: ["4. Run every test", "No model judges anything"],
-        }),
+          merges: [
+            { name: "both alone", rate: alone, halves: [YELLOW, YELLOW] },
+            { name: "one of each", rate: mixed, halves: [YELLOW, AMBER] },
+            { name: "both told", rate: told, halves: [AMBER, AMBER] },
+          ],
+        });
+      },
     },
   },
   plans: {
@@ -132,18 +138,18 @@ export const CHARTS = {
   },
   contract: {
     legend: [
-      { name: "works", color: DEEP },
-      { name: "wrong answer, no error", color: NAVY },
-      { name: "crashes", color: POWDER },
+      { name: "works", color: YELLOW },
+      { name: "wrong answer, no error", color: INK },
+      { name: "crashes", color: PALE },
     ],
     views: {
       all: (W) =>
         stacked(W, {
           y: { ...rate, label: "Merges" },
           series: [
-            { name: "works", color: DEEP, text: "#fff", ribbon: "#c3e2ec" },
-            { name: "wrong answer, no error", color: NAVY, text: "#fff", ribbon: "#7fb4c8" },
-            { name: "crashes", color: POWDER, text: INK, ribbon: "#eaf6f9" },
+            { name: "works", color: YELLOW, text: INK, ribbon: "#fdeebb" },
+            { name: "wrong answer, no error", color: INK, text: "#fff", ribbon: "#b4b4b9" },
+            { name: "crashes", color: PALE, text: INK, ribbon: "#f6f6f7" },
           ],
           bars: plans.contract.map((r) => ({ label: r.x, parts: [r.works, r.silent, r.crash] })),
         }),
@@ -151,8 +157,8 @@ export const CHARTS = {
   },
   tokens: {
     legend: [
-      { name: "alone", color: SKY },
-      { name: "told about a team", color: DEEP },
+      { name: "alone", color: YELLOW },
+      { name: "told about a team", color: AMBER },
     ],
     views: { "Opus 5.6": length(tokens.opus), "Sonnet 5.6": length(tokens.sonnet) },
   },
@@ -163,10 +169,10 @@ export const CHARTS = {
         counts(W, {
           label: "Programs that search the other module",
           rows: [
-            row("writes all of it, alone", contests.search.solo, SKY),
-            row("writes half, no team mentioned", contests.search.part, SKY),
-            row("writes all of it, told", contests.search.told, DEEP),
-            row("writes half, in a team", contests.search.fork, DEEP),
+            row("writes all of it, alone", contests.search.solo, YELLOW),
+            row("writes half, no team mentioned", contests.search.part, YELLOW),
+            row("writes all of it, told", contests.search.told, AMBER),
+            row("writes half, in a team", contests.search.fork, AMBER),
           ],
         }),
     },
@@ -178,9 +184,9 @@ export const CHARTS = {
         counts(W, {
           label: "Authors who wrote the other module's logic again",
           rows: [
-            row("alone", repos.open.solo, SKY),
-            row("in a team", repos.open.fork, DEEP),
-            row("in a team, names given", repos.named.fork, DEEP),
+            row("alone", repos.open.solo, YELLOW),
+            row("in a team", repos.open.fork, AMBER),
+            row("in a team, names given", repos.named.fork, AMBER),
           ],
         }),
     },
@@ -196,8 +202,8 @@ export const CHARTS = {
   },
   pilot: {
     legend: [
-      { name: "not told", color: SKY },
-      { name: "told about another agent", color: DEEP },
+      { name: "not told", color: YELLOW },
+      { name: "told about another agent", color: AMBER },
     ],
     views: {
       all: (W) =>
@@ -205,8 +211,8 @@ export const CHARTS = {
           y: { min: 0, max: 24000, step: 6000, fmt: (v) => (v ? `${v / 1000}k` : "0"), label: "Output tokens" },
           x: "20 features, ordered by their tokens when not told",
           series: [
-            { name: "not told", color: SKY },
-            { name: "told", color: DEEP },
+            { name: "not told", color: YELLOW },
+            { name: "told", color: AMBER },
           ],
           cases: pilot.curve.map((r) => ({ label: r.feature, values: [r.alone, r.team] })),
         }),

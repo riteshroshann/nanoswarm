@@ -1,5 +1,5 @@
 import { CHARTS, type Chart } from "./charts";
-import { inkBrain } from "./ink";
+import { swarm } from "./swarm";
 
 const all = <T extends Element>(what: string, from: ParentNode = document) => [...from.querySelectorAll<T>(what)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -82,11 +82,8 @@ function show(e: PointerEvent) {
   tip.style.translate = `${Math.max(8, x)}px ${y}px`;
 }
 
-onSight(all("canvas"), (canvas) => {
-  if (!(canvas instanceof HTMLCanvasElement)) return;
-  inkBrain(canvas, { grow: false });
-  canvas.classList.add("on");
-});
+const sky = document.querySelector<HTMLCanvasElement>("canvas.sky");
+if (sky) swarm(sky, calm);
 
 // the opening is plain white. the light comes on with the article, and the menu follows the reader.
 const article = document.querySelector("article");

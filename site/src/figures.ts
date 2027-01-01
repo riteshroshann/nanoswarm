@@ -1,16 +1,15 @@
 // The drawings, as plain SVG strings. The build writes them into the page and the browser draws them again for tabs and
 // small screens. `W` is the width in pixels, so the text keeps its size on every screen.
 export const INK = "#14141c";
-export const SKY = "#87ceeb";
-export const DEEP = "#047fa2";
-export const NAVY = "#003448";
-export const POWDER = "#b0e0e6";
+export const YELLOW = "#f7c11e";
+export const AMBER = "#dd7a00";
+export const PALE = "#e7e7ea";
 const GREY = "#57575d";
 const MUTED = "#79797d";
 const HAIR = "#dddddf";
 
 type Cell = readonly number[]; // a mean, and the two ends of its interval when there is one
-export type Series = { name: string; color: string };
+export type Series = { name: string; color: string; bare?: boolean }; // bare: no fill under its curve
 type Scale = { min: number; max: number; step: number; fmt: (v: number) => string; label: string };
 
 const esc = (s: string | number) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -164,7 +163,7 @@ export function lines(
   for (const v of ticks(p.x)) out += `<path d="M${round(x(v))},${low}v5" stroke="${MUTED}"/>${text(x(v), low + 20, p.x.fmt(v))}`;
   out += text(W - right, low + 42, p.x.label, { at: "end" });
   const placed = p.curves.map((c) => ({ ...c, at: c.points.map(([a, b]): Point => [x(a), y(b)]) }));
-  for (const c of p.area ? placed : []) {
+  for (const c of placed.filter((c) => p.area && !c.bare)) {
     const id = `fade${drawn++}`;
     out += `${fade(id, c.color, p.area ?? 0)}<path class="late" d="${smooth(c.at)}V${round(y(p.y.min))}H${round(c.at[0]?.[0] ?? 0)}Z" fill="url(#${id})"/>`;
   }
@@ -202,7 +201,7 @@ export function pairs(W: number, p: { y: Scale; x: string; series: [Series, Seri
   p.cases.forEach((c, i) => {
     const x = round(left + slot * (i + 0.5));
     const rows = p.series.map((s, k): [string, string] => [s.name, (c.values[k] ?? 0).toLocaleString("en-US")]);
-    out += `<path class="late" d="M${x},${round(y(c.values[0]))}V${round(y(c.values[1]))}" stroke="${SKY}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`;
+    out += `<path class="late" d="M${x},${round(y(c.values[0]))}V${round(y(c.values[1]))}" stroke="${YELLOW}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`;
     p.series.forEach((s, k) => {
       out += `<circle class="late" cx="${x}" cy="${round(y(c.values[k] ?? 0))}" r="${narrow(W) ? 4 : 5}" fill="${s.color}" stroke="#fff" stroke-width="1.5"/>`;
     });
@@ -222,45 +221,84 @@ export function counts(W: number, p: { label: string; rows: { label: string; n: 
     const y = i * step + (small ? 22 : 8);
     const long = (r.n / r.of) * room;
     out += small ? text(0, y - 8, r.label, { at: "start", fill: INK, size: 13 }) : text(0, y + 12, r.label, { at: "start", fill: INK, size: 14 });
-    out += `<rect x="${left}" y="${y}" width="${round(room)}" height="16" rx="8" fill="#eef7fb"/>`;
+    out += `<rect x="${left}" y="${y}" width="${round(room)}" height="16" rx="8" fill="#fdf7e3"/>`;
     if (r.n) out += bar(left, y, long, 16, r.color, tip(r.label, [["count", `${r.n} of ${r.of}`]]), "right");
     out += text(left + room + 12, y + 12.5, `${r.n} of ${r.of}`, { at: "start", fill: INK, late: true });
   });
   return svg(W, p.rows.length * step + 4, out, p.label);
 }
 
-/** how one merge is made */
-export function steps(W: number, p: { task: string[]; prompts: { title: string; text: string }[]; group: string; join: string[]; end: string[] }) {
-  const small = narrow(W);
-  const mid = W / 2;
-  const box = (x: number, y: number, w: number, [title = "", ...rest]: string[], key = false) => {
-    const body = rest.flatMap((s) => wrap(s, Math.floor((w - 28) / 6)));
-    const h = 36 + body.length * 16 + (body.length ? 2 : 0);
-    const draw =
-      `<rect x="${round(x)}" y="${y}" width="${round(w)}" height="${h}" fill="#fff" stroke="${key ? DEEP : HAIR}" stroke-width="${key ? 1.4 : 1}"/>` +
-      text(x + 14, y + 23, title, { at: "start", fill: INK, size: 14 }) +
-      body.map((s, i) => text(x + 14, y + 43 + i * 16, s, { at: "start" })).join("");
-    return { draw, h };
+type Merge = { name: string; rate: string; halves: [string, string] };
+/** how one merge is made: one task, two prompts, every program cut in two, and the halves joined in three ways */
+export function steps(W: number, p: { heads: string[]; task: string; prompts: { name: string; text: string; color: string }[]; merges: Merge[]; label: string }) {
+  const tall = 32;
+  const capsule = (x: number, y: number, w: number, [a, b]: [string, string], words = false) => {
+    const half = w / 2 - 1.5;
+    const r = tall / 2;
+    const left = `<path d="M${round(x + half)},${y}v${tall}h${round(r - half)}a${r},${r} 0 0 1 0,${-tall}z" fill="${a}"/>`;
+    const right = `<path d="M${round(x + w - half)},${y}v${tall}h${round(half - r)}a${r},${r} 0 0 0 0,${-tall}z" fill="${b}"/>`;
+    const say = (s: string, at: number) => text(at, y + 20.5, s, { fill: INK });
+    return left + right + (words ? say("first half", x + half / 2 + 3) + say("second half", x + w - half / 2 - 3) : "");
   };
-  const arrow = (y: number) => `<path d="M${mid},${y}v22m-4,-6l4,6l4,-6" stroke="${MUTED}" stroke-width="1.2" fill="none"/>`;
-  const wide = small ? W - 40 : 320;
-  const gap = small ? 10 : 20;
-  const edge = small ? 10 : 24;
+  const pill = (x: number, y: number, w: number) =>
+    `<rect x="${round(x)}" y="${y}" width="${w}" height="${tall}" rx="${tall / 2}" fill="${INK}"/>${text(x + w / 2, y + 20.5, p.task, { fill: "#fff" })}`;
+  const ribbon = (x: number, y: number, x2: number, y2: number, color: string, down = false) => {
+    const [mx, my] = [(x + x2) / 2, (y + y2) / 2];
+    const bend = down ? `${round(x)},${round(my)} ${round(x2)},${round(my)}` : `${round(mx)},${round(y)} ${round(mx)},${round(y2)}`;
+    return `<path class="line" pathLength="1" d="M${round(x)},${round(y)}C${bend} ${round(x2)},${round(y2)}" fill="none" stroke="${color}" stroke-width="13" opacity=".38"/>`;
+  };
+  // which merges a prompt feeds, and the side on which its ribbon arrives
+  const feeds = (color: string) => p.merges.flatMap((m, i) => (m.halves.includes(color) ? [{ i, side: m.halves[0] === m.halves[1] ? 0 : m.halves[0] === color ? -1 : 1 }] : []));
+  let under = "";
+  let over = "";
 
-  const task = box(mid - wide / 2, 1, wide, p.task, true);
-  let y = 1 + task.h;
-  let out = task.draw + arrow(y);
-  y += 24;
-  const half = (W - 2 * edge - gap) / 2;
-  const [a, b] = p.prompts.map((q, i) => box(edge + i * (half + gap), y + 40, half, [q.title, q.text]));
-  const tall = Math.max(a?.h ?? 0, b?.h ?? 0);
-  out += `<rect x=".5" y="${y}" width="${W - 1}" height="${tall + 40 + edge}" fill="none" stroke="${MUTED}" stroke-dasharray="3 3"/>`;
-  out += text(edge, y + 25, p.group, { at: "start", fill: INK, size: 14 }) + (a?.draw ?? "") + (b?.draw ?? "");
-  y += tall + 40 + edge;
-  for (const [part, key] of [[p.join, false], [p.end, true]] as const) {
-    const b = box(mid - wide / 2, y + 24, wide, part, key);
-    out += arrow(y) + b.draw;
-    y += 24 + b.h;
+  if (narrow(W)) {
+    const wide = Math.min(156, (W - 16) / 2);
+    const third = (W - 24) / 3;
+    const top = 178;
+    const low = 292;
+    over += pill(W / 2 - 52, 0, 104);
+    p.prompts.forEach((q, k) => {
+      const x = k ? W - wide : 0;
+      under += ribbon(W / 2, tall - 4, x + wide / 2, 84, "#a9a9b0", true);
+      over += text(x + wide / 2, 104, q.name, { fill: INK, size: 14 });
+      wrap(q.text, Math.floor(wide / 5.9)).forEach((s, i) => {
+        over += text(x + wide / 2, 122 + i * 15, s);
+      });
+      over += capsule(x, top, wide, [q.color, q.color], true);
+      for (const { i, side } of feeds(q.color)) under += ribbon(x + wide / 2, top + tall - 2, i * (third + 12) + third / 2 + side * (third / 4), low + 4, q.color, true);
+    });
+    p.merges.forEach((m, i) => {
+      const x = i * (third + 12);
+      over += capsule(x, low, third, m.halves);
+      over += text(x + third / 2, low + 62, m.rate, { fill: INK, size: 24 }) + text(x + third / 2, low + 82, m.name);
+    });
+    return svg(W, low + 90, under + over, p.label);
   }
-  return svg(W, y + 1, out, "One task, two prompts, programs cut in two and joined, then every test");
+
+  const wide = 168;
+  const [second, third] = [W * 0.27, W * 0.655];
+  const middle = 186;
+  const rows = [56, middle - tall / 2, 2 * middle - 56 - tall];
+  p.heads.forEach((h, i) => {
+    over += text([0, second, third, W][i] ?? 0, 12, h, { at: i === 3 ? "end" : "start" });
+  });
+  over += pill(0, middle - tall / 2, 104);
+  p.prompts.forEach((q, k) => {
+    const y = k ? 228 : 92;
+    under += ribbon(100, middle, second + 6, y + tall / 2, "#a9a9b0");
+    over += text(second + 2, y - 11, q.name, { at: "start", fill: INK, size: 14 });
+    over += capsule(second, y, wide, [q.color, q.color], true);
+    wrap(q.text, 30).forEach((s, i) => {
+      over += text(second + 2, y + tall + 18 + i * 15, s, { at: "start" });
+    });
+    for (const { i, side } of feeds(q.color)) under += ribbon(second + wide - 6, y + tall / 2, third + 8, (rows[i] ?? 0) + tall / 2 + side * 8, q.color);
+  });
+  p.merges.forEach((m, i) => {
+    const y = rows[i] ?? 0;
+    over += capsule(third, y, wide, m.halves);
+    over += text(third + 2, y + tall + 18, m.name, { at: "start" });
+    over += text(W, y + 24, m.rate, { at: "end", fill: INK, size: 26 });
+  });
+  return svg(W, 336, under + over, p.label);
 }

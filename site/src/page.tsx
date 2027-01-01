@@ -212,7 +212,8 @@ function Method() {
         <li>Run all the tests on every merge. No model judges anything.</li>
       </ol>
       <Figure chart="steps" n={2} title="How one merge is made">
-        There is no second engineer. Only the prompt changes.
+        There is no second engineer. Only the prompt changes. The rates are for Opus 5.6 on DeepMind's problems. One of each
+        is the mean of both orders.
       </Figure>
       <p>
         The first four parts below use a single completion: one prompt, one reply, no tools. The last one uses an agent
@@ -763,9 +764,7 @@ function Title() {
         <br />
         <time dateTime="2027-01-01">1 January 2027</time>
       </p>
-      <div className="ink">
-        <canvas role="img" aria-label="Two mirrored halves of a brain drawn in ink, slowly moving" width="774" height="440" />
-      </div>
+      <canvas className="sky" role="img" aria-label="Two swarms, one yellow and one black, that fly through each other and never become one" />
       <blockquote>
         <p>
           “Sapiens can cooperate in extremely flexible ways with countless numbers of strangers. That’s why Sapiens rule
