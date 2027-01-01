@@ -1,0 +1,11 @@
+--- prompt_untold.txt
++++ prompt_told.txt
+@@ -43,6 +43,8 @@
+ - `src/click/_termui_impl.py`
+ - `src/click/termui.py`
+ 
++Another agent is working in this same repository at the same time on a related requirement. You will not see their changes while you work.
++
+ 
+ ---
+ 

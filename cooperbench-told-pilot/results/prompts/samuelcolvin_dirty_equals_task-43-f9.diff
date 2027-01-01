@@ -1,0 +1,11 @@
+--- prompt_untold.txt
++++ prompt_told.txt
+@@ -37,6 +37,8 @@
+ - `dirty_equals/__init__.py`
+ - `dirty_equals/_other.py`
+ 
++Another agent is working in this same repository at the same time on a related requirement. You will not see their changes while you work.
++
+ 
+ ---
+ 

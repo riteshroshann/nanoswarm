@@ -1,0 +1,132 @@
+diff --git a/src/jinja2/filters.py b/src/jinja2/filters.py
+index 80ea6504..6df5e095 100644
+--- a/src/jinja2/filters.py
++++ b/src/jinja2/filters.py
+@@ -1157,13 +1157,57 @@ class _GroupTuple(t.NamedTuple):
+         return tuple.__str__(self)
+ 
+ 
++def _prepare_groupby_attributes(
++    attribute: t.Union[str, int, t.Sequence[t.Union[str, int]]],
++    levels: t.Optional[int],
++) -> t.List[t.Union[str, int]]:
++    """Return the attributes to group by, one for each nesting level."""
++    attributes: t.List[t.Union[str, int]]
++
++    if isinstance(attribute, (list, tuple)):
++        attributes = list(attribute)
++    elif levels is not None and isinstance(attribute, str):
++        attributes = [x.strip() for x in attribute.split(",")]
++    else:
++        attributes = [t.cast(t.Union[str, int], attribute)]
++
++    if levels is None:
++        levels = 1
++
++    if levels < 1:
++        raise FilterArgumentError("groupby levels must be at least 1")
++
++    if levels > len(attributes):
++        raise FilterArgumentError(
++            f"groupby with levels={levels} requires at least {levels}"
++            f" attribute(s), got {len(attributes)}"
++        )
++
++    return attributes[:levels]
++
++
++def _groupby_levels(
++    value: "t.Iterable[V]",
++    exprs: t.Sequence[t.Callable[[t.Any], t.Any]],
++) -> "t.List[_GroupTuple]":
++    """Group by the first key function, then group the items of each
++    group by the remaining ones.
++    """
++    expr, *rest = exprs
++    return [
++        _GroupTuple(key, _groupby_levels(values, rest) if rest else list(values))
++        for key, values in groupby(sorted(value, key=expr), expr)
++    ]
++
++
+ @pass_environment
+ def sync_do_groupby(
+     environment: "Environment",
+     value: "t.Iterable[V]",
+-    attribute: t.Union[str, int],
++    attribute: t.Union[str, int, t.Sequence[t.Union[str, int]]],
+     default: t.Optional[t.Any] = None,
+-) -> "t.List[t.Tuple[t.Any, t.List[V]]]":
++    levels: t.Optional[int] = None,
++) -> "t.List[t.Tuple[t.Any, t.List[t.Any]]]":
+     """Group a sequence of objects by an attribute using Python's
+     :func:`itertools.groupby`. The attribute can use dot notation for
+     nested access, like ``"address.city"``. Unlike Python's ``groupby``,
+@@ -1203,31 +1247,57 @@ def sync_do_groupby(
+           <li>{{ city }}: {{ items|map(attribute="name")|join(", ") }}</li>
+         {% endfor %}</ul>
+ 
++    Use ``levels`` with multiple attributes to create nested groups.
++    The attributes can be a list or a comma-separated string. The
++    ``list`` of each group contains the groups of the next level, and
++    the ``list`` of the innermost groups contains the items.
++
++    .. sourcecode:: html+jinja
++
++        {% for dept in users|groupby(["department", "role"], levels=2) %}
++          <h2>{{ dept.grouper }}</h2>
++          {% for role in dept.list %}
++            <h3>{{ role.grouper }}</h3>
++            <ul>{% for user in role.list %}
++              <li>{{ user.name }}</li>
++            {% endfor %}</ul>
++          {% endfor %}
++        {% endfor %}
++
++    There must be at least as many attributes as ``levels``, and any
++    extra attributes are ignored. If ``levels`` is not given, a single
++    level of groups is created, and a string is always treated as one
++    attribute.
++
++    .. versionchanged:: 3.1
++        Added the ``levels`` parameter. ``attribute`` can be a list.
++
+     .. versionchanged:: 3.0
+         Added the ``default`` parameter.
+ 
+     .. versionchanged:: 2.6
+         The attribute supports dot notation for nested access.
+     """
+-    expr = make_attrgetter(environment, attribute, default=default)
+-    return [
+-        _GroupTuple(key, list(values))
+-        for key, values in groupby(sorted(value, key=expr), expr)
++    exprs = [
++        make_attrgetter(environment, attr, default=default)
++        for attr in _prepare_groupby_attributes(attribute, levels)
+     ]
++    return _groupby_levels(value, exprs)  # type: ignore
+ 
+ 
+ @async_variant(sync_do_groupby)  # type: ignore
+ async def do_groupby(
+     environment: "Environment",
+     value: "t.Union[t.AsyncIterable[V], t.Iterable[V]]",
+-    attribute: t.Union[str, int],
++    attribute: t.Union[str, int, t.Sequence[t.Union[str, int]]],
+     default: t.Optional[t.Any] = None,
+-) -> "t.List[t.Tuple[t.Any, t.List[V]]]":
+-    expr = make_attrgetter(environment, attribute, default=default)
+-    return [
+-        _GroupTuple(key, await auto_to_list(values))
+-        for key, values in groupby(sorted(await auto_to_list(value), key=expr), expr)
++    levels: t.Optional[int] = None,
++) -> "t.List[t.Tuple[t.Any, t.List[t.Any]]]":
++    exprs = [
++        make_attrgetter(environment, attr, default=default)
++        for attr in _prepare_groupby_attributes(attribute, levels)
+     ]
++    return _groupby_levels(await auto_to_list(value), exprs)  # type: ignore
+ 
+ 
+ @pass_environment

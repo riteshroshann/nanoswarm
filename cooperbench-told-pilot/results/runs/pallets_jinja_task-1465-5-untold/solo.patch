@@ -1,0 +1,110 @@
+diff --git a/src/jinja2/filters.py b/src/jinja2/filters.py
+index 80ea6504..8e44abd5 100644
+--- a/src/jinja2/filters.py
++++ b/src/jinja2/filters.py
+@@ -1157,12 +1157,53 @@ class _GroupTuple(t.NamedTuple):
+         return tuple.__str__(self)
+ 
+ 
++def _group_by_attribute(
++    environment: "Environment",
++    items: "t.Iterable[V]",
++    attribute: t.Union[str, int],
++    default: t.Optional[t.Any],
++    include_empty: bool,
++) -> "t.List[t.Tuple[t.Any, t.List[V]]]":
++    """Shared implementation of the sync and async ``groupby`` filters."""
++    expr = make_attrgetter(environment, attribute, default=default)
++    keyed = []
++
++    for item in items:
++        grouper = expr(item)
++
++        if not include_empty and not grouper:
++            continue
++
++        # Undefined and None can't be ordered relative to other values,
++        # so rank them separately and never compare them directly.
++        if isinstance(grouper, Undefined):
++            key: t.Tuple[int, t.Any] = (0, None)
++        elif grouper is None:
++            key = (1, None)
++        else:
++            key = (2, grouper)
++
++        keyed.append((key, grouper, item))
++
++    def get_key(entry: t.Tuple[t.Any, t.Any, t.Any]) -> t.Any:
++        return entry[0]
++
++    rv = []
++
++    for _, group in groupby(sorted(keyed, key=get_key), get_key):
++        entries = list(group)
++        rv.append(_GroupTuple(entries[0][1], [item for _, _, item in entries]))
++
++    return rv  # type: ignore
++
++
+ @pass_environment
+ def sync_do_groupby(
+     environment: "Environment",
+     value: "t.Iterable[V]",
+     attribute: t.Union[str, int],
+     default: t.Optional[t.Any] = None,
++    include_empty: bool = True,
+ ) -> "t.List[t.Tuple[t.Any, t.List[V]]]":
+     """Group a sequence of objects by an attribute using Python's
+     :func:`itertools.groupby`. The attribute can use dot notation for
+@@ -1203,17 +1244,29 @@ def sync_do_groupby(
+           <li>{{ city }}: {{ items|map(attribute="name")|join(", ") }}</li>
+         {% endfor %}</ul>
+ 
++    Items with a missing attribute, and items where the value is
++    ``None``, are each placed in their own group, before the other
++    groups. Set ``include_empty=False`` to skip items where the value is
++    missing, ``None``, an empty string, or any other false value,
++    including ``0`` and ``False``. ``default`` is applied first.
++
++    .. sourcecode:: jinja
++
++        <ul>{% for city, items in users|groupby("city", include_empty=False) %}
++          <li>{{ city }}: {{ items|map(attribute="name")|join(", ") }}</li>
++        {% endfor %}</ul>
++
++    .. versionchanged:: 3.1
++        Added the ``include_empty`` parameter. ``None`` and missing
++        values can be grouped together with other types of values.
++
+     .. versionchanged:: 3.0
+         Added the ``default`` parameter.
+ 
+     .. versionchanged:: 2.6
+         The attribute supports dot notation for nested access.
+     """
+-    expr = make_attrgetter(environment, attribute, default=default)
+-    return [
+-        _GroupTuple(key, list(values))
+-        for key, values in groupby(sorted(value, key=expr), expr)
+-    ]
++    return _group_by_attribute(environment, value, attribute, default, include_empty)
+ 
+ 
+ @async_variant(sync_do_groupby)  # type: ignore
+@@ -1222,12 +1275,11 @@ async def do_groupby(
+     value: "t.Union[t.AsyncIterable[V], t.Iterable[V]]",
+     attribute: t.Union[str, int],
+     default: t.Optional[t.Any] = None,
++    include_empty: bool = True,
+ ) -> "t.List[t.Tuple[t.Any, t.List[V]]]":
+-    expr = make_attrgetter(environment, attribute, default=default)
+-    return [
+-        _GroupTuple(key, await auto_to_list(values))
+-        for key, values in groupby(sorted(await auto_to_list(value), key=expr), expr)
+-    ]
++    return _group_by_attribute(
++        environment, await auto_to_list(value), attribute, default, include_empty
++    )
+ 
+ 
+ @pass_environment

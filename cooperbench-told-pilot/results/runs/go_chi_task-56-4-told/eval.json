@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "tests_passed": 5,
+  "tests_failed": 0,
+  "tests_total": 5,
+  "output": "Ensuring clean repository state...\nHEAD is now at 7f28096 Spelling and grammar fixes (#820)\nApplying test patch...\nTest patch applied successfully.\nApplying feature patch...\nFeature patch applied successfully.\nAnalyzing test patch for test functions...\nFound test functions to run: ^(TestMethodValidator|TestMethodValidatorWithNoMethods)$\nRunning Go tests...\ntesting: warning: no tests to run\nPASS\nok  \tgithub.com/go-chi/chi/v5\t0.002s [no tests to run]\n=== RUN   TestMethodValidator\n=== RUN   TestMethodValidator/Allowed_GET\n=== RUN   TestMethodValidator/Allowed_POST\n=== RUN   TestMethodValidator/Disallowed_PUT\n--- PASS: TestMethodValidator (0.00s)\n    --- PASS: TestMethodValidator/Allowed_GET (0.00s)\n    --- PASS: TestMethodValidator/Allowed_POST (0.00s)\n    --- PASS: TestMethodValidator/Disallowed_PUT (0.00s)\n=== RUN   TestMethodValidatorWithNoMethods\n--- PASS: TestMethodValidatorWithNoMethods (0.00s)\nPASS\nok  \tgithub.com/go-chi/chi/v5/middleware\t0.005s\nTest execution completed!\nCleaning up repository...\nResetting to HEAD (HEAD) and cleaning...\nHEAD is now at 7f28096 Spelling and grammar fixes (#820)\nRemoving middleware/method_validator.go\nRemoving middleware/method_validator_test.go\nRepository cleaned.\n",
+  "error": null
+}

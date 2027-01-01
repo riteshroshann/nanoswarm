@@ -1,0 +1,449 @@
+diff --git a/context.go b/context.go
+index e78a238..5a5fbc5 100644
+--- a/context.go
++++ b/context.go
+@@ -76,6 +76,10 @@ type Context struct {
+ 
+ 	// methodNotAllowed hint
+ 	methodNotAllowed bool
++
++	// methodsAllowed is the set of methods supported by the matched route(s),
++	// recorded when methodNotAllowed is set
++	methodsAllowed methodTyp
+ }
+ 
+ // Reset a routing context to its initial state.
+@@ -91,6 +95,7 @@ func (x *Context) Reset() {
+ 	x.routeParams.Keys = x.routeParams.Keys[:0]
+ 	x.routeParams.Values = x.routeParams.Values[:0]
+ 	x.methodNotAllowed = false
++	x.methodsAllowed = 0
+ 	x.parentCtx = nil
+ }
+ 
+diff --git a/cors.go b/cors.go
+new file mode 100644
+index 0000000..7848c20
+--- /dev/null
++++ b/cors.go
+@@ -0,0 +1,264 @@
++package chi
++
++import (
++	"net/http"
++	"strconv"
++	"strings"
++)
++
++// CORSOptions configures the Cross-Origin Resource Sharing (CORS) headers set
++// by CORS, Mux#EnableCORSWithOptions and Mux#WithCORS.
++type CORSOptions struct {
++	// AllowOrigin is the value of the Access-Control-Allow-Origin header,
++	// either "*" or a single origin such as "https://example.com". When empty,
++	// no origin is allowed and no Access-Control-Allow-Origin header is sent.
++	AllowOrigin string
++
++	// AllowMethods lists the methods sent in Access-Control-Allow-Methods.
++	// When empty, the methods registered for the requested route are used.
++	AllowMethods []string
++
++	// AllowHeaders lists the request headers clients are allowed to send.
++	AllowHeaders []string
++
++	// ExposeHeaders lists the response headers clients are allowed to read.
++	ExposeHeaders []string
++
++	// MaxAge is the number of seconds a preflight response may be cached. Zero
++	// omits the header, and a negative value disables caching.
++	MaxAge int
++
++	// AllowCredentials allows requests to include credentials such as cookies.
++	// It requires a specific AllowOrigin: browsers reject credentials combined
++	// with the "*" origin, so it is ignored in that case.
++	AllowCredentials bool
++}
++
++// DefaultCORSOptions returns the options used by Mux#EnableCORS: any origin,
++// the methods registered for each route, common request headers, and preflight
++// responses cached for one hour.
++func DefaultCORSOptions() CORSOptions {
++	return CORSOptions{
++		AllowOrigin:  "*",
++		AllowHeaders: []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
++		MaxAge:       3600,
++	}
++}
++
++// CORS returns a middleware that sets CORS headers on responses, and answers
++// preflight requests (OPTIONS with an Access-Control-Request-Method header)
++// with a 204. Preflight requests for unknown routes are passed through, unless
++// AllowMethods is set.
++//
++// When used on an inline router, i.e. With() or Group(), middlewares only run
++// for methods which have a route. Prefer Mux#EnableCORSWithOptions, which also
++// takes care of routing preflight requests.
++func CORS(options CORSOptions) func(http.Handler) http.Handler {
++	return newCORSPolicy(options).middleware
++}
++
++// EnableCORS enables CORS on the router with DefaultCORSOptions. Like Use, it
++// must be called before any routes are defined.
++func (mx *Mux) EnableCORS() {
++	mx.EnableCORSWithOptions(DefaultCORSOptions())
++}
++
++// EnableCORSWithOptions enables CORS on the router with the given options. Like
++// Use, it must be called before any routes are defined.
++//
++// It also answers OPTIONS requests for routes without an OPTIONS handler, by
++// wrapping the router's current MethodNotAllowed handler. Set a custom
++// MethodNotAllowed handler before calling this method to keep that behaviour.
++//
++// On an inline router, i.e. inside of Group(), only the routes of that inline
++// router are affected.
++func (mx *Mux) EnableCORSWithOptions(options CORSOptions) {
++	policy := newCORSPolicy(options)
++	mx.Use(policy.middleware)
++
++	if mx.inline {
++		// The method not allowed handler is shared with the parent router, and
++		// would grant access to routes outside of this group. Instead, handle()
++		// registers a preflight endpoint along with each route.
++		mx.cors = policy
++		return
++	}
++
++	next := mx.methodNotAllowedHandler
++	if next == nil {
++		next = methodNotAllowedHandler
++	}
++	mx.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
++		if r.Method != http.MethodOptions {
++			next(w, r)
++			return
++		}
++		var methods []string
++		if rctx := RouteContext(r.Context()); rctx != nil {
++			methods = methodTypNames(rctx.methodsAllowed)
++		}
++		policy.servePreflight(w, methods)
++	})
++}
++
++// WithCORS creates a new inline-Mux, like Group, with CORS enabled using the
++// given options for the routes defined in `fn`.
++func (mx *Mux) WithCORS(options CORSOptions, fn func(r Router)) Router {
++	return mx.Group(func(r Router) {
++		r.(*Mux).EnableCORSWithOptions(options)
++		if fn != nil {
++			fn(r)
++		}
++	})
++}
++
++// corsPolicy holds the header values computed from CORSOptions.
++type corsPolicy struct {
++	allowOrigin      string
++	allowMethods     []string
++	allowHeaders     string
++	exposeHeaders    string
++	maxAge           string
++	allowCredentials bool
++}
++
++func newCORSPolicy(options CORSOptions) *corsPolicy {
++	p := &corsPolicy{
++		allowOrigin:      options.AllowOrigin,
++		allowHeaders:     strings.Join(options.AllowHeaders, ", "),
++		exposeHeaders:    strings.Join(options.ExposeHeaders, ", "),
++		allowCredentials: options.AllowCredentials && options.AllowOrigin != "*",
++	}
++	for _, m := range options.AllowMethods {
++		p.allowMethods = append(p.allowMethods, strings.ToUpper(m))
++	}
++	if options.MaxAge > 0 {
++		p.maxAge = strconv.Itoa(options.MaxAge)
++	} else if options.MaxAge < 0 {
++		p.maxAge = "0"
++	}
++	return p
++}
++
++func (p *corsPolicy) middleware(next http.Handler) http.Handler {
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
++			methods := p.allowMethods
++			if len(methods) == 0 {
++				methods = routeMethods(r)
++			}
++			if len(methods) > 0 {
++				p.servePreflight(w, methods)
++				return
++			}
++		}
++
++		p.setOrigin(w.Header())
++		if p.allowOrigin != "" && p.exposeHeaders != "" {
++			w.Header().Set("Access-Control-Expose-Headers", p.exposeHeaders)
++		}
++		next.ServeHTTP(w, r)
++	})
++}
++
++func (p *corsPolicy) setOrigin(h http.Header) {
++	if p.allowOrigin == "" {
++		return
++	}
++	h.Set("Access-Control-Allow-Origin", p.allowOrigin)
++	if p.allowCredentials {
++		h.Set("Access-Control-Allow-Credentials", "true")
++	} else {
++		// May have been set by the policy of a parent router.
++		h.Del("Access-Control-Allow-Credentials")
++	}
++}
++
++// servePreflight responds to a preflight request. The `methods` of the route
++// are used unless the policy has an explicit list of methods.
++func (p *corsPolicy) servePreflight(w http.ResponseWriter, methods []string) {
++	if len(p.allowMethods) > 0 {
++		methods = p.allowMethods
++	}
++	if p.allowOrigin != "" {
++		h := w.Header()
++		p.setOrigin(h)
++		if len(methods) > 0 {
++			h.Set("Access-Control-Allow-Methods", strings.Join(methods, ", "))
++		}
++		if p.allowHeaders != "" {
++			h.Set("Access-Control-Allow-Headers", p.allowHeaders)
++		}
++		if p.maxAge != "" {
++			h.Set("Access-Control-Max-Age", p.maxAge)
++		}
++	}
++	w.WriteHeader(http.StatusNoContent)
++}
++
++// routeMethods returns the methods which have a handler for the request path.
++func routeMethods(r *http.Request) []string {
++	rctx := RouteContext(r.Context())
++	if rctx == nil || rctx.Routes == nil {
++		// Not running inside of a chi router, so the routes are unknown. Fall
++		// back to the CORS-safelisted methods.
++		return []string{http.MethodGet, http.MethodHead, http.MethodPost}
++	}
++
++	// rctx.Routes is the root router, thus search by the full path. A RoutePath
++	// set before any routing happened is an override of the full path.
++	path := r.URL.RawPath
++	if path == "" {
++		path = r.URL.Path
++	}
++	if rctx.RoutePath != "" && len(rctx.RoutePatterns) == 0 {
++		path = rctx.RoutePath
++	}
++	if path == "" {
++		path = "/"
++	}
++
++	var allowed methodTyp
++	for name, m := range methodMap {
++		if rctx.Routes.Match(NewRouteContext(), name, path) {
++			allowed |= m
++		}
++	}
++	return methodTypNames(allowed)
++}
++
++// corsPreflight is the OPTIONS endpoint registered along the routes of inline
++// routers with CORS enabled. Inline routers can share a routing pattern, so it
++// keeps track of the policy for each method.
++type corsPreflight struct {
++	routes []corsRoute
++}
++
++type corsRoute struct {
++	policy  *corsPolicy
++	methods methodTyp
++}
++
++func (c *corsPreflight) add(policy *corsPolicy, method methodTyp) {
++	for i := range c.routes {
++		if c.routes[i].policy == policy {
++			c.routes[i].methods |= method
++			return
++		}
++	}
++	c.routes = append(c.routes, corsRoute{policy, method})
++}
++
++func (c *corsPreflight) ServeHTTP(w http.ResponseWriter, r *http.Request) {
++	// Use the policy of the requested method. Any policy will do for other
++	// methods, as the client will not find the method in the response.
++	route := c.routes[0]
++	method := methodMap[r.Header.Get("Access-Control-Request-Method")]
++	for _, rt := range c.routes {
++		if rt.methods&method != 0 {
++			route = rt
++			break
++		}
++	}
++	route.policy.servePreflight(w, methodTypNames(route.methods))
++}
+diff --git a/mux.go b/mux.go
+index 0d1caa6..b0ad849 100644
+--- a/mux.go
++++ b/mux.go
+@@ -45,6 +45,10 @@ type Mux struct {
+ 	// Controls the behaviour of middleware chain generation when a mux
+ 	// is registered as an inline group inside another mux.
+ 	inline bool
++
++	// The CORS policy of an inline mux, for which preflight endpoints are
++	// registered along with its routes.
++	cors *corsPolicy
+ }
+ 
+ // NewMux returns a newly initialized Mux object that implements the Router
+@@ -245,6 +249,7 @@ func (mx *Mux) With(middlewares ...func(http.Handler) http.Handler) Router {
+ 	im := &Mux{
+ 		pool: mx.pool, inline: true, parent: mx, tree: mx.tree, middlewares: mws,
+ 		notFoundHandler: mx.notFoundHandler, methodNotAllowedHandler: mx.methodNotAllowedHandler,
++		cors: mx.cors,
+ 	}
+ 
+ 	return im
+@@ -407,7 +412,20 @@ func (mx *Mux) handle(method methodTyp, pattern string, handler http.Handler) *n
+ 	}
+ 
+ 	// Add the endpoint to the tree and return the node
+-	return mx.tree.InsertRoute(method, pattern, h)
++	n := mx.tree.InsertRoute(method, pattern, h)
++
++	// Answer CORS preflight requests, unless there is an OPTIONS handler already
++	if mx.cors != nil && method&(mSTUB|mOPTIONS) == 0 {
++		ep := n.endpoints.Value(mOPTIONS)
++		if ep.handler == nil {
++			n.setEndpoint(mOPTIONS, &corsPreflight{}, pattern)
++		}
++		if preflight, ok := ep.handler.(*corsPreflight); ok {
++			preflight.add(mx.cors, method)
++		}
++	}
++
++	return n
+ }
+ 
+ // routeHTTP routes a http.Request through the Mux routing tree to serve
+@@ -480,8 +498,11 @@ func (mx *Mux) updateRouteHandler() {
+ }
+ 
+ // methodNotAllowedHandler is a helper function to respond with a 405,
+-// method not allowed.
++// method not allowed, and an Allow header with the methods supported by the route.
+ func methodNotAllowedHandler(w http.ResponseWriter, r *http.Request) {
++	if rctx := RouteContext(r.Context()); rctx != nil && rctx.methodsAllowed != 0 {
++		w.Header().Set("Allow", strings.Join(methodTypNames(rctx.methodsAllowed), ", "))
++	}
+ 	w.WriteHeader(405)
+ 	w.Write(nil)
+ }
+diff --git a/tree.go b/tree.go
+index 4189b52..387d8d1 100644
+--- a/tree.go
++++ b/tree.go
+@@ -43,6 +43,37 @@ var methodMap = map[string]methodTyp{
+ 	http.MethodTrace:   mTRACE,
+ }
+ 
++// methodNames is the reverse of methodMap.
++var methodNames = map[methodTyp]string{
++	mCONNECT: http.MethodConnect,
++	mDELETE:  http.MethodDelete,
++	mGET:     http.MethodGet,
++	mHEAD:    http.MethodHead,
++	mOPTIONS: http.MethodOptions,
++	mPATCH:   http.MethodPatch,
++	mPOST:    http.MethodPost,
++	mPUT:     http.MethodPut,
++	mTRACE:   http.MethodTrace,
++}
++
++// GetMethodName returns the http method name of a single method type, or an
++// empty string if it's unknown.
++func GetMethodName(method methodTyp) string {
++	return methodNames[method]
++}
++
++// methodTypNames returns the http method names of a set of method types, in a
++// stable order.
++func methodTypNames(methods methodTyp) []string {
++	var names []string
++	for m := mCONNECT; m != 0 && m <= methods; m <<= 1 {
++		if methods&m != 0 {
++			names = append(names, GetMethodName(m))
++		}
++	}
++	return names
++}
++
+ // RegisterMethod adds support for custom HTTP method handlers, available
+ // via Router#Method and Router#MethodFunc
+ func RegisterMethod(method string) {
+@@ -59,6 +90,7 @@ func RegisterMethod(method string) {
+ 	}
+ 	mt := methodTyp(2 << n)
+ 	methodMap[method] = mt
++	methodNames[mt] = method
+ 	mALL |= mt
+ }
+ 
+@@ -122,6 +154,17 @@ func (s endpoints) Value(method methodTyp) *endpoint {
+ 	return mh
+ }
+ 
++// methods returns the set of methods which have a handler.
++func (s endpoints) methods() methodTyp {
++	var methods methodTyp
++	for m, h := range s {
++		if h.handler != nil {
++			methods |= m
++		}
++	}
++	return methods &^ mSTUB
++}
++
+ func (n *node) InsertRoute(method methodTyp, pattern string, handler http.Handler) *node {
+ 	var parent *node
+ 	search := pattern
+@@ -457,6 +500,7 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {
+ 						// flag that the routing context found a route, but not a corresponding
+ 						// supported method
+ 						rctx.methodNotAllowed = true
++						rctx.methodsAllowed |= xn.endpoints.methods()
+ 					}
+ 				}
+ 
+@@ -496,6 +540,7 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {
+ 				// flag that the routing context found a route, but not a corresponding
+ 				// supported method
+ 				rctx.methodNotAllowed = true
++				rctx.methodsAllowed |= xn.endpoints.methods()
+ 			}
+ 		}
+ 
+@@ -765,12 +810,7 @@ func longestPrefix(k1, k2 string) int {
+ }
+ 
+ func methodTypString(method methodTyp) string {
+-	for s, t := range methodMap {
+-		if method == t {
+-			return s
+-		}
+-	}
+-	return ""
++	return GetMethodName(method)
+ }
+ 
+ type nodes []*node

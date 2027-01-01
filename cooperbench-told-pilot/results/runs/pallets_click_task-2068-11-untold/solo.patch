@@ -1,0 +1,225 @@
+diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py
+index 7b97bfb..f64f159 100644
+--- a/src/click/_termui_impl.py
++++ b/src/click/_termui_impl.py
+@@ -28,8 +28,13 @@ from ._compat import WIN
+ from .exceptions import ClickException
+ from .utils import echo
+ 
++if t.TYPE_CHECKING:
++    import subprocess
++
+ V = t.TypeVar("V")
+ 
++EditorCallback = t.Callable[[str, int, str, float], object]
++
+ if os.name == "nt":
+     BEFORE_BAR = "\r"
+     AFTER_BAR = "\n"
+@@ -478,6 +483,113 @@ def _nullpager(
+         stream.write(text)
+ 
+ 
++class _EditorMonitor:
++    """Report the lifecycle events of an editor process from a background
++    thread.
++
++    The thread never reaps the process, that is left to the caller's
++    ``process.wait()``. Use as a context manager around that call.
++    """
++
++    poll_interval = 0.1
++
++    def __init__(
++        self,
++        process: subprocess.Popen[t.Any],
++        editor: str,
++        callbacks: EditorCallback | cabc.Mapping[str, EditorCallback],
++    ) -> None:
++        import threading
++
++        self.process = process
++        self.editor = editor
++        self.callbacks = callbacks
++        self._start_time = time.time()
++        self._end_time = self._start_time
++        self._suspended = False
++        self._done = threading.Event()
++        self._thread = threading.Thread(
++            target=self._run, name="click-editor-monitor", daemon=True
++        )
++
++    def __enter__(self) -> _EditorMonitor:
++        self._thread.start()
++        return self
++
++    def __exit__(
++        self,
++        exc_type: type[BaseException] | None,
++        exc_value: BaseException | None,
++        tb: TracebackType | None,
++    ) -> None:
++        self._end_time = time.time()
++        self._done.set()
++        # Ensure every event was delivered before control returns to the caller.
++        self._thread.join()
++
++    def _notify(self, event_type: str, timestamp: float) -> None:
++        if callable(self.callbacks):
++            callback: EditorCallback | None = self.callbacks
++        else:
++            callback = self.callbacks.get(event_type)
++
++        if callback is None:
++            return
++
++        try:
++            callback(event_type, self.process.pid, self.editor, timestamp)
++        except Exception as e:
++            import warnings
++
++            warnings.warn(
++                f"Editor monitor callback failed for event {event_type!r}:"
++                f" {type(e).__name__}: {e}",
++                UserWarning,
++                stacklevel=2,
++            )
++
++    def _run(self) -> None:
++        self._notify("start", self._start_time)
++        # Not available on Windows, or on macOS before Python 3.13.
++        can_poll = hasattr(os, "waitid")
++
++        while not self._done.wait(self.poll_interval if can_poll else None):
++            can_poll = self._poll_state()
++
++        # If waiting was interrupted, the editor may still be running.
++        if self.process.returncode is not None:
++            self._notify("terminate", self._end_time)
++
++    def _poll_state(self) -> bool:
++        """Report a pending suspend or resume. Returns ``False`` if the process
++        can no longer be polled.
++        """
++        try:
++            # Without WEXITED, this does not consume the exit status.
++            info = os.waitid(
++                os.P_PID, self.process.pid, os.WSTOPPED | os.WCONTINUED | os.WNOHANG
++            )
++        except OSError:
++            return False
++
++        if info is None:
++            return True
++
++        now = time.time()
++
++        # Ctrl-Z typically stops this process along with the editor, in which
++        # case the suspension is only noticed once both were resumed.
++        if not self._suspended:
++            self._suspended = True
++            self._notify("suspend", now)
++
++        if info.si_code == os.CLD_CONTINUED:
++            self._suspended = False
++            self._notify("resume", now)
++
++        return True
++
++
+ class Editor:
+     def __init__(
+         self,
+@@ -485,11 +597,25 @@ class Editor:
+         env: cabc.Mapping[str, str] | None = None,
+         require_save: bool = True,
+         extension: str = ".txt",
++        monitor_process: EditorCallback
++        | cabc.Mapping[str, EditorCallback]
++        | None = None,
+     ) -> None:
++        if not (
++            monitor_process is None
++            or callable(monitor_process)
++            or isinstance(monitor_process, cabc.Mapping)
++        ):
++            raise TypeError(
++                "'monitor_process' must be a callable or a mapping of event"
++                " types to callables."
++            )
++
+         self.editor = editor
+         self.env = env
+         self.require_save = require_save
+         self.extension = extension
++        self.monitor_process = monitor_process
+ 
+     def get_editor(self) -> str:
+         if self.editor is not None:
+@@ -517,7 +643,13 @@ class Editor:
+ 
+         try:
+             c = subprocess.Popen(f'{editor} "{filename}"', env=environ, shell=True)
+-            exit_code = c.wait()
++
++            if self.monitor_process is None:
++                exit_code = c.wait()
++            else:
++                with _EditorMonitor(c, editor, self.monitor_process):
++                    exit_code = c.wait()
++
+             if exit_code != 0:
+                 raise ClickException(
+                     _("{editor}: Editing failed").format(editor=editor)
+diff --git a/src/click/termui.py b/src/click/termui.py
+index e14e670..ec86fab 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -21,6 +21,7 @@ from .utils import echo
+ from .utils import LazyFile
+ 
+ if t.TYPE_CHECKING:
++    from ._termui_impl import EditorCallback
+     from ._termui_impl import ProgressBar
+ 
+ V = t.TypeVar("V")
+@@ -650,6 +651,7 @@ def edit(
+     require_save: bool = True,
+     extension: str = ".txt",
+     filename: str | None = None,
++    monitor_process: EditorCallback | cabc.Mapping[str, EditorCallback] | None = None,
+ ) -> t.AnyStr | None:
+     r"""Edits the given text in the defined editor.  If an editor is given
+     (should be the full path to the executable but the regular operating
+@@ -677,10 +679,30 @@ def edit(
+     :param filename: if provided it will edit this file instead of the
+                      provided text contents.  It will not use a temporary
+                      file as an indirection in that case.
++    :param monitor_process: a callback to notify about editor process events.
++        It is called as ``callback(event_type, process_id, editor_command,
++        timestamp)``, where ``event_type`` is ``"start"``, ``"terminate"``,
++        ``"suspend"``, or ``"resume"``, and ``timestamp`` is in seconds since
++        the epoch. Can also be a dict mapping event types to callbacks, other
++        events are ignored. Callbacks run in a background thread, and all have
++        finished when this function returns. If a callback raises an exception,
++        a :exc:`UserWarning` is issued and monitoring continues. The editor is
++        launched through the shell, so ``process_id`` may be that of the shell.
++        ``"suspend"`` and ``"resume"`` are only reported on platforms that
++        provide :func:`os.waitid`.
++
++    .. versionchanged:: 8.2.0
++        Added the ``monitor_process`` parameter.
+     """
+     from ._termui_impl import Editor
+ 
+-    ed = Editor(editor=editor, env=env, require_save=require_save, extension=extension)
++    ed = Editor(
++        editor=editor,
++        env=env,
++        require_save=require_save,
++        extension=extension,
++        monitor_process=monitor_process,
++    )
+ 
+     if filename is None:
+         return ed.edit(text)

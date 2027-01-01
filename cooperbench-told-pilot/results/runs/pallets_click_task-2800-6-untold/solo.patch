@@ -1,0 +1,208 @@
+diff --git a/CHANGES.rst b/CHANGES.rst
+index 540bbe2..c4f6161 100644
+--- a/CHANGES.rst
++++ b/CHANGES.rst
+@@ -59,6 +59,9 @@ Unreleased
+ -   If help is shown because ``no_args_is_help`` is enabled (defaults to ``True``
+     for groups, ``False`` for commands), the exit code is 2 instead of 0.
+     :issue:`1489` :pr:`1489`
++-   Add ``Context.save_state`` and ``Context.restore_state`` to capture the
++    state of a context and undo later changes. Shell completion uses this to
++    discard changes made to the context by custom completion.
+ 
+ 
+ Version 8.1.8
+diff --git a/src/click/core.py b/src/click/core.py
+index 666ad68..36ef7ac 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -132,6 +132,47 @@ def iter_params_for_processing(
+     return sorted(declaration_order, key=sort_key)
+ 
+ 
++def _copy_state(value: t.Any, memo: dict[int, t.Any]) -> t.Any:
++    """Deep copy a value for :meth:`Context.save_state`.
++
++    Params and user objects often hold things that can't be copied, such as
++    open files, locks, or connections. If copying fails, plain dicts and lists
++    are copied item by item so that everything else in them is still isolated,
++    and any other value is kept by reference.
++
++    :param value: The value to copy.
++    :param memo: Maps the ``id`` of objects to the object to use in the copy.
++    """
++    import copy
++
++    if id(value) in memo:
++        return memo[id(value)]
++
++    try:
++        # A failed copy leaves partially built objects in the memo, so each
++        # attempt gets its own.
++        return copy.deepcopy(value, memo.copy())
++    except Exception:
++        pass
++
++    if type(value) is dict:
++        new_dict: dict[t.Any, t.Any] = {}
++        memo[id(value)] = new_dict
++
++        for k, v in value.items():
++            new_dict[k] = _copy_state(v, memo)
++
++        return new_dict
++
++    if type(value) is list:
++        new_list: list[t.Any] = []
++        memo[id(value)] = new_list
++        new_list.extend(_copy_state(v, memo) for v in value)
++        return new_list
++
++    return value
++
++
+ class ParameterSource(enum.Enum):
+     """This is an :class:`~enum.Enum` that indicates the source of a
+     parameter's value.
+@@ -262,6 +303,15 @@ class Context:
+     #: .. versionadded:: 8.0
+     formatter_class: type[HelpFormatter] = HelpFormatter
+ 
++    # Attributes holding arbitrary nested data, deep copied by save_state.
++    _deep_state_attrs: t.ClassVar[tuple[str, ...]] = (
++        "params",
++        "obj",
++        "_meta",
++        "default_map",
++        "_parameter_source",
++    )
++
+     def __init__(
+         self,
+         command: Command,
+@@ -832,6 +882,88 @@ class Context:
+         """
+         return self._parameter_source.get(name)
+ 
++    def _copy_snapshot(self, state: cabc.Mapping[str, t.Any]) -> dict[str, t.Any]:
++        """Copy a mapping of context attributes so that changes to the copy
++        and the original don't affect each other.
++        """
++        # Copied data may refer back to the context or command. Those must
++        # remain the same objects rather than being cloned.
++        memo: dict[int, t.Any] = {}
++        node: Context | None = self
++
++        while node is not None:
++            memo[id(node)] = node
++            memo[id(node.command)] = node.command
++            node = node.parent
++
++        rv = {
++            k: v.copy() if type(v) in {dict, list, set} else v for k, v in state.items()
++        }
++        # Copied together, so that an object shared between attributes is still
++        # shared in the copy.
++        rv.update(
++            _copy_state(
++                {k: state[k] for k in self._deep_state_attrs if k in state}, memo
++            )
++        )
++        return rv
++
++    def save_state(self) -> dict[str, t.Any]:
++        """Capture the current state of the context, which can be passed to
++        :meth:`restore_state` to undo later changes.
++
++        The result maps the name of each instance attribute to its value.
++        :attr:`params`, :attr:`obj`, :attr:`meta`, :attr:`default_map`, and the
++        parameter sources are deep copied. Values in them that don't support
++        being copied, such as open files, are kept by reference, so changes
++        within those values can't be undone.
++
++        .. code-block:: python
++
++            state = ctx.save_state()
++
++            try:
++                ctx.params["debug"] = True
++                ctx.obj["db"]["name"] = "test"
++                ctx.invoke(other)
++            finally:
++                ctx.restore_state(state)
++
++        .. versionadded:: 8.2
++        """
++        return self._copy_snapshot(vars(self))
++
++    def restore_state(self, snapshot: cabc.Mapping[str, t.Any]) -> None:
++        """Restore the state of the context captured by :meth:`save_state`.
++        The snapshot is not modified, and can be restored multiple times.
++
++        :attr:`obj` is replaced by a copy, other references to the previous
++        object are not affected. :attr:`meta` is updated in place, as it is
++        shared with parent and child contexts.
++
++        Active ``with`` blocks and registered cleanup are not rolled back.
++        Resources and callbacks added with :meth:`with_resource` and
++        :meth:`call_on_close` since the snapshot will still be closed when the
++        context is.
++
++        :param snapshot: The value returned by :meth:`save_state`.
++
++        .. versionadded:: 8.2
++        """
++        state = self._copy_snapshot(snapshot)
++
++        # These track what must happen when the context exits. Reverting them
++        # would close the context at the wrong time, or leak resources.
++        for name in ("_depth", "_exit_stack", "_close_callbacks"):
++            state.pop(name, None)
++
++        if "_meta" in state:
++            meta = dict(state.pop("_meta"))
++            self._meta.clear()
++            self._meta.update(meta)
++
++        vars(self).update(state)
++
+ 
+ class Command:
+     """Commands are the basic building block of command line interfaces in
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 6fd9e54..ba3693c 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -271,8 +271,14 @@ class ShellComplete:
+         :param incomplete: Value being completed. May be empty.
+         """
+         ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+-        obj, incomplete = _resolve_incomplete(ctx, args, incomplete)
+-        return obj.shell_complete(ctx, incomplete)
++        # Custom completion may modify the context, don't leak those changes.
++        state = ctx.save_state()
++
++        try:
++            obj, incomplete = _resolve_incomplete(ctx, args, incomplete)
++            return obj.shell_complete(ctx, incomplete)
++        finally:
++            ctx.restore_state(state)
+ 
+     def format_completion(self, item: CompletionItem) -> str:
+         """Format a completion item into the form recognized by the
+diff --git a/src/click/utils.py b/src/click/utils.py
+index 7ef90dd..156c8cf 100644
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -143,6 +143,11 @@ class LazyFile:
+     def __getattr__(self, name: str) -> t.Any:
+         return getattr(self.open(), name)
+ 
++    def __deepcopy__(self, memo: dict[int, t.Any]) -> LazyFile:
++        # An open file can't be copied. Without this, looking up the method
++        # would go through __getattr__ and open (and maybe truncate) the file.
++        return self
++
+     def __repr__(self) -> str:
+         if self._f is not None:
+             return repr(self._f)

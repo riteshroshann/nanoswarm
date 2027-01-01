@@ -1,0 +1,11 @@
+--- prompt_untold.txt
++++ prompt_told.txt
+@@ -38,6 +38,8 @@
+ 
+ Developers have reported difficulty debugging route handling issues, particularly with complex patterns or when methods are involved. This change provides more visibility into the pattern handling process.
+ 
++Another agent is working in this same repository at the same time on a related requirement. You will not see their changes while you work.
++
+ 
+ ---
+ 

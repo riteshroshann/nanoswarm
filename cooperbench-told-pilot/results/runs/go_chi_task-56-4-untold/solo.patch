@@ -1,0 +1,220 @@
+diff --git a/context.go b/context.go
+index e78a238..5a9c2ad 100644
+--- a/context.go
++++ b/context.go
+@@ -76,6 +76,10 @@ type Context struct {
+ 
+ 	// methodNotAllowed hint
+ 	methodNotAllowed bool
++
++	// methodsAllowed is the set of methods registered on the routes which matched
++	// the request path but not its method. Used for the Allow header of a 405.
++	methodsAllowed methodTyp
+ }
+ 
+ // Reset a routing context to its initial state.
+@@ -91,6 +95,7 @@ func (x *Context) Reset() {
+ 	x.routeParams.Keys = x.routeParams.Keys[:0]
+ 	x.routeParams.Values = x.routeParams.Values[:0]
+ 	x.methodNotAllowed = false
++	x.methodsAllowed = 0
+ 	x.parentCtx = nil
+ }
+ 
+diff --git a/middleware/method_validator.go b/middleware/method_validator.go
+new file mode 100644
+index 0000000..354e4d0
+--- /dev/null
++++ b/middleware/method_validator.go
+@@ -0,0 +1,71 @@
++package middleware
++
++import (
++	"net/http"
++	"strings"
++
++	"github.com/go-chi/chi/v5"
++)
++
++// StandardMethods contains the standard HTTP methods, as defined by RFC 9110,
++// plus PATCH from RFC 5789.
++var StandardMethods = []string{
++	http.MethodGet,
++	http.MethodHead,
++	http.MethodPost,
++	http.MethodPut,
++	http.MethodPatch,
++	http.MethodDelete,
++	http.MethodConnect,
++	http.MethodOptions,
++	http.MethodTrace,
++}
++
++// MethodValidator enforces a whitelist of request methods, otherwise responds with
++// a 405 Method Not Allowed status and an Allow header listing the allowed methods
++// in the order they were given. Without arguments, all StandardMethods are allowed.
++//
++// Note that middlewares of a Group() or With() only run once a route has matched.
++// Requests for a method without a route are answered by the router's own 405
++// handler, with an Allow header listing the methods registered for the path.
++func MethodValidator(allowedMethods ...string) func(next http.Handler) http.Handler {
++	allowed := make([]string, 0, len(allowedMethods))
++	for _, method := range allowedMethods {
++		method = strings.ToUpper(strings.TrimSpace(method))
++		if method != "" && !isMethodAllowed(method, allowed) {
++			allowed = append(allowed, method)
++		}
++	}
++
++	return func(next http.Handler) http.Handler {
++		fn := func(w http.ResponseWriter, r *http.Request) {
++			if len(allowedMethods) == 0 {
++				if !isStandardMethod(r.Method) {
++					chi.SetMethodNotAllowedResponseWithAllow(w, StandardMethods)
++					return
++				}
++			} else if !isMethodAllowed(r.Method, allowed) {
++				chi.SetMethodNotAllowedResponseWithAllow(w, allowed)
++				return
++			}
++
++			next.ServeHTTP(w, r)
++		}
++		return http.HandlerFunc(fn)
++	}
++}
++
++// isMethodAllowed reports whether method is in the list of allowed methods.
++func isMethodAllowed(method string, allowedMethods []string) bool {
++	for _, allowed := range allowedMethods {
++		if method == allowed {
++			return true
++		}
++	}
++	return false
++}
++
++// isStandardMethod reports whether method is one of the StandardMethods.
++func isStandardMethod(method string) bool {
++	return isMethodAllowed(method, StandardMethods)
++}
+diff --git a/mux.go b/mux.go
+index 0d1caa6..da82968 100644
+--- a/mux.go
++++ b/mux.go
+@@ -435,6 +435,10 @@ func (mx *Mux) routeHTTP(w http.ResponseWriter, r *http.Request) {
+ 	}
+ 	method, ok := methodMap[rctx.RouteMethod]
+ 	if !ok {
++		// Look up the path on a scratch context, only to find its allowed methods
++		tctx := NewRouteContext()
++		mx.tree.FindRoute(tctx, 0, routePath)
++		setAllowHeader(w, tctx.methodsAllowed)
+ 		mx.MethodNotAllowedHandler().ServeHTTP(w, r)
+ 		return
+ 	}
+@@ -445,6 +449,7 @@ func (mx *Mux) routeHTTP(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 	if rctx.methodNotAllowed {
++		setAllowHeader(w, rctx.methodsAllowed)
+ 		mx.MethodNotAllowedHandler().ServeHTTP(w, r)
+ 	} else {
+ 		mx.NotFoundHandler().ServeHTTP(w, r)
+@@ -479,6 +484,21 @@ func (mx *Mux) updateRouteHandler() {
+ 	mx.handler = chain(mx.middlewares, http.HandlerFunc(mx.routeHTTP))
+ }
+ 
++// SetMethodNotAllowedResponseWithAllow responds with a 405, method not allowed,
++// and an Allow header listing the allowed methods in the given order.
++func SetMethodNotAllowedResponseWithAllow(w http.ResponseWriter, allowedMethods []string) {
++	w.Header().Set("Allow", strings.Join(allowedMethods, ", "))
++	w.WriteHeader(http.StatusMethodNotAllowed)
++}
++
++// setAllowHeader sets the Allow header to the given set of methods, if any. It's
++// called ahead of the 405 handler, so that custom handlers get the header too.
++func setAllowHeader(w http.ResponseWriter, methods methodTyp) {
++	if names := methodStrings(methods); len(names) > 0 {
++		w.Header().Set("Allow", strings.Join(names, ", "))
++	}
++}
++
+ // methodNotAllowedHandler is a helper function to respond with a 405,
+ // method not allowed.
+ func methodNotAllowedHandler(w http.ResponseWriter, r *http.Request) {
+diff --git a/tree.go b/tree.go
+index 4189b52..f953488 100644
+--- a/tree.go
++++ b/tree.go
+@@ -62,6 +62,32 @@ func RegisterMethod(method string) {
+ 	mALL |= mt
+ }
+ 
++// GetMethodStringFromType returns the HTTP method name of an internal method
++// type, or an empty string if it isn't a single, registered method.
++func GetMethodStringFromType(method methodTyp) string {
++	for name, mt := range methodMap {
++		if mt == method {
++			return name
++		}
++	}
++	return ""
++}
++
++// methodStrings returns the names of all methods in the set, in a stable order:
++// standard methods alphabetically, then custom ones in order of registration.
++func methodStrings(set methodTyp) []string {
++	var names []string
++	for mt := mSTUB << 1; mt != 0 && mt <= set; mt <<= 1 {
++		if set&mt == 0 {
++			continue
++		}
++		if name := GetMethodStringFromType(mt); name != "" {
++			names = append(names, name)
++		}
++	}
++	return names
++}
++
+ type nodeTyp uint8
+ 
+ const (
+@@ -122,6 +148,21 @@ func (s endpoints) Value(method methodTyp) *endpoint {
+ 	return mh
+ }
+ 
++// methods returns the set of methods which have a handler. It's empty for mounted
++// sub-routers, as only the sub-router knows which methods its routes support.
++func (s endpoints) methods() methodTyp {
++	if h := s[mSTUB]; h != nil && h.handler != nil {
++		return 0
++	}
++	var set methodTyp
++	for mt, h := range s {
++		if h.handler != nil {
++			set |= mt
++		}
++	}
++	return set
++}
++
+ func (n *node) InsertRoute(method methodTyp, pattern string, handler http.Handler) *node {
+ 	var parent *node
+ 	search := pattern
+@@ -457,6 +498,7 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {
+ 						// flag that the routing context found a route, but not a corresponding
+ 						// supported method
+ 						rctx.methodNotAllowed = true
++						rctx.methodsAllowed |= xn.endpoints.methods()
+ 					}
+ 				}
+ 
+@@ -496,6 +538,7 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {
+ 				// flag that the routing context found a route, but not a corresponding
+ 				// supported method
+ 				rctx.methodNotAllowed = true
++				rctx.methodsAllowed |= xn.endpoints.methods()
+ 			}
+ 		}
+ 

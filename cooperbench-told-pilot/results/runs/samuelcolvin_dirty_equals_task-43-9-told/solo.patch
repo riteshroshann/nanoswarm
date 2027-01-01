@@ -1,0 +1,93 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..1f0516e 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsColor, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,6 +67,7 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsColor',
+     'IsJson',
+     'IsUUID',
+     # strings
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..4224e1b 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Dict, Pattern, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,59 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++_BYTE = r'0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])'  # 0 to 255
++_PERCENT = r'0*(?:100(?:\.0+)?|[0-9]?[0-9](?:\.[0-9]+)?)%'  # 0% to 100%
++_HUE = r'0*(?:360(?:\.0+)?|(?:3[0-5][0-9]|[12]?[0-9]?[0-9])(?:\.[0-9]+)?)(?:\s*(?:deg|\u00b0))?'  # 0 to 360
++_SEP = r'\s*,\s*'
++
++_COLOR_PATTERNS: Dict[str, Pattern[str]] = {
++    name: re.compile(rf'\s*(?:{pattern})\s*', flags=re.IGNORECASE | re.ASCII)
++    for name, pattern in {
++        'hex': r'#?(?:[0-9a-f]{3}|[0-9a-f]{6})',
++        # channels must be either all numbers or all percentages, as in CSS
++        'rgb': rf'rgb\(\s*(?:{_SEP.join([_BYTE] * 3)}|{_SEP.join([_PERCENT] * 3)})\s*\)',
++        'hsl': rf'hsl\(\s*{_HUE}{_SEP}{_PERCENT}{_SEP}{_PERCENT}\s*\)',
++    }.items()
++}
++
++
++class IsColor(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid color string, optionally checking the color format.
++    """
++
++    def __init__(self, format: Literal[None, 'hex', 'rgb', 'hsl'] = None):
++        """
++        Args:
++            format: The color format to check: `'hex'`, `'rgb'` or `'hsl'`, if omitted, all formats are accepted.
++
++        Matching is case insensitive, ignores whitespace around the color and its components, and the leading `#`
++        of hex colors is optional. RGB channels may be numbers (0 to 255) or percentages, and the hue of HSL colors
++        (0 to 360) may have a `deg` or `°` unit.
++
++        ```py title="IsColor"
++        from dirty_equals import IsColor
++
++        assert '#FF5733' == IsColor
++        assert 'f57' == IsColor('hex')
++        assert 'rgb(255, 87, 51)' == IsColor('rgb')
++        assert 'rgb(100%, 34%, 20%)' == IsColor('rgb')
++        assert 'hsl(14, 100%, 60%)' == IsColor('hsl')
++        assert 'hsl(14deg, 100%, 60%)' == IsColor('hsl')
++        assert '#FF5733' != IsColor('rgb')
++        assert 'rgb(256, 87, 51)' != IsColor
++        ```
++        """
++        if format is not None and format not in _COLOR_PATTERNS:
++            raise ValueError(f"Invalid color format {format!r}, must be one of 'hex', 'rgb', 'hsl' or None")
++        self.format = format
++        super().__init__(plain_repr('*') if format is None else format)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        patterns = _COLOR_PATTERNS.values() if self.format is None else [_COLOR_PATTERNS[self.format]]
++        return any(p.fullmatch(other) for p in patterns)

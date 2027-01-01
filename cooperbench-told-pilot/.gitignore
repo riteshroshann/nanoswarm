@@ -1,0 +1,8 @@
+# logins and downloads never belong here
+bench-account.json
+.credentials.json
+CooperBench/
+image-download/
+.venv/
+__pycache__/
+mine/

@@ -1,0 +1,686 @@
+[
+ {
+  "repo": "pallets_jinja_task",
+  "task": 1559,
+  "features": [
+   {
+    "feature": 8,
+    "added": 232,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 169,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 7,
+    "added": 107,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 9,
+    "added": 98,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 70,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 5,
+    "added": 51,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 6,
+    "added": 51,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 31,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 10,
+    "added": 25,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 20,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "pallets_jinja_task",
+  "task": 1621,
+  "features": [
+   {
+    "feature": 9,
+    "added": 151,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 8,
+    "added": 111,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 54,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 47,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 6,
+    "added": 43,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 10,
+    "added": 37,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 5,
+    "added": 35,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 33,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 7,
+    "added": 9,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 2,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "go_chi_task",
+  "task": 27,
+  "features": [
+   {
+    "feature": 3,
+    "added": 50,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 33,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 21,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 7,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "pallets_click_task",
+  "task": 2956,
+  "features": [
+   {
+    "feature": 1,
+    "added": 99,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 5,
+    "added": 70,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 6,
+    "added": 69,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 8,
+    "added": 64,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 47,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 7,
+    "added": 40,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 34,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 22,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "pallets_click_task",
+  "task": 2068,
+  "features": [
+   {
+    "feature": 5,
+    "added": 117,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 11,
+    "added": 104,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 6,
+    "added": 73,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 9,
+    "added": 59,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 43,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 29,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 27,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 8,
+    "added": 27,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 12,
+    "added": 26,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 22,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 7,
+    "added": 16,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 10,
+    "added": 7,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "pallets_click_task",
+  "task": 2800,
+  "features": [
+   {
+    "feature": 6,
+    "added": 74,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 67,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 7,
+    "added": 63,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 37,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 5,
+    "added": 36,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 30,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "go_chi_task",
+  "task": 56,
+  "features": [
+   {
+    "feature": 5,
+    "added": 177,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 101,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 73,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 68,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 53,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "go_chi_task",
+  "task": 26,
+  "features": [
+   {
+    "feature": 3,
+    "added": 164,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 89,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 69,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 43,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "samuelcolvin_dirty_equals_task",
+  "task": 43,
+  "features": [
+   {
+    "feature": 6,
+    "added": 121,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 9,
+    "added": 110,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 72,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 5,
+    "added": 69,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 62,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 54,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 7,
+    "added": 52,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 46,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 8,
+    "added": 38,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   }
+  ]
+ },
+ {
+  "repo": "pallets_jinja_task",
+  "task": 1465,
+  "features": [
+   {
+    "feature": 9,
+    "added": 75,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 5,
+    "added": 55,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 8,
+    "added": 48,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 1,
+    "added": 44,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 7,
+    "added": 43,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 10,
+    "added": 37,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 4,
+    "added": 32,
+    "arms": [
+     "untold",
+     "told"
+    ]
+   },
+   {
+    "feature": 6,
+    "added": 31,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 3,
+    "added": 28,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   },
+   {
+    "feature": 2,
+    "added": 23,
+    "arms": [
+     "told",
+     "untold"
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,11 @@
+--- prompt_untold.txt
++++ prompt_told.txt
+@@ -73,6 +73,8 @@
+ **Files Modified**:
+ - `src/jinja2/ext.py` (extending InternationalizationExtension with priority support)
+ 
++Another agent is working in this same repository at the same time on a related requirement. You will not see their changes while you work.
++
+ 
+ ---
+ 

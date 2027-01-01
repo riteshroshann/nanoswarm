@@ -1,0 +1,345 @@
+diff --git a/mux.go b/mux.go
+index 56fa4d2..82c9414 100644
+--- a/mux.go
++++ b/mux.go
+@@ -23,8 +23,8 @@ type Mux struct {
+ 	// the tree router
+ 	handler http.Handler
+ 
+-	// The radix trie router
+-	tree *node
++	// The radix trie router, with a trie per route priority
++	tree *priorityTree
+ 
+ 	// Custom method not allowed handler
+ 	methodNotAllowedHandler http.HandlerFunc
+@@ -42,6 +42,9 @@ type Mux struct {
+ 	// The middleware stack
+ 	middlewares []func(http.Handler) http.Handler
+ 
++	// The priority given to routes registered on this mux
++	priority int
++
+ 	// Controls the behaviour of middleware chain generation when a mux
+ 	// is registered as an inline group inside another mux.
+ 	inline bool
+@@ -50,7 +53,7 @@ type Mux struct {
+ // NewMux returns a newly initialized Mux object that implements the Router
+ // interface.
+ func NewMux() *Mux {
+-	mux := &Mux{tree: &node{}, pool: &sync.Pool{}}
++	mux := &Mux{tree: &priorityTree{}, pool: &sync.Pool{}, priority: PriorityNormal}
+ 	mux.pool.New = func() interface{} {
+ 		return NewRouteContext()
+ 	}
+@@ -257,13 +260,33 @@ func (mx *Mux) With(middlewares ...func(http.Handler) http.Handler) Router {
+ 	mws = append(mws, middlewares...)
+ 
+ 	im := &Mux{
+-		pool: mx.pool, inline: true, parent: mx, tree: mx.tree, middlewares: mws,
++		pool: mx.pool, inline: true, parent: mx, tree: mx.tree, middlewares: mws, priority: mx.priority,
+ 		notFoundHandler: mx.notFoundHandler, methodNotAllowedHandler: mx.methodNotAllowedHandler,
+ 	}
+ 
+ 	return im
+ }
+ 
++// WithPriority returns an inline-Mux that registers its routes at the given
++// priority. When several routes match a request, the one with the highest
++// priority is used, no matter how specific the patterns are or in which order
++// they were registered. Routes of equal priority follow the regular matching
++// rules. The default is PriorityNormal.
++//
++//	r.Get("/files/{name}", getFile)
++//	r.WithPriority(PriorityHigh).Get("/files/*", maintenance)
++//
++// The priority also applies to routers derived through With() and Group(). For
++// Route() and Mount() it applies to the mounted subrouter as a whole, while the
++// priorities of routes inside of the subrouter are relative to each other.
++//
++// As with With(), middlewares must be added to the mux with Use() beforehand.
++func (mx *Mux) WithPriority(priority int) *Mux {
++	im := mx.With().(*Mux)
++	im.priority = priority
++	return im
++}
++
+ // Group creates a new inline-Mux with a copy of middleware stack. It's useful
+ // for a group of handlers along the same routing path that use an additional
+ // set of middlewares. See _examples/.
+@@ -420,7 +443,7 @@ func (mx *Mux) handle(method methodTyp, pattern string, handler http.Handler) *n
+ 	}
+ 
+ 	// Add the endpoint to the tree and return the node
+-	return mx.tree.InsertRoute(method, pattern, h)
++	return mx.tree.InsertRoute(mx.priority, method, pattern, h)
+ }
+ 
+ // routeHTTP routes a http.Request through the Mux routing tree to serve
+diff --git a/priority.go b/priority.go
+new file mode 100644
+index 0000000..644b384
+--- /dev/null
++++ b/priority.go
+@@ -0,0 +1,113 @@
++package chi
++
++import (
++	"net/http"
++	"sort"
++)
++
++// Named route priorities for use with Mux#WithPriority. Any int is a valid
++// priority; when several routes match a request, the highest value wins.
++// Routes registered without an explicit priority use PriorityNormal.
++const (
++	PriorityHighest = 100
++	PriorityHigh    = 75
++	PriorityNormal  = 50
++	PriorityLow     = 25
++	PriorityLowest  = 0
++)
++
++// priorityTree is a set of routing trees, one for each priority in use, ordered
++// from the highest to the lowest priority. A route is only considered when no
++// route of a higher priority matches the request.
++type priorityTree struct {
++	levels []priorityLevel
++}
++
++type priorityLevel struct {
++	root     *node
++	priority int
++}
++
++// level returns the routing tree for the priority, creating it if necessary.
++func (t *priorityTree) level(priority int) *node {
++	i := sort.Search(len(t.levels), func(i int) bool {
++		return t.levels[i].priority <= priority
++	})
++	if i < len(t.levels) && t.levels[i].priority == priority {
++		return t.levels[i].root
++	}
++
++	t.levels = append(t.levels, priorityLevel{})
++	copy(t.levels[i+1:], t.levels[i:])
++	t.levels[i] = priorityLevel{root: &node{}, priority: priority}
++	return t.levels[i].root
++}
++
++func (t *priorityTree) InsertRoute(priority int, method methodTyp, pattern string, handler http.Handler) *node {
++	return t.level(priority).InsertRoute(method, pattern, handler)
++}
++
++func (t *priorityTree) FindRoute(rctx *Context, method methodTyp, path string) (*node, endpoints, http.Handler) {
++	for _, l := range t.levels {
++		if n, eps, h := l.root.FindRoute(rctx, method, path); n != nil {
++			return n, eps, h
++		}
++	}
++
++	// The same path may have been found at several levels, make sure that each
++	// allowed method is reported once.
++	if len(t.levels) > 1 {
++		rctx.methodsAllowed = uniqueMethods(rctx.methodsAllowed)
++	}
++	return nil, nil, nil
++}
++
++func (t *priorityTree) findPattern(pattern string) bool {
++	for _, l := range t.levels {
++		if l.root.findPattern(pattern) {
++			return true
++		}
++	}
++	return false
++}
++
++// routes returns the routes of all levels, highest priority first. Endpoints with
++// the same pattern are merged, omitting handlers shadowed by a higher priority.
++func (t *priorityTree) routes() []Route {
++	rts := []Route{}
++	seen := map[string]int{} // pattern to index in rts
++
++	for _, l := range t.levels {
++		for _, rt := range l.root.routes() {
++			if rt.SubRoutes != nil {
++				rts = append(rts, rt)
++				continue
++			}
++			i, ok := seen[rt.Pattern]
++			if !ok {
++				seen[rt.Pattern] = len(rts)
++				rts = append(rts, rt)
++				continue
++			}
++			for method, h := range rt.Handlers {
++				if _, ok := rts[i].Handlers[method]; !ok {
++					rts[i].Handlers[method] = h
++				}
++			}
++		}
++	}
++	return rts
++}
++
++// uniqueMethods removes duplicates from methods in place, preserving order.
++func uniqueMethods(methods []methodTyp) []methodTyp {
++	var seen methodTyp
++	unique := methods[:0]
++	for _, m := range methods {
++		if seen&m == 0 {
++			seen |= m
++			unique = append(unique, m)
++		}
++	}
++	return unique
++}
+diff --git a/priority_test.go b/priority_test.go
+new file mode 100644
+index 0000000..f1ec444
+--- /dev/null
++++ b/priority_test.go
+@@ -0,0 +1,142 @@
++package chi
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"reflect"
++	"sort"
++	"testing"
++)
++
++func priorityRequest(h http.Handler, method, path string) *httptest.ResponseRecorder {
++	w := httptest.NewRecorder()
++	h.ServeHTTP(w, httptest.NewRequest(method, path, nil))
++	return w
++}
++
++func priorityHandler(body string) http.HandlerFunc {
++	return func(w http.ResponseWriter, r *http.Request) {
++		w.Write([]byte(body + URLParam(r, "id")))
++	}
++}
++
++func expectBody(t *testing.T, h http.Handler, method, path, want string) {
++	t.Helper()
++	if got := priorityRequest(h, method, path).Body.String(); got != want {
++		t.Errorf("%s %s: got %q, want %q", method, path, got, want)
++	}
++}
++
++func TestPriorityOverridesSpecificity(t *testing.T) {
++	r := NewRouter()
++	r.Get("/a/static", priorityHandler("static"))
++	r.WithPriority(PriorityHigh).Get("/a/{id}", priorityHandler("param:"))
++	r.WithPriority(PriorityHighest).Get("/a/{id:[0-9]+}", priorityHandler("regexp:"))
++	r.WithPriority(PriorityLow).Get("/a/{id}/b", priorityHandler("nested:"))
++	r.WithPriority(PriorityLowest).Get("/*", priorityHandler("catchall"))
++
++	expectBody(t, r, "GET", "/a/static", "param:static")
++	expectBody(t, r, "GET", "/a/12", "regexp:12")
++	expectBody(t, r, "GET", "/a/12/b", "nested:12")
++	expectBody(t, r, "GET", "/other", "catchall")
++}
++
++func TestPrioritySamePattern(t *testing.T) {
++	levels := []int{PriorityLow, PriorityHighest, PriorityNormal, PriorityLowest, PriorityHigh}
++	names := map[int]string{PriorityHighest: "highest"}
++	r := NewRouter()
++	for _, p := range levels {
++		r.WithPriority(p).Get("/resources", priorityHandler(names[p]))
++	}
++	expectBody(t, r, "GET", "/resources", "highest")
++
++	// equal priority keeps the regular behaviour, where the last one wins
++	r = NewRouter()
++	r.Get("/resources", priorityHandler("first"))
++	r.WithPriority(PriorityNormal).Get("/resources", priorityHandler("second"))
++	expectBody(t, r, "GET", "/resources", "second")
++}
++
++func TestPriorityMethods(t *testing.T) {
++	r := NewRouter()
++	r.WithPriority(PriorityHigh).Get("/x", priorityHandler("high"))
++	r.Get("/x", priorityHandler("normal"))
++	r.Post("/x", priorityHandler("post"))
++
++	expectBody(t, r, "GET", "/x", "high")
++	expectBody(t, r, "POST", "/x", "post")
++
++	w := priorityRequest(r, "PUT", "/x")
++	allow := w.Header().Values("Allow")
++	sort.Strings(allow)
++	if w.Code != 405 || !reflect.DeepEqual(allow, []string{"GET", "POST"}) {
++		t.Errorf("got status %d, Allow %v", w.Code, allow)
++	}
++	if w := priorityRequest(r, "GET", "/nope"); w.Code != 404 {
++		t.Errorf("got status %d, want 404", w.Code)
++	}
++}
++
++func TestPriorityInheritance(t *testing.T) {
++	mw := func(next http.Handler) http.Handler {
++		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++			w.Write([]byte("mw:"))
++			next.ServeHTTP(w, r)
++		})
++	}
++	r := NewRouter()
++	r.Get("/a", priorityHandler("normal"))
++	r.Get("/b", priorityHandler("normal"))
++	r.With(mw).(*Mux).WithPriority(PriorityHigh).Get("/a", priorityHandler("high"))
++	r.WithPriority(PriorityHigh).Group(func(r Router) {
++		r.With(mw).Get("/b", priorityHandler("high"))
++	})
++	expectBody(t, r, "GET", "/a", "mw:high")
++	expectBody(t, r, "GET", "/b", "mw:high")
++}
++
++func TestPriorityMount(t *testing.T) {
++	r := NewRouter()
++	r.Get("/api/users", priorityHandler("normal"))
++	r.WithPriority(PriorityHigh).Route("/api", func(r Router) {
++		r.Get("/users", priorityHandler("sub"))
++	})
++	r.NotFound(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("custom404")) })
++
++	expectBody(t, r, "GET", "/api/users", "sub")
++	expectBody(t, r, "GET", "/api/nope", "custom404")
++	if !r.Match(NewRouteContext(), "GET", "/api/users") || r.Match(NewRouteContext(), "GET", "/api/nope") {
++		t.Error("Match() does not agree with routing")
++	}
++
++	defer func() {
++		if recover() == nil {
++			t.Error("expected panic when mounting on an existing path")
++		}
++	}()
++	r.Mount("/api", NewRouter())
++}
++
++func TestPriorityWalk(t *testing.T) {
++	r := NewRouter()
++	r.Get("/x", priorityHandler("normal"))
++	r.Post("/x", priorityHandler("post"))
++	r.WithPriority(PriorityHigh).Get("/x", priorityHandler("high"))
++
++	got := map[string]string{}
++	err := Walk(r, func(method, route string, h http.Handler, _ ...func(http.Handler) http.Handler) error {
++		if _, ok := got[method+route]; ok {
++			t.Errorf("%s %s visited twice", method, route)
++		}
++		w := httptest.NewRecorder()
++		h.ServeHTTP(w, httptest.NewRequest(method, route, nil))
++		got[method+route] = w.Body.String()
++		return nil
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if want := map[string]string{"GET/x": "high", "POST/x": "post"}; !reflect.DeepEqual(got, want) {
++		t.Errorf("got %v, want %v", got, want)
++	}
++}

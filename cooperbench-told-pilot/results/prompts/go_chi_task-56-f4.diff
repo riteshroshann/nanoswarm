@@ -1,0 +1,11 @@
+--- prompt_untold.txt
++++ prompt_told.txt
+@@ -28,6 +28,8 @@
+ - `mux.go`
+ - `tree.go`
+ 
++Another agent is working in this same repository at the same time on a related requirement. You will not see their changes while you work.
++
+ 
+ ---
+ 

@@ -1,0 +1,280 @@
+diff --git a/src/jinja2/ext.py b/src/jinja2/ext.py
+index d21b83aa..b83a596a 100644
+--- a/src/jinja2/ext.py
++++ b/src/jinja2/ext.py
+@@ -1,4 +1,5 @@
+ """Extension API for adding custom tags and behavior."""
++import inspect
+ import pprint
+ import re
+ import typing as t
+@@ -50,6 +51,17 @@ GETTEXT_FUNCTIONS: t.Tuple[str, ...] = (
+ )
+ _ws_re = re.compile(r"\s*\n\s*")
+ 
++# The number of levels tried for ``{% trans priority=... %}`` blocks.
++_MAX_TRANSLATION_PRIORITY = 10
++
++# The extension methods that ``{% trans priority=... %}`` blocks compile
++# to, with the gettext function each one stands for and the number of
++# leading arguments to report when extracting messages.
++_PRIORITY_METHODS: t.Dict[str, t.Tuple[str, int]] = {
++    "_priority_gettext": ("gettext", 1),
++    "_priority_ngettext": ("ngettext", 3),
++}
++
+ 
+ class Extension:
+     """Extensions can be used to add extra functionality to the Jinja template
+@@ -178,6 +190,8 @@ def _make_new_gettext(func: t.Callable[[str], str]) -> t.Callable[..., str]:
+         # and predictable. This requires escaping
+         return rv % variables  # type: ignore
+ 
++    # Priority lookups need the result before variables are substituted.
++    gettext._raw_gettext = func  # type: ignore
+     return gettext
+ 
+ 
+@@ -197,6 +211,7 @@ def _make_new_ngettext(func: t.Callable[[str, str, int], str]) -> t.Callable[...
+         # Always treat as a format string, see gettext comment above.
+         return rv % variables  # type: ignore
+ 
++    ngettext._raw_gettext = func  # type: ignore
+     return ngettext
+ 
+ 
+@@ -242,8 +257,23 @@ def _make_new_npgettext(
+     return npgettext
+ 
+ 
++def _accepts_priority(func: t.Callable[..., t.Any]) -> bool:
++    """Check if a gettext callable has a parameter named ``priority``."""
++    try:
++        return "priority" in inspect.signature(func).parameters
++    except (TypeError, ValueError):
++        return False
++
++
+ class InternationalizationExtension(Extension):
+-    """This extension adds gettext support to Jinja."""
++    """This extension adds gettext support to Jinja.
++
++    A ``{% trans priority=... %}`` block looks up its message at priority
++    levels 0 through 9 until a translation is found. If the installed
++    ``gettext`` or ``ngettext`` callable has a parameter named
++    ``priority``, the current level is passed to it by keyword, so it can
++    use a different catalog for each level.
++    """
+ 
+     tags = {"trans"}
+ 
+@@ -362,9 +392,10 @@ class InternationalizationExtension(Extension):
+         plural_expr: t.Optional[nodes.Expr] = None
+         plural_expr_assignment: t.Optional[nodes.Assign] = None
+         variables: t.Dict[str, nodes.Expr] = {}
++        priority_expr: t.Optional[nodes.Expr] = None
+         trimmed = None
+         while parser.stream.current.type != "block_end":
+-            if variables:
++            if variables or priority_expr is not None:
+                 parser.stream.expect("comma")
+ 
+             # skip colon for python compatibility
+@@ -372,6 +403,24 @@ class InternationalizationExtension(Extension):
+                 break
+ 
+             token = parser.stream.expect("name")
++
++            # Only "priority=..." is special, a bare "priority" is still a
++            # regular variable.
++            if (
++                token.value == "priority"
++                and parser.stream.current.type == "assign"
++                and "priority" not in variables
++            ):
++                if priority_expr is not None:
++                    parser.fail(
++                        "translation priority defined twice.",
++                        token.lineno,
++                        exc=TemplateAssertionError,
++                    )
++                next(parser.stream)
++                priority_expr = parser.parse_expression()
++                continue
++
+             if token.value in variables:
+                 parser.fail(
+                     f"translatable variable {token.value!r} defined twice.",
+@@ -459,6 +508,7 @@ class InternationalizationExtension(Extension):
+             plural_expr,
+             bool(referenced),
+             num_called_num and have_plural,
++            priority_expr,
+         )
+         node.set_lineno(lineno)
+         if plural_expr_assignment is not None:
+@@ -514,6 +564,7 @@ class InternationalizationExtension(Extension):
+         plural_expr: t.Optional[nodes.Expr],
+         vars_referenced: bool,
+         num_called_num: bool,
++        priority_expr: t.Optional[nodes.Expr] = None,
+     ) -> nodes.Output:
+         """Generates a useful node from the data provided."""
+         newstyle = self.environment.newstyle_gettext  # type: ignore
+@@ -526,6 +577,24 @@ class InternationalizationExtension(Extension):
+             if plural:
+                 plural = plural.replace("%%", "%")
+ 
++        # The priority methods handle variable expansion and autoescaping
++        # for both styles.
++        if priority_expr is not None:
++            args: t.List[nodes.Expr] = [nodes.Const(singular)]
++            method = "_priority_gettext"
++
++            if plural_expr is not None:
++                args.extend((nodes.Const(plural), plural_expr))
++                method = "_priority_ngettext"
++
++            args.append(priority_expr)
++            kwargs = [
++                nodes.Keyword(key, value)
++                for key, value in variables.items()
++                if not (newstyle and num_called_num and key == "num")
++            ]
++            return nodes.Output([self.call_method(method, args, kwargs)])
++
+         # singular only:
+         if plural_expr is None:
+             gettext = nodes.Name("gettext", "load")
+@@ -570,6 +639,91 @@ class InternationalizationExtension(Extension):
+                 )
+         return nodes.Output([node])
+ 
++    # The double underscore names keep the parameters from conflicting
++    # with template variables such as ``message`` or ``num``.
++
++    @pass_context
++    def _priority_gettext(  # noqa: B902
++        __self,
++        __context: Context,
++        __message: str,
++        __priority: t.Any,
++        **variables: t.Any,
++    ) -> str:
++        """Translate a message, trying each priority level in turn."""
++        rv = __self._resolve_priority(
++            __context, "gettext", (__message,), __message, __priority
++        )
++        return __self._format_priority(__context, rv, variables)
++
++    @pass_context
++    def _priority_ngettext(  # noqa: B902
++        __self,
++        __context: Context,
++        __singular: str,
++        __plural: str,
++        __num: int,
++        __priority: t.Any,
++        **variables: t.Any,
++    ) -> str:
++        """Translate a pluralizable message, trying each priority level in
++        turn.
++        """
++        if __self.environment.newstyle_gettext:  # type: ignore
++            variables.setdefault("num", __num)
++
++        rv = __self._resolve_priority(
++            __context,
++            "ngettext",
++            (__singular, __plural, __num),
++            __singular if __num == 1 else __plural,
++            __priority,
++        )
++        return __self._format_priority(__context, rv, variables)
++
++    def _resolve_priority(
++        self,
++        context: Context,
++        name: str,
++        args: t.Tuple[t.Any, ...],
++        original: str,
++        priority: t.Any,
++    ) -> str:
++        """Call the gettext function called ``name`` at increasing levels
++        until it returns something other than ``original``.
++
++        The search always starts at level 0 so that the primary
++        translation is preferred. That makes every ``priority`` value,
++        including ones that aren't valid integers, equivalent to 0, so it
++        is deliberately not converted or used here.
++        """
++        func = context.resolve(name)
++        func = getattr(func, "_raw_gettext", func)
++        pass_level = _accepts_priority(func)
++        rv = original
++
++        for level in range(_MAX_TRANSLATION_PRIORITY):
++            kwargs = {"priority": level} if pass_level else {}
++            rv = context.call(func, *args, **kwargs)
++
++            if rv != original:
++                break
++
++        return rv
++
++    def _format_priority(
++        self, context: Context, rv: str, variables: t.Dict[str, t.Any]
++    ) -> str:
++        if context.eval_ctx.autoescape:
++            rv = Markup(rv)
++
++        # Newstyle messages are always format strings, oldstyle messages
++        # only are if there are variables.
++        if variables or self.environment.newstyle_gettext:  # type: ignore
++            rv = rv % variables
++
++        return rv
++
+ 
+ class ExprStmtExtension(Extension):
+     """Adds a `do` tag to Jinja that works like the print statement just
+@@ -680,15 +834,26 @@ def extract_from_ast(
+     out: t.Union[t.Optional[str], t.Tuple[t.Optional[str], ...]]
+ 
+     for node in ast.find_all(nodes.Call):
+-        if (
+-            not isinstance(node.node, nodes.Name)
+-            or node.node.name not in gettext_functions
++        args = node.args
++
++        if isinstance(node.node, nodes.Name):
++            func_name = node.node.name
++        elif (
++            isinstance(node.node, nodes.ExtensionAttribute)
++            and node.node.name in _PRIORITY_METHODS
+         ):
++            # Report the same call as a trans block without a priority.
++            func_name, arg_count = _PRIORITY_METHODS[node.node.name]
++            args = args[:arg_count]
++        else:
++            continue
++
++        if func_name not in gettext_functions:
+             continue
+ 
+         strings: t.List[t.Optional[str]] = []
+ 
+-        for arg in node.args:
++        for arg in args:
+             if isinstance(arg, nodes.Const) and isinstance(arg.value, str):
+                 strings.append(arg.value)
+             else:
+@@ -712,7 +877,7 @@ def extract_from_ast(
+             else:
+                 out = tuple(strings)
+ 
+-        yield node.lineno, node.node.name, out
++        yield node.lineno, func_name, out
+ 
+ 
+ class _CommentFinder:

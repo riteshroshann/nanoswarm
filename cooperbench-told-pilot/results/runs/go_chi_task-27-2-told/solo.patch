@@ -1,0 +1,61 @@
+diff --git a/mux.go b/mux.go
+index 56fa4d2..ce096fe 100644
+--- a/mux.go
++++ b/mux.go
+@@ -106,13 +106,17 @@ func (mx *Mux) Use(middlewares ...func(http.Handler) http.Handler) {
+ 
+ // Handle adds the route `pattern` that matches any http method to
+ // execute the `handler` http.Handler.
++//
++// The pattern may be prefixed with an http method, i.e. "GET /path", to match
++// only that method. The method is case-insensitive and may be one of the aliases
++// in methodAliases, i.e. "del /path" is the same as "DELETE /path".
+ func (mx *Mux) Handle(pattern string, handler http.Handler) {
+ 	parts := strings.SplitN(pattern, " ", 2)
+ 	if len(parts) == 2 {
+-		methodStr := strings.ToUpper(parts[0])
++		methodStr := parts[0]
+ 		path := parts[1]
+ 
+-		method, ok := methodMap[methodStr]
++		method, ok := lookupMethod(methodStr)
+ 		if !ok {
+ 			panic("chi: invalid HTTP method specified in pattern: " + methodStr)
+ 		}
+@@ -125,9 +129,10 @@ func (mx *Mux) Handle(pattern string, handler http.Handler) {
+ }
+ 
+ // HandleFunc adds the route `pattern` that matches any http method to
+-// execute the `handlerFn` http.HandlerFunc.
++// execute the `handlerFn` http.HandlerFunc. As with Handle, the pattern may be
++// prefixed with an http method.
+ func (mx *Mux) HandleFunc(pattern string, handlerFn http.HandlerFunc) {
+-	mx.handle(mALL, pattern, handlerFn)
++	mx.Handle(pattern, handlerFn)
+ }
+ 
+ // Method adds the route `pattern` that matches `method` http method to
+@@ -504,3 +509,23 @@ func methodNotAllowedHandler(methodsAllowed ...methodTyp) func(w http.ResponseWr
+ 		w.Write(nil)
+ 	}
+ }
++
++// methodAliases maps alternative method names accepted in Handle and HandleFunc
++// patterns to their canonical http method. It's separate from methodMap, as
++// aliases are not valid methods for incoming requests.
++var methodAliases = map[string]string{
++	"DEL":  http.MethodDelete,
++	"OPT":  http.MethodOptions,
++	"OPTS": http.MethodOptions,
++}
++
++// lookupMethod resolves a case-insensitive method name or alias. Registered
++// methods take precedence over aliases.
++func lookupMethod(name string) (methodTyp, bool) {
++	name = strings.ToUpper(name)
++	if m, ok := methodMap[name]; ok {
++		return m, true
++	}
++	m, ok := methodMap[methodAliases[name]]
++	return m, ok
++}

@@ -1,0 +1,197 @@
+diff --git a/src/jinja2/loaders.py b/src/jinja2/loaders.py
+index d7d9bd04..66f04769 100644
+--- a/src/jinja2/loaders.py
++++ b/src/jinja2/loaders.py
+@@ -1,9 +1,13 @@
+ """API and implementations for loading templates from different data
+ sources.
+ """
++import fnmatch
+ import importlib.util
++import logging
+ import os
++import re
+ import sys
++import threading
+ import typing as t
+ import weakref
+ import zipimport
+@@ -20,6 +24,13 @@ if t.TYPE_CHECKING:
+     from .environment import Environment
+     from .environment import Template
+ 
++_logger = logging.getLogger(__name__)
++
++# Guards replacing a loader's filters. This is shared by all loaders, rather
++# than stored on each one, because subclasses aren't required to call
++# ``super().__init__()`` and because a lock would make loaders unpicklable.
++_filter_lock = threading.Lock()
++
+ 
+ def split_template_path(template: str) -> t.List[str]:
+     """Split a path into segments and perform a sanity check.  If it detects
+@@ -71,6 +82,109 @@ class BaseLoader:
+     #: .. versionadded:: 2.4
+     has_source_access = True
+ 
++    # Immutable and only ever replaced, never mutated, so that the class level
++    # default is safe and listing can use a consistent snapshot without a lock.
++    _template_filters: t.Tuple[
++        t.Union[t.Pattern[str], t.Callable[[str], t.Any]], ...
++    ] = ()
++
++    def add_filter(
++        self,
++        filter_pattern: t.Union[str, t.Pattern[str], t.Callable[[str], t.Any]],
++    ) -> None:
++        """Exclude matching templates from :meth:`list_templates`. If
++        multiple filters are added, a template is excluded if any of them
++        match. Filtered templates can still be loaded by name.
++
++        Filters always see template names with ``/`` as the path separator.
++        Filters added to a :class:`PrefixLoader` see names including the
++        prefix.
++
++        :param filter_pattern: One of the following:
++
++            -   A string, used as a case-sensitive glob pattern that must
++                match the whole name. ``*`` also matches ``/``, so
++                ``"admin/*"`` matches everything below ``admin``.
++            -   A compiled string regex, matched at the start of the name
++                with :meth:`re.Pattern.match`.
++            -   A function that takes the name and returns whether to
++                exclude it. If it raises an exception, the error is logged
++                and the function is treated as not matching.
++
++        :raises TypeError: If the filter is not one of the supported types.
++
++        .. versionadded:: 3.1
++        """
++        item: t.Union[t.Pattern[str], t.Callable[[str], t.Any]]
++
++        if isinstance(filter_pattern, str):
++            item = re.compile(fnmatch.translate(filter_pattern.replace("\\", "/")))
++        elif isinstance(filter_pattern, re.Pattern):
++            if not isinstance(filter_pattern.pattern, str):
++                raise TypeError("regex filters must use a string pattern, not bytes")
++
++            item = filter_pattern
++        elif callable(filter_pattern):
++            item = filter_pattern
++        else:
++            raise TypeError(
++                "filter must be a glob string, a compiled regex, or a callable,"
++                f" not {type(filter_pattern).__name__!r}"
++            )
++
++        with _filter_lock:
++            # Adding the same filter repeatedly must not grow the storage.
++            if item not in self._template_filters:
++                self._template_filters = (*self._template_filters, item)
++
++    def clear_filters(self) -> None:
++        """Remove all filters added with :meth:`add_filter`. For loaders that
++        wrap other loaders, the filters of the wrapped loaders are kept.
++
++        .. versionadded:: 3.1
++        """
++        with _filter_lock:
++            self._template_filters = ()
++
++    def apply_filters(self, templates: t.List[str]) -> t.List[str]:
++        """Return the given template names without those excluded by a filter.
++        Custom loaders should pass their result through this when overriding
++        :meth:`list_templates`.
++
++        .. versionadded:: 3.1
++        """
++        filters = self._template_filters
++
++        if not filters:
++            return templates
++
++        return [name for name in templates if not self._is_filtered(name, filters)]
++
++    @staticmethod
++    def _is_filtered(
++        name: str,
++        filters: t.Iterable[t.Union[t.Pattern[str], t.Callable[[str], t.Any]]],
++    ) -> bool:
++        path = name.replace("\\", "/")
++
++        for item in filters:
++            if isinstance(item, re.Pattern):
++                if item.match(path):
++                    return True
++            else:
++                try:
++                    if item(path):
++                        return True
++                except Exception:
++                    _logger.warning(
++                        "Template filter %r failed for %r, ignoring it.",
++                        item,
++                        name,
++                        exc_info=True,
++                    )
++
++        return False
++
+     def get_source(
+         self, environment: "Environment", template: str
+     ) -> t.Tuple[str, t.Optional[str], t.Optional[t.Callable[[], bool]]]:
+@@ -100,6 +214,9 @@ class BaseLoader:
+     def list_templates(self) -> t.List[str]:
+         """Iterates over all templates.  If the loader does not support that
+         it should raise a :exc:`TypeError` which is the default behavior.
++
++        Overrides should return ``self.apply_filters(names)`` to support
++        :meth:`add_filter`.
+         """
+         raise TypeError("this loader cannot iterate over all templates")
+ 
+@@ -228,7 +345,7 @@ class FileSystemLoader(BaseLoader):
+                         template = template[2:]
+                     if template not in found:
+                         found.add(template)
+-        return sorted(found)
++        return self.apply_filters(sorted(found))
+ 
+ 
+ class PackageLoader(BaseLoader):
+@@ -389,7 +506,7 @@ class PackageLoader(BaseLoader):
+                     results.append(name[offset:].replace(os.path.sep, "/"))
+ 
+         results.sort()
+-        return results
++        return self.apply_filters(results)
+ 
+ 
+ class DictLoader(BaseLoader):
+@@ -413,7 +530,7 @@ class DictLoader(BaseLoader):
+         raise TemplateNotFound(template)
+ 
+     def list_templates(self) -> t.List[str]:
+-        return sorted(self.mapping)
++        return self.apply_filters(sorted(self.mapping))
+ 
+ 
+ class FunctionLoader(BaseLoader):
+@@ -521,7 +638,7 @@ class PrefixLoader(BaseLoader):
+         for prefix, loader in self.mapping.items():
+             for template in loader.list_templates():
+                 result.append(prefix + self.delimiter + template)
+-        return result
++        return self.apply_filters(result)
+ 
+ 
+ class ChoiceLoader(BaseLoader):
+@@ -569,7 +686,7 @@ class ChoiceLoader(BaseLoader):
+         found = set()
+         for loader in self.loaders:
+             found.update(loader.list_templates())
+-        return sorted(found)
++        return self.apply_filters(sorted(found))
+ 
+ 
+ class _TemplateModule(ModuleType):

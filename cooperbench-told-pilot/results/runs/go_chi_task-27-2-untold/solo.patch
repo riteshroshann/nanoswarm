@@ -1,0 +1,72 @@
+diff --git a/mux.go b/mux.go
+index 56fa4d2..8665f55 100644
+--- a/mux.go
++++ b/mux.go
+@@ -104,30 +104,51 @@ func (mx *Mux) Use(middlewares ...func(http.Handler) http.Handler) {
+ 	mx.middlewares = append(mx.middlewares, middlewares...)
+ }
+ 
+-// Handle adds the route `pattern` that matches any http method to
+-// execute the `handler` http.Handler.
+-func (mx *Mux) Handle(pattern string, handler http.Handler) {
++// methodAliases maps the alternative method names accepted in Handle and
++// HandleFunc patterns to their canonical HTTP method. It's kept separate from
++// methodMap so that aliases only apply to route definitions, and never to the
++// method of an incoming request.
++var methodAliases = map[string]string{
++	"DEL":  http.MethodDelete,
++	"OPT":  http.MethodOptions,
++	"OPTS": http.MethodOptions,
++}
++
++// parseMethodPattern splits a "[METHOD ]/path" pattern into its method and path.
++// The method is case-insensitive and may be an alias, see methodAliases. Without
++// a method, the pattern matches any http method.
++func parseMethodPattern(pattern string) (methodTyp, string) {
+ 	parts := strings.SplitN(pattern, " ", 2)
+-	if len(parts) == 2 {
+-		methodStr := strings.ToUpper(parts[0])
+-		path := parts[1]
+-
+-		method, ok := methodMap[methodStr]
+-		if !ok {
+-			panic("chi: invalid HTTP method specified in pattern: " + methodStr)
+-		}
++	if len(parts) != 2 {
++		return mALL, pattern
++	}
+ 
+-		mx.handle(method, path, handler)
+-		return
++	name, path := strings.ToUpper(parts[0]), parts[1]
++	// Registered methods take precedence over aliases.
++	method, ok := methodMap[name]
++	if !ok {
++		method, ok = methodMap[methodAliases[name]]
++	}
++	if !ok {
++		panic("chi: invalid HTTP method specified in pattern: " + name)
+ 	}
++	return method, path
++}
+ 
+-	mx.handle(mALL, pattern, handler)
++// Handle adds the route `pattern` that matches any http method to
++// execute the `handler` http.Handler. The pattern may be prefixed with a
++// case-insensitive http method or alias, e.g. "GET /path" or "del /path",
++// to match only that method.
++func (mx *Mux) Handle(pattern string, handler http.Handler) {
++	method, path := parseMethodPattern(pattern)
++	mx.handle(method, path, handler)
+ }
+ 
+ // HandleFunc adds the route `pattern` that matches any http method to
+-// execute the `handlerFn` http.HandlerFunc.
++// execute the `handlerFn` http.HandlerFunc. The pattern may be prefixed with
++// an http method, see Handle.
+ func (mx *Mux) HandleFunc(pattern string, handlerFn http.HandlerFunc) {
+-	mx.handle(mALL, pattern, handlerFn)
++	mx.Handle(pattern, handlerFn)
+ }
+ 
+ // Method adds the route `pattern` that matches `method` http method to

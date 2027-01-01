@@ -1,0 +1,146 @@
+diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py
+index 7b97bfb..6ee9dbe 100644
+--- a/src/click/_termui_impl.py
++++ b/src/click/_termui_impl.py
+@@ -485,11 +485,13 @@ class Editor:
+         env: cabc.Mapping[str, str] | None = None,
+         require_save: bool = True,
+         extension: str = ".txt",
++        lock_files: bool = False,
+     ) -> None:
+         self.editor = editor
+         self.env = env
+         self.require_save = require_save
+         self.extension = extension
++        self.lock_files = lock_files
+ 
+     def get_editor(self) -> str:
+         if self.editor is not None:
+@@ -505,7 +507,88 @@ class Editor:
+                 return editor
+         return "vi"
+ 
++    def _get_lock_filename(self, filename: str) -> str:
++        """Return the lock path for a file: ``.{name}.lock`` beside it."""
++        directory, name = os.path.split(filename)
++        return os.path.join(directory, f".{name}.lock")
++
++    def _create_lock_file(self, filename: str) -> str:
++        """Atomically create the lock file for ``filename`` and return its
++        path. Fails if the lock file already exists.
++        """
++        from datetime import datetime
++        from datetime import timezone
++
++        lock_filename = self._get_lock_filename(filename)
++
++        try:
++            # Mode "x" uses O_CREAT | O_EXCL, so checking for and creating the
++            # file is a single atomic operation on all platforms.
++            f = open(lock_filename, "x", encoding="utf-8", newline="\n")
++        except FileExistsError as e:
++            raise ClickException(
++                _(
++                    "{filename}: File is already being edited. If this is not the"
++                    " case, remove the lock file {lock_filename}."
++                ).format(filename=filename, lock_filename=lock_filename)
++            ) from e
++        except OSError as e:
++            raise ClickException(
++                _("{filename}: Could not create lock file: {e}").format(
++                    filename=filename, e=e
++                )
++            ) from e
++
++        try:
++            with f:
++                now = datetime.now(timezone.utc).isoformat()
++                f.write(f"PID: {os.getpid()}\nTime: {now}")
++        except BaseException as e:
++            self._remove_lock_file(lock_filename)
++
++            if isinstance(e, OSError):
++                raise ClickException(
++                    _("{filename}: Could not create lock file: {e}").format(
++                        filename=filename, e=e
++                    )
++                ) from e
++
++            raise
++
++        return lock_filename
++
++    def _remove_lock_file(self, lock_filename: str) -> None:
++        """Remove a lock file. Does nothing if it is already gone."""
++        try:
++            os.unlink(lock_filename)
++        except FileNotFoundError:
++            pass
++        except OSError as e:
++            raise ClickException(
++                _("{lock_filename}: Could not remove lock file: {e}").format(
++                    lock_filename=lock_filename, e=e
++                )
++            ) from e
++
++    @contextlib.contextmanager
++    def _lock(self, filename: str) -> cabc.Iterator[None]:
++        """Hold the lock for ``filename`` if ``lock_files`` is enabled."""
++        if not self.lock_files:
++            yield
++            return
++
++        lock_filename = self._create_lock_file(filename)
++
++        try:
++            yield
++        finally:
++            self._remove_lock_file(lock_filename)
++
+     def edit_file(self, filename: str) -> None:
++        with self._lock(filename):
++            self._run_editor(filename)
++
++    def _run_editor(self, filename: str) -> None:
+         import subprocess
+ 
+         editor = self.get_editor()
+diff --git a/src/click/termui.py b/src/click/termui.py
+index e14e670..c906f72 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -650,6 +650,7 @@ def edit(
+     require_save: bool = True,
+     extension: str = ".txt",
+     filename: str | None = None,
++    lock_files: bool = False,
+ ) -> t.AnyStr | None:
+     r"""Edits the given text in the defined editor.  If an editor is given
+     (should be the full path to the executable but the regular operating
+@@ -677,10 +678,25 @@ def edit(
+     :param filename: if provided it will edit this file instead of the
+                      provided text contents.  It will not use a temporary
+                      file as an indirection in that case.
++    :param lock_files: if this is true, a ``.{filename}.lock`` file is created
++                       next to the edited file while the editor is open. If
++                       the lock file already exists, the editor is not opened
++                       and a :exc:`ClickException` is raised. This only
++                       protects against other programs that check the same
++                       lock file.
++
++    .. versionchanged:: 8.2
++        Added the ``lock_files`` parameter.
+     """
+     from ._termui_impl import Editor
+ 
+-    ed = Editor(editor=editor, env=env, require_save=require_save, extension=extension)
++    ed = Editor(
++        editor=editor,
++        env=env,
++        require_save=require_save,
++        extension=extension,
++        lock_files=lock_files,
++    )
+ 
+     if filename is None:
+         return ed.edit(text)

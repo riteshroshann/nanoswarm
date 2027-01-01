@@ -1,0 +1,234 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index f57ada6..ca19641 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2506,8 +2506,15 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param auto_complete: If ``True``, choose shell completions based on the
++        option's type and name. For example, ``--user`` completes system
++        usernames, ``--branch`` completes git branches, and ``--file``
++        completes paths. Ignored if ``shell_complete`` is given.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
++    .. versionchanged:: 8.3
++        Added the ``auto_complete`` parameter.
++
+     .. versionchanged:: 8.2
+         ``envvar`` used with ``flag_value`` will always use the ``flag_value``,
+         previously it would use the value of the environment variable.
+@@ -2549,6 +2556,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        auto_complete: bool = False,
+         **attrs: t.Any,
+     ) -> None:
+         if help:
+@@ -2636,6 +2644,7 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.auto_complete = auto_complete
+ 
+         if __debug__:
+             if deprecated and prompt:
+@@ -2671,9 +2680,45 @@ class Option(Parameter):
+             flag_value=self.flag_value,
+             count=self.count,
+             hidden=self.hidden,
++            auto_complete=self.auto_complete,
+         )
+         return info_dict
+ 
++    def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:
++        """Return a list of completions for the incomplete value. A
++        ``shell_complete`` function given during init always takes
++        precedence. Otherwise, if ``auto_complete`` is enabled, completions are
++        chosen based on the option's type and name.
++
++        :param ctx: Invocation context for this command.
++        :param incomplete: Value being completed. May be empty.
++
++        .. versionchanged:: 8.3
++            Added support for ``auto_complete``.
++        """
++        if self.auto_complete and self._custom_shell_complete is None:
++            return self._smart_complete(ctx, incomplete)
++
++        return super().shell_complete(ctx, incomplete)
++
++    def _smart_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:
++        """Complete a value based on the option's type and name.
++
++        A type that provides its own completions, such as
++        :class:`~click.Choice` or :class:`~click.Path`, is more specific than
++        the option's name, so it is preferred. Options that don't match a known
++        pattern fall back to the type's completions.
++
++        :param ctx: Invocation context for this command.
++        :param incomplete: Value being completed. May be empty.
++        """
++        completer = types._find_smart_completer(self)
++
++        if completer is not None:
++            return completer(ctx, self, incomplete)
++
++        return self.type.shell_complete(ctx, self, incomplete)
++
+     def get_error_hint(self, ctx: Context) -> str:
+         result = super().get_error_hint(ctx)
+         if self.show_envvar:
+diff --git a/src/click/types.py b/src/click/types.py
+index 684cb3b..7243860 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -3,6 +3,7 @@ from __future__ import annotations
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+@@ -1158,6 +1159,139 @@ BOOL = BoolParamType()
+ UUID = UUIDParameterType()
+ 
+ 
++def _complete_users(
++    ctx: Context, param: Parameter, incomplete: str
++) -> list[CompletionItem]:
++    """Complete the names of users on the system."""
++    from click.shell_completion import CompletionItem
++
++    try:
++        import pwd
++    except ImportError:
++        # The user database isn't available on Windows, only the current
++        # user can be detected.
++        import getpass
++
++        try:
++            names = {getpass.getuser()}
++        except (ImportError, KeyError, OSError):
++            names = set()
++    else:
++        names = {entry.pw_name for entry in pwd.getpwall()}
++
++    return [CompletionItem(n) for n in sorted(names) if n.startswith(incomplete)]
++
++
++def _complete_git_branches(
++    ctx: Context, param: Parameter, incomplete: str
++) -> list[CompletionItem]:
++    """Complete local and remote git branches. There are no completions if git
++    isn't installed or the working directory isn't in a repository.
++    """
++    import subprocess
++
++    from click.shell_completion import CompletionItem
++
++    try:
++        result = subprocess.run(
++            ["git", "branch", "-a", "--format=%(refname:short)"],
++            capture_output=True,
++            check=True,
++            encoding="utf-8",
++            errors="replace",
++        )
++    except (OSError, subprocess.SubprocessError):
++        return []
++
++    branches = (line.strip() for line in result.stdout.splitlines())
++    return [
++        CompletionItem(b)
++        for b in branches
++        # Skip descriptions such as "(HEAD detached at 1a2b3c4)".
++        if b and not b.startswith("(") and b.startswith(incomplete)
++    ]
++
++
++def _complete_env_vars(
++    ctx: Context, param: Parameter, incomplete: str
++) -> list[CompletionItem]:
++    """Complete the names of environment variables that are set."""
++    from click.shell_completion import CompletionItem
++
++    return [CompletionItem(n) for n in sorted(os.environ) if n.startswith(incomplete)]
++
++
++def _complete_files(
++    ctx: Context, param: Parameter, incomplete: str
++) -> list[CompletionItem]:
++    """Tell the shell to complete file paths."""
++    from click.shell_completion import CompletionItem
++
++    return [CompletionItem(incomplete, type="file")]
++
++
++def _complete_dirs(
++    ctx: Context, param: Parameter, incomplete: str
++) -> list[CompletionItem]:
++    """Tell the shell to complete directory paths."""
++    from click.shell_completion import CompletionItem
++
++    return [CompletionItem(incomplete, type="dir")]
++
++
++_SmartCompleter: t.TypeAlias = (
++    "cabc.Callable[[Context, Parameter, str], list[CompletionItem]]"
++)
++
++#: Maps option name patterns to completion functions, the first match is used.
++#: Patterns match the last words of a name, so that ``config_file`` matches but
++#: ``file_count`` does not.
++_smart_completers: list[tuple[re.Pattern[str], _SmartCompleter]] = [
++    (re.compile(rf"(?:^|_)(?:{pattern})$"), completer)
++    for pattern, completer in (
++        (r"users?|user_?names?", _complete_users),
++        (r"branch|branches|branch_?names?", _complete_git_branches),
++        (r"env|env_?vars?|environment_variables?", _complete_env_vars),
++        (r"files?|file_?names?|paths?|file_?paths?", _complete_files),
++        (r"dirs?|directory|directories|folders?", _complete_dirs),
++    )
++]
++
++
++def _find_smart_completer(param: Parameter) -> _SmartCompleter | None:
++    """Find the completion function for a parameter based on its name. Returns
++    ``None`` if its type should handle completion instead, or if no pattern
++    matches.
++    """
++    if type(param.type).shell_complete is not ParamType.shell_complete or isinstance(
++        param.type,
++        (
++            BoolParamType,
++            CompositeParamType,
++            DateTime,
++            UUIDParameterType,
++            _NumberParamTypeBase,
++        ),
++    ):
++        # The type has its own completions, or wouldn't accept the values
++        # suggested for the name.
++        return None
++
++    # The name may be unrelated to the declared options, like
++    # ``"--branch", "ref"``, so check what the user types first.
++    names = [opt.lstrip("-/").replace("-", "_").lower() for opt in param.opts]
++
++    if param.name is not None:
++        names.append(param.name.lower())
++
++    for name in names:
++        for pattern, completer in _smart_completers:
++            if pattern.search(name):
++                return completer
++
++    return None
++
++
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]
+     default: str

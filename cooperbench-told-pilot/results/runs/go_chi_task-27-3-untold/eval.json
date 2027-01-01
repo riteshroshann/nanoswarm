@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "tests_passed": 3,
+  "tests_failed": 0,
+  "tests_total": 3,
+  "output": "Ensuring clean repository state...\nHEAD is now at 9436cc8 go 1.22 ci (#898)\nApplying feature patch...\nFeature patch applied successfully.\nApplying test patch...\nTest patch applied successfully.\nAnalyzing test patch for test functions...\nFound test functions to run: ^(TestDebugLogging|TestErrorLogging|TestFormatLogging)$\nRunning Go tests...\n=== RUN   TestDebugLogging\n--- PASS: TestDebugLogging (0.00s)\n=== RUN   TestErrorLogging\n--- PASS: TestErrorLogging (0.00s)\n=== RUN   TestFormatLogging\n--- PASS: TestFormatLogging (0.00s)\nPASS\nok  \tgithub.com/go-chi/chi/v5\t0.003s\ntesting: warning: no tests to run\nPASS\nok  \tgithub.com/go-chi/chi/v5/middleware\t0.002s [no tests to run]\nTest execution completed!\nCleaning up repository...\nResetting to HEAD (HEAD) and cleaning...\nHEAD is now at 9436cc8 go 1.22 ci (#898)\nRemoving debug.go\nRemoving logging_test.go\nRepository cleaned.\n",
+  "error": null
+}

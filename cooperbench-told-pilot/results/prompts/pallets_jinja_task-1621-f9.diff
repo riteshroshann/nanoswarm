@@ -1,0 +1,11 @@
+--- prompt_untold.txt
++++ prompt_told.txt
+@@ -53,6 +53,8 @@
+ **Files Modified**:
+ - `src/jinja2/loaders.py` (adding monitoring infrastructure and enhancing FileSystemLoader)
+ 
++Another agent is working in this same repository at the same time on a related requirement. You will not see their changes while you work.
++
+ 
+ ---
+ 

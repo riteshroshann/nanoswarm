@@ -1,0 +1,191 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index f57ada6..0db5f09 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -49,6 +49,19 @@ if t.TYPE_CHECKING:
+ F = t.TypeVar("F", bound="t.Callable[..., t.Any]")
+ V = t.TypeVar("V")
+ 
++#: Process-wide cache of converted values for options using ``cache=True``.
++#: Maps ``(name, type id, value type, value)`` to ``(type, state, result)``. The
++#: type instance is stored so that its id can't be reused while the entry exists.
++_option_value_cache: dict[
++    tuple[str | None, int, type[t.Any], t.Any],
++    tuple[types.ParamType, cabc.Hashable, t.Any],
++] = {}
++
++
++def _clear_cache() -> None:
++    """Remove all values cached by options using ``cache=True``."""
++    _option_value_cache.clear()
++
+ 
+ def _complete_visible_commands(
+     ctx: Context, incomplete: str
+@@ -2506,8 +2519,18 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param cache: Reuse the result of converting and validating a value
++        with :attr:`type` when the same value is given again in the same
++        process. Errors are not cached, and ``callback`` is always called.
++        The same object is returned each time, so it should not be mutated.
++        Has no effect if ``multiple=True`` or ``nargs != 1``, or if the type
++        is not cacheable, such as :class:`File`. See
++        :meth:`ParamType.get_cache_state` for how types invalidate results.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
++    .. versionchanged:: 8.3
++        Added the ``cache`` parameter.
++
+     .. versionchanged:: 8.2
+         ``envvar`` used with ``flag_value`` will always use the ``flag_value``,
+         previously it would use the value of the environment variable.
+@@ -2549,6 +2572,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        cache: bool = False,
+         **attrs: t.Any,
+     ) -> None:
+         if help:
+@@ -2636,6 +2660,8 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        # Only single values are cached.
++        self.cache: bool = cache and not multiple and self.nargs == 1
+ 
+         if __debug__:
+             if deprecated and prompt:
+@@ -2674,6 +2700,30 @@ class Option(Parameter):
+         )
+         return info_dict
+ 
++    def type_cast_value(self, ctx: Context, value: t.Any) -> t.Any:
++        if not self.cache or value is None or not self.type.is_cacheable:
++            return super().type_cast_value(ctx, value)
++
++        # Include the value's type, as values such as 1 and True are equal.
++        key = (self.name, id(self.type), type(value), value)
++
++        try:
++            cached = _option_value_cache.get(key)
++        except TypeError:
++            # The value isn't hashable.
++            return super().type_cast_value(ctx, value)
++
++        # Get the state before converting, so that a change made during the
++        # conversion invalidates the result.
++        state = self.type.get_cache_state(value, self, ctx)
++
++        if cached is not None and cached[1] == state:
++            return cached[2]
++
++        result = super().type_cast_value(ctx, value)
++        _option_value_cache[key] = (self.type, state, result)
++        return result
++
+     def get_error_hint(self, ctx: Context) -> str:
+         result = super().get_error_hint(ctx)
+         if self.show_envvar:
+diff --git a/src/click/types.py b/src/click/types.py
+index 684cb3b..b8a7439 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -48,6 +48,12 @@ class ParamType:
+     is_composite: t.ClassVar[bool] = False
+     arity: t.ClassVar[int] = 1
+ 
++    #: Whether converted values can be reused by options with ``cache=True``.
++    #: Set to ``False`` if each conversion must produce a new object.
++    #:
++    #: .. versionadded:: 8.3
++    is_cacheable: t.ClassVar[bool] = True
++
+     #: the descriptive name of this type
+     name: str
+ 
+@@ -123,6 +129,23 @@ class ParamType:
+         """
+         return value
+ 
++    def get_cache_state(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> cabc.Hashable:
++        """Return the external state that converting ``value`` depends on.
++        If an option uses ``cache=True``, a cached result is only reused
++        while this compares equal to the state when it was cached.
++
++        By default, conversion is assumed to only depend on the value.
++
++        :param value: The value to convert, before conversion.
++        :param param: The parameter that is using this type.
++        :param ctx: The current context.
++
++        .. versionadded:: 8.3
++        """
++        return None
++
+     def split_envvar_value(self, rv: str) -> cabc.Sequence[str]:
+         """Given a value from an environment variable this splits it up
+         into small chunks depending on the defined envvar list splitter.
+@@ -162,6 +185,7 @@ class ParamType:
+ 
+ class CompositeParamType(ParamType):
+     is_composite = True
++    is_cacheable = False
+ 
+     @property
+     def arity(self) -> int:  # type: ignore
+@@ -267,6 +291,12 @@ class Choice(ParamType, t.Generic[ParamTypeValue]):
+         info_dict["case_sensitive"] = self.case_sensitive
+         return info_dict
+ 
++    def get_cache_state(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> cabc.Hashable:
++        # The same value can match differently depending on the context.
++        return ctx.token_normalize_func if ctx is not None else None
++
+     def _normalized_mapping(
+         self, ctx: Context | None = None
+     ) -> cabc.Mapping[ParamTypeValue, str]:
+@@ -738,6 +768,8 @@ class File(ParamType):
+     """
+ 
+     name = "filename"
++    # Files are closed with the context, so they can't be reused.
++    is_cacheable = False
+     envvar_list_splitter: t.ClassVar[str] = os.path.pathsep
+ 
+     def __init__(
+@@ -921,6 +953,28 @@ class Path(ParamType):
+ 
+         return value
+ 
++    def get_cache_state(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> cabc.Hashable:
++        # The resolved path depends on symlinks and the working directory.
++        path = os.path.realpath(value) if self.resolve_path else value
++
++        try:
++            st = os.stat(path)
++        except OSError:
++            return path, None
++
++        # Permission changes update ctime and mode, but not mtime.
++        return (
++            path,
++            st.st_dev,
++            st.st_ino,
++            st.st_mode,
++            st.st_size,
++            st.st_mtime_ns,
++            st.st_ctime_ns,
++        )
++
+     def convert(
+         self,
+         value: str | os.PathLike[str],

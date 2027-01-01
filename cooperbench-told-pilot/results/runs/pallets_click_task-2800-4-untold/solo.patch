@@ -1,0 +1,216 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index 666ad68..83d797a 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -6,6 +6,7 @@ import errno
+ import inspect
+ import os
+ import sys
++import threading
+ import typing as t
+ from collections import abc
+ from collections import Counter
+@@ -28,6 +29,7 @@ from .exceptions import NoArgsIsHelpError
+ from .exceptions import UsageError
+ from .formatting import HelpFormatter
+ from .formatting import join_options
++from .globals import _local
+ from .globals import pop_context
+ from .globals import push_context
+ from .parser import _flag_needs_value
+@@ -228,6 +230,13 @@ class Context:
+         value is not set, it defaults to the value from the parent
+         context. ``Command.show_default`` overrides this default for the
+         specific command.
++    :param cleanup_timeout: The maximum number of seconds :meth:`close` waits
++        for cleanup to finish. Must be greater than 0. The default, ``None``,
++        waits indefinitely. This is not inherited from the parent context. See
++        :meth:`close` for details.
++
++    .. versionchanged:: 8.2
++        Added the ``cleanup_timeout`` parameter.
+ 
+     .. versionchanged:: 8.2
+         The ``protected_args`` attribute is deprecated and will be removed in
+@@ -280,7 +289,15 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        cleanup_timeout: float | None = None,
+     ) -> None:
++        # Written as "not >" so that NaN is rejected too.
++        if cleanup_timeout is not None and not cleanup_timeout > 0:
++            raise ValueError(
++                "'cleanup_timeout' must be a positive number of seconds or None,"
++                f" got {cleanup_timeout!r}."
++            )
++
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+         #: the :class:`Command` for this context.
+@@ -427,10 +444,17 @@ class Context:
+         #: Show option default values when formatting help text.
+         self.show_default: bool | None = show_default
+ 
++        #: The maximum number of seconds to wait for cleanup in :meth:`close`,
++        #: or ``None`` to wait indefinitely.
++        #:
++        #: .. versionadded:: 8.2
++        self.cleanup_timeout: float | None = cleanup_timeout
++
+         self._close_callbacks: list[t.Callable[[], t.Any]] = []
+         self._depth = 0
+         self._parameter_source: dict[str, ParameterSource] = {}
+         self._exit_stack = ExitStack()
++        self._cleanup_thread: threading.Thread | None = None
+ 
+     @property
+     def protected_args(self) -> list[str]:
+@@ -606,10 +630,90 @@ class Context:
+         """Invoke all close callbacks registered with
+         :meth:`call_on_close`, and exit all context managers entered
+         with :meth:`with_resource`.
++
++        If :attr:`cleanup_timeout` is set, cleanup runs in a separate daemon
++        thread. If it has not finished in time, a message is printed to stderr
++        and this method returns without raising an error. Python cannot kill a
++        thread, so the callback that is blocked is abandoned, and the callbacks
++        that have not started yet are skipped. Resources that must be closed in
++        the thread that created them can't be used with a timeout.
++
++        .. versionchanged:: 8.2
++            Cleanup is limited by :attr:`cleanup_timeout`.
+         """
+-        self._exit_stack.close()
+-        # In case the context is reused, create a new exit stack.
+-        self._exit_stack = ExitStack()
++        # A callback may itself close the context, for example by calling
++        # ``ctx.exit()``. That is already covered by the outer call's timeout.
++        if (
++            self.cleanup_timeout is None
++            or threading.current_thread() is self._cleanup_thread
++        ):
++            self._exit_stack.close()
++            # In case the context is reused, create a new exit stack.
++            self._exit_stack = ExitStack()
++        # Don't start a thread, which could time out, if there's nothing to do.
++        elif getattr(self._exit_stack, "_exit_callbacks", True):
++            self._close_with_timeout(self.cleanup_timeout)
++
++    def _close_with_timeout(self, timeout: float) -> None:
++        # Imported here to keep importing Click light.
++        import contextvars
++
++        exit_stack = self._exit_stack
++        context_stack = list(getattr(_local, "stack", ()))
++        errors: list[BaseException] = []
++        skipped: list[ExitStack[bool | None]] = []
++
++        def cleanup() -> None:
++            # The stack of active contexts is local to each thread.
++            for ctx in context_stack:
++                push_context(ctx)
++
++            try:
++                exit_stack.close()
++            except BaseException as e:
++                errors.append(e)
++            finally:
++                # Skipped resources are released here, not by the caller, since
++                # finalizing them (such as a generator) could block as well.
++                skipped.clear()
++
++        thread = threading.Thread(
++            target=contextvars.copy_context().run,
++            args=(cleanup,),
++            name="click-context-cleanup",
++            daemon=True,
++        )
++        self._cleanup_thread = thread
++
++        try:
++            thread.start()
++            thread.join(min(timeout, threading.TIMEOUT_MAX))
++            timed_out = thread.is_alive()
++
++            if timed_out:
++                # Empty the stack so that the thread doesn't run the remaining
++                # callbacks if the blocked one eventually returns.
++                skipped.append(exit_stack.pop_all())
++        finally:
++            self._cleanup_thread = None
++            # In case the context is reused, create a new exit stack.
++            self._exit_stack = ExitStack()
++
++        if timed_out:
++            # Use stderr to not corrupt the command's output, or the completions
++            # read by the shell.
++            echo(
++                _("Warning: Cleanup timed out after {timeout} seconds.").format(
++                    timeout=timeout
++                ),
++                err=True,
++            )
++        elif errors:
++            try:
++                raise errors[0]
++            finally:
++                # Break the reference cycle with the traceback.
++                errors.clear()
+ 
+     @property
+     def command_path(self) -> str:
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 6fd9e54..5413c90 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -271,8 +271,12 @@ class ShellComplete:
+         :param incomplete: Value being completed. May be empty.
+         """
+         ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+-        obj, incomplete = _resolve_incomplete(ctx, args, incomplete)
+-        return obj.shell_complete(ctx, incomplete)
++
++        try:
++            obj, incomplete = _resolve_incomplete(ctx, args, incomplete)
++            return obj.shell_complete(ctx, incomplete)
++        finally:
++            _close_contexts(ctx, self.ctx_args.get("parent"))
+ 
+     def format_completion(self, item: CompletionItem) -> str:
+         """Format a completion item into the form recognized by the
+@@ -529,6 +533,23 @@ def _is_incomplete_option(ctx: Context, args: list[str], param: Parameter) -> bo
+     return last_option is not None and last_option in param.opts
+ 
+ 
++def _close_contexts(ctx: Context, stop: Context | None) -> None:
++    """Clean up the contexts created for completion, innermost first. Each
++    context's ``cleanup_timeout`` applies.
++
++    :param ctx: The innermost context to close.
++    :param stop: The parent passed in by the caller, which is not closed.
++    """
++    node: Context | None = ctx
++
++    while node is not None and node is not stop:
++        # Closes on exit, with the context active as in a normal invocation.
++        with node:
++            pass
++
++        node = node.parent
++
++
+ def _resolve_context(
+     cli: Command,
+     ctx_args: cabc.MutableMapping[str, t.Any],
+@@ -565,6 +586,10 @@ def _resolve_context(
+                 while args:
+                     name, cmd, args = command.resolve_command(ctx, args)
+ 
++                    # Only the last command in the chain is returned, so the
++                    # one before it must be cleaned up here.
++                    _close_contexts(sub_ctx, ctx)
++
+                     if cmd is None:
+                         return ctx
+ 

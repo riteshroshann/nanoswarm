@@ -1,0 +1,116 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..86918fc 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsColor, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -68,6 +68,7 @@ __all__ = (
+     # other
+     'FunctionCheck',
+     'IsJson',
++    'IsColor',
+     'IsUUID',
+     # strings
+     'IsStr',
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..9a16cd0 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Dict, Optional, Pattern, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,69 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++ColorFormat = Literal['hex', 'rgb', 'hsl']
++
++# numeric ranges are encoded in the patterns, leading zeros are allowed
++_COLOR_INT = r'0*(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'  # 0 to 255
++_COLOR_PERCENT = r'0*(?:100(?:\.0+)?|[1-9]?[0-9](?:\.[0-9]+)?)%'  # 0% to 100%
++_COLOR_HUE = r'0*(?:360(?:\.0+)?|(?:3[0-5][0-9]|[12][0-9]{2}|[1-9]?[0-9])(?:\.[0-9]+)?)(?:deg)?'  # 0 to 360
++
++
++def _color_function_regex(name: str, *channels: str) -> str:
++    return rf'{name}\(\s*' + r'\s*,\s*'.join(channels) + r'\s*\)'
++
++
++_COLOR_REGEXES: Dict[str, Pattern[str]] = {
++    'hex': re.compile(r'#?(?:[0-9a-f]{3}|[0-9a-f]{6})', re.I | re.A),
++    # integers and percentages can't be mixed within one color, as per the CSS spec
++    'rgb': re.compile(
++        f"{_color_function_regex('rgb', *[_COLOR_INT] * 3)}|{_color_function_regex('rgb', *[_COLOR_PERCENT] * 3)}",
++        re.I | re.A,
++    ),
++    'hsl': re.compile(_color_function_regex('hsl', _COLOR_HUE, _COLOR_PERCENT, _COLOR_PERCENT), re.I | re.A),
++}
++
++
++class IsColor(DirtyEquals[str]):
++    """
++    A class that checks if a value is a valid color string, in hex, RGB or HSL format.
++    """
++
++    def __init__(self, format: Optional[ColorFormat] = None):
++        """
++        Args:
++            format: The color format to check, one of `'hex'`, `'rgb'` or `'hsl'`, if omitted, all formats are accepted.
++
++        Checks are case insensitive and ignore surrounding whitespace.
++
++        * **hex**: 3 or 6 hex digits, the leading `#` is optional
++        * **rgb**: three integers from 0 to 255, or three percentages from 0% to 100%
++        * **hsl**: a hue from 0 to 360 with an optional `deg` unit, then two percentages from 0% to 100%
++
++        ```py title="IsColor"
++        from dirty_equals import IsColor
++
++        assert '#FF5733' == IsColor
++        assert 'f57' == IsColor('hex')
++        assert 'rgb(255, 87, 51)' == IsColor('rgb')
++        assert 'rgb(100%, 34%, 20%)' == IsColor('rgb')
++        assert 'hsl(14, 100%, 60%)' == IsColor('hsl')
++        assert 'hsl(14deg, 100%, 60%)' == IsColor('hsl')
++        assert '#FF5733' != IsColor('rgb')
++        assert 'rgb(256, 87, 51)' != IsColor
++        ```
++        """
++        if format is not None and format not in _COLOR_REGEXES:
++            raise ValueError(f"Invalid color format {format!r}, must be one of 'hex', 'rgb', 'hsl'")
++        self.format = format
++        super().__init__(plain_repr('*') if format is None else format)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, str):
++            return False
++
++        color = other.strip()
++        regexes = _COLOR_REGEXES.values() if self.format is None else [_COLOR_REGEXES[self.format]]
++        return any(regex.fullmatch(color) for regex in regexes)
+diff --git a/docs/types/other.md b/docs/types/other.md
+index 0a783c8..8bd3a07 100644
+--- a/docs/types/other.md
++++ b/docs/types/other.md
+@@ -2,6 +2,8 @@
+ 
+ ::: dirty_equals.FunctionCheck
+ 
++::: dirty_equals.IsColor
++
+ ::: dirty_equals.IsInstance
+ 
+ ::: dirty_equals.IsJson

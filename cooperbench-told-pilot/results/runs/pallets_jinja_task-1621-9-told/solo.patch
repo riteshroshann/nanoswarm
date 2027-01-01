@@ -1,0 +1,252 @@
+diff --git a/src/jinja2/loaders.py b/src/jinja2/loaders.py
+index d7d9bd04..51a9476e 100644
+--- a/src/jinja2/loaders.py
++++ b/src/jinja2/loaders.py
+@@ -4,6 +4,8 @@ sources.
+ import importlib.util
+ import os
+ import sys
++import threading
++import time
+ import typing as t
+ import weakref
+ import zipimport
+@@ -14,6 +16,7 @@ from types import ModuleType
+ 
+ from .exceptions import TemplateNotFound
+ from .utils import internalcode
++from .utils import LRUCache
+ from .utils import open_if_exists
+ 
+ if t.TYPE_CHECKING:
+@@ -148,6 +151,43 @@ class BaseLoader:
+         )
+ 
+ 
++def _invalidate_cache(
++    environment: "Environment", predicate: t.Callable[["Template"], bool]
++) -> None:
++    """Remove the templates matching the predicate from the cache."""
++    cache = environment.cache
++
++    if cache is None:
++        return
++
++    # Reading through the LRUCache would change the order of its items.
++    mapping = cache._mapping if isinstance(cache, LRUCache) else cache
++
++    for key, template in list(mapping.items()):
++        if predicate(template):
++            try:
++                del cache[key]
++            except KeyError:
++                # Already removed by another thread.
++                pass
++
++
++def _monitor_templates(
++    loader_ref: "weakref.ref[FileSystemLoader]", interval: float
++) -> None:
++    """Check the templates of a loader until it is garbage collected."""
++    while True:
++        time.sleep(interval)
++        loader = loader_ref()
++
++        if loader is None:
++            return
++
++        loader._check_templates()
++        # Don't keep the loader alive while sleeping.
++        del loader
++
++
+ class FileSystemLoader(BaseLoader):
+     """Load templates from a directory in the file system.
+ 
+@@ -170,16 +210,29 @@ class FileSystemLoader(BaseLoader):
+     :param encoding: Use this encoding to read the text from template
+         files.
+     :param followlinks: Follow symbolic links in the path.
++    :param auto_reload: Watch the files of cached templates, and remove
++        templates from the cache of every environment using this loader
++        when their file is modified or deleted, or when a file that
++        takes precedence is added to an earlier search path. The cache
++        of an environment with its own ``auto_reload`` disabled is not
++        watched.
++
++    .. versionchanged:: 3.1
++        Added the ``auto_reload`` parameter.
+ 
+     .. versionchanged:: 2.8
+         Added the ``followlinks`` parameter.
+     """
+ 
++    #: Seconds between two checks of the cached templates.
++    _poll_interval = 0.5
++
+     def __init__(
+         self,
+         searchpath: t.Union[str, os.PathLike, t.Sequence[t.Union[str, os.PathLike]]],
+         encoding: str = "utf-8",
+         followlinks: bool = False,
++        auto_reload: bool = True,
+     ) -> None:
+         if not isinstance(searchpath, abc.Iterable) or isinstance(searchpath, str):
+             searchpath = [searchpath]
+@@ -187,15 +240,147 @@ class FileSystemLoader(BaseLoader):
+         self.searchpath = [os.fspath(p) for p in searchpath]
+         self.encoding = encoding
+         self.followlinks = followlinks
++        self.auto_reload = auto_reload
++        self._init_monitoring()
++
++    def _init_monitoring(self) -> None:
++        # Replaced rather than modified when adding an environment, so
++        # that other threads can iterate over it without locking.
++        self._environments: "weakref.WeakSet[Environment]" = weakref.WeakSet()
++        self._monitor: t.Optional[threading.Thread] = None
++        self._monitor_lock = threading.Lock()
++
++    def __getstate__(self) -> t.Dict[str, t.Any]:
++        # Locks and threads can't be copied or pickled, and a copy isn't
++        # used by any environment yet.
++        state = self.__dict__.copy()
++        for key in "_environments", "_monitor", "_monitor_lock":
++            state.pop(key, None)
++        return state
++
++    def __setstate__(self, state: t.Mapping[str, t.Any]) -> None:
++        self.__dict__.update(state)
++        self._init_monitoring()
++
++    def _track_environment(self, environment: "Environment") -> None:
++        """Remember that the environment uses this loader, and make sure
++        its cache is being monitored.
++        """
++        if not self.auto_reload:
++            return
++
++        if environment not in self._environments:
++            with self._monitor_lock:
++                environments = weakref.WeakSet(self._environments)
++                environments.add(environment)
++                self._environments = environments
++
++        if not environment.auto_reload or environment.cache is None:
++            return
++
++        # The thread is also not alive in a forked child process.
++        if self._monitor is None or not self._monitor.is_alive():
++            with self._monitor_lock:
++                if self._monitor is None or not self._monitor.is_alive():
++                    monitor = threading.Thread(
++                        target=_monitor_templates,
++                        args=(weakref.ref(self), self._poll_interval),
++                        name="jinja2-template-monitor",
++                        daemon=True,
++                    )
++
++                    try:
++                        monitor.start()
++                    except RuntimeError:
++                        # Threads aren't available. Templates are still
++                        # checked when they are requested.
++                        return
++
++                    self._monitor = monitor
++
++    def _get_template_names(self, path: str) -> t.Set[str]:
++        """Convert a file path to the names it has relative to each
++        search path that contains it. The file does not need to exist.
++        """
++        names = set()
++
++        for searchpath in self.searchpath:
++            # Compare resolved paths as well, in case only one of the
++            # paths goes through a symbolic link.
++            for normalize in os.path.abspath, os.path.realpath:
++                try:
++                    name = os.path.relpath(normalize(path), normalize(searchpath))
++                except ValueError:
++                    # On a different drive on Windows.
++                    continue
++
++                pieces = name.split(os.path.sep)
++
++                if pieces[0] not in {os.path.curdir, os.path.pardir}:
++                    names.add("/".join(pieces))
++
++        return names
++
++    def _on_template_changed(self, file_paths: t.List[str]) -> None:
++        """Remove the templates for the given files from the caches of
++        all tracked environments.
++
++        :param file_paths: Absolute paths of files that were modified,
++            deleted, or added.
++        """
++        changed: t.Set[str] = set()
++
++        for path in file_paths:
++            changed.update(self._get_template_names(path))
++
++        if not changed:
++            return
++
++        def is_changed(template: "Template") -> bool:
++            # Use the template's name instead of the one in the cache
++            # key, which has a prefix when using PrefixLoader.
++            pieces = (template.name or "").split("/")
++
++            if "/".join(p for p in pieces if p and p != ".") in changed:
++                return True
++
++            return template.filename is not None and not changed.isdisjoint(
++                self._get_template_names(template.filename)
++            )
++
++        for environment in self._environments:
++            _invalidate_cache(environment, is_changed)
++
++    def _check_templates(self) -> None:
++        """Remove outdated templates loaded from the search paths from
++        the caches of all tracked environments.
++        """
++
++        def is_outdated(template: "Template") -> bool:
++            return (
++                template.filename is not None
++                # Don't call functions provided by unrelated loaders.
++                and bool(self._get_template_names(template.filename))
++                and not template.is_up_to_date
++            )
++
++        for environment in self._environments:
++            if environment.auto_reload:
++                _invalidate_cache(environment, is_outdated)
+ 
+     def get_source(
+         self, environment: "Environment", template: str
+     ) -> t.Tuple[str, str, t.Callable[[], bool]]:
++        self._track_environment(environment)
+         pieces = split_template_path(template)
++        # Files that would be used instead of this one if they are added.
++        preferred: t.List[str] = []
+         for searchpath in self.searchpath:
+             filename = os.path.join(searchpath, *pieces)
+             f = open_if_exists(filename)
+             if f is None:
++                if self.auto_reload:
++                    preferred.append(filename)
+                 continue
+             try:
+                 contents = f.read().decode(self.encoding)
+@@ -205,6 +390,8 @@ class FileSystemLoader(BaseLoader):
+             mtime = os.path.getmtime(filename)
+ 
+             def uptodate() -> bool:
++                if any(os.path.isfile(p) for p in preferred):
++                    return False
+                 try:
+                     return os.path.getmtime(filename) == mtime
+                 except OSError:

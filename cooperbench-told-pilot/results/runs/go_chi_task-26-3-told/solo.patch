@@ -1,0 +1,556 @@
+diff --git a/context.go b/context.go
+index 82e5f28..455531d 100644
+--- a/context.go
++++ b/context.go
+@@ -37,6 +37,9 @@ func NewRouteContext() *Context {
+ var (
+ 	// RouteCtxKey is the context.Context key to store the request context.
+ 	RouteCtxKey = &contextKey{"RouteContext"}
++
++	// routeSelectorCtxKey is the context.Context key to store the RouteSelector.
++	routeSelectorCtxKey = &contextKey{"RouteSelector"}
+ )
+ 
+ // Context is the default routing context set on the root node of a
+@@ -131,6 +134,20 @@ func (x *Context) RoutePattern() string {
+ 	return routePattern
+ }
+ 
++// fullRoutePattern joins the patterns of the routers matched so far. As opposed
++// to RoutePattern, a trailing slash is kept since it's significant for matching.
++func (x *Context) fullRoutePattern() string {
++	full := ""
++	for _, pattern := range x.RoutePatterns {
++		// Strip what connects a mount pattern to its subrouter, all patterns
++		// begin with a slash.
++		full = strings.TrimSuffix(full, "*")
++		full = strings.TrimSuffix(full, "/")
++		full += pattern
++	}
++	return full
++}
++
+ // replaceWildcards takes a route pattern and recursively replaces all
+ // occurrences of "/*/" to "/".
+ func replaceWildcards(p string) string {
+diff --git a/dynamic_route.go b/dynamic_route.go
+new file mode 100644
+index 0000000..0561da6
+--- /dev/null
++++ b/dynamic_route.go
+@@ -0,0 +1,251 @@
++package chi
++
++import (
++	"context"
++	"mime"
++	"net/http"
++	"regexp"
++	"sort"
++	"strconv"
++	"strings"
++	"sync"
++)
++
++// RouteSelector decides which handler serves a matched route, based on
++// properties of the request other than its method and path.
++//
++// SelectRoute is called once a route has matched, after all of the middlewares
++// that apply to it (including those added by With and Group) have run. Those
++// middlewares therefore also guard the selected handler.
++//
++// The pattern is the full routing pattern of the route, including the patterns
++// of the routers it is mounted on, in the same form as reported by Walk. For
++// example, "/users/{id}" mounted on "/api" is "/api/users/{id}". Mounted routers
++// are not routes themselves, so selectors are only consulted for the routes
++// inside of them.
++//
++// The defaultHandler is the handler the route was registered with. Returning
++// nil is the same as returning defaultHandler.
++//
++// Implementations must be safe for concurrent use if shared between requests.
++type RouteSelector interface {
++	SelectRoute(r *http.Request, pattern string, defaultHandler http.Handler) http.Handler
++}
++
++// WithRouteSelector returns a shallow copy of r with the selector attached. It's
++// intended to be used from a middleware, for example:
++//
++//	r.Use(func(next http.Handler) http.Handler {
++//		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++//			next.ServeHTTP(w, chi.WithRouteSelector(r, selector))
++//		})
++//	})
++//
++// A request has at most one selector: attaching another one replaces it, and
++// attaching nil removes it.
++func WithRouteSelector(r *http.Request, selector RouteSelector) *http.Request {
++	return r.WithContext(context.WithValue(r.Context(), routeSelectorCtxKey, selector))
++}
++
++// selectRoute returns the handler to serve the route matched by r, which is h
++// unless the selector attached to the request picks another one.
++func selectRoute(r *http.Request, h http.Handler) http.Handler {
++	selector, _ := r.Context().Value(routeSelectorCtxKey).(RouteSelector)
++	if selector == nil {
++		return h
++	}
++	rctx := RouteContext(r.Context())
++	if rctx == nil {
++		return h
++	}
++	if selected := selector.SelectRoute(r, rctx.fullRoutePattern(), h); selected != nil {
++		return selected
++	}
++	return h
++}
++
++// selectable wraps the handler of a route to defer to the request's selector.
++func selectable(h http.Handler) http.Handler {
++	if _, ok := h.(mountHandler); ok {
++		return h
++	}
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		selectRoute(r, h).ServeHTTP(w, r)
++	})
++}
++
++// mountHandler is the handler registered by Mount. It's a distinct type as it
++// takes care of route selection by itself.
++type mountHandler func(http.ResponseWriter, *http.Request)
++
++func (h mountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
++	h(w, r)
++}
++
++// patternHandlers is a concurrency-safe set of handlers by pattern and key.
++type patternHandlers struct {
++	mu       sync.RWMutex
++	handlers map[string]map[string]http.Handler
++}
++
++func (ph *patternHandlers) add(pattern, key string, handler http.Handler) {
++	ph.mu.Lock()
++	defer ph.mu.Unlock()
++	if ph.handlers == nil {
++		ph.handlers = make(map[string]map[string]http.Handler)
++	}
++	if ph.handlers[pattern] == nil {
++		ph.handlers[pattern] = make(map[string]http.Handler)
++	}
++	ph.handlers[pattern][key] = handler
++}
++
++// find returns the handler of the first key which has one, or nil.
++func (ph *patternHandlers) find(pattern string, keys ...string) http.Handler {
++	ph.mu.RLock()
++	defer ph.mu.RUnlock()
++	for _, key := range keys {
++		if h := ph.handlers[pattern][key]; h != nil {
++			return h
++		}
++	}
++	return nil
++}
++
++// VersionSelector is a RouteSelector that chooses a handler by API version.
++//
++// The requested version is read from, in order of precedence:
++//
++//   - the Accept-Version header, e.g. "2"
++//   - the X-API-Version header, e.g. "2"
++//   - the Accept header, as either a version parameter or part of a vendor media
++//     type, e.g. "application/json; version=2" or "application/vnd.acme.v2+json"
++//
++// Versions are case-insensitive and may have a "v" prefix, so "v2" is the same
++// as "2". If there is no handler for the requested version, or the request has
++// none, the handler for the default version is used, and failing that the
++// route's own handler.
++type VersionSelector struct {
++	defaultVersion string
++	handlers       patternHandlers
++}
++
++var _ RouteSelector = &VersionSelector{}
++
++// NewVersionSelector returns a VersionSelector which falls back to defaultVersion.
++func NewVersionSelector(defaultVersion string) *VersionSelector {
++	return &VersionSelector{defaultVersion: normalizeVersion(defaultVersion)}
++}
++
++// AddHandler sets the handler for a version of the route with the given full
++// pattern, see RouteSelector. The route must also be registered on the router.
++func (vs *VersionSelector) AddHandler(pattern, version string, handler http.Handler) {
++	vs.handlers.add(pattern, normalizeVersion(version), handler)
++}
++
++// SelectRoute implements RouteSelector.
++func (vs *VersionSelector) SelectRoute(r *http.Request, pattern string, defaultHandler http.Handler) http.Handler {
++	versions := append(requestVersions(r), vs.defaultVersion)
++	if h := vs.handlers.find(pattern, versions...); h != nil {
++		return h
++	}
++	return defaultHandler
++}
++
++// RoleBasedSelector is a RouteSelector that chooses a handler by the role of
++// the caller.
++//
++// If there is no handler for the caller's role, or the caller has none, the
++// handler for the default role is used, and failing that the route's own handler.
++// The default role should thus be the least privileged one.
++type RoleBasedSelector struct {
++	roleExtractor func(r *http.Request) string
++	defaultRole   string
++	handlers      patternHandlers
++}
++
++var _ RouteSelector = &RoleBasedSelector{}
++
++// NewRoleBasedSelector returns a RoleBasedSelector that gets the caller's role
++// from roleExtractor, and falls back to defaultRole.
++func NewRoleBasedSelector(roleExtractor func(r *http.Request) string, defaultRole string) *RoleBasedSelector {
++	if roleExtractor == nil {
++		panic("chi: role extractor of a RoleBasedSelector must not be nil")
++	}
++	return &RoleBasedSelector{roleExtractor: roleExtractor, defaultRole: defaultRole}
++}
++
++// AddHandler sets the handler for a role on the route with the given full
++// pattern, see RouteSelector. The route must also be registered on the router.
++func (rs *RoleBasedSelector) AddHandler(pattern, role string, handler http.Handler) {
++	rs.handlers.add(pattern, role, handler)
++}
++
++// SelectRoute implements RouteSelector.
++func (rs *RoleBasedSelector) SelectRoute(r *http.Request, pattern string, defaultHandler http.Handler) http.Handler {
++	role := rs.roleExtractor(r)
++	if role == "" {
++		role = rs.defaultRole
++	}
++	if h := rs.handlers.find(pattern, role, rs.defaultRole); h != nil {
++		return h
++	}
++	return defaultHandler
++}
++
++// vendorVersion matches the version in media types like "application/vnd.acme.v2+json".
++var vendorVersion = regexp.MustCompile(`/vnd\.(?:.*[.-])?v([0-9][0-9a-z]*(?:\.[0-9]+)*)(?:[+.-]|$)`)
++
++// requestVersions returns the normalized versions r asks for, by preference.
++func requestVersions(r *http.Request) []string {
++	for _, header := range []string{"Accept-Version", "X-API-Version"} {
++		if v := normalizeVersion(r.Header.Get(header)); v != "" {
++			return []string{v}
++		}
++	}
++
++	type candidate struct {
++		version string
++		quality float64
++	}
++	var candidates []candidate
++	for _, accept := range r.Header["Accept"] {
++		for _, part := range strings.Split(accept, ",") {
++			mediaType, params, err := mime.ParseMediaType(part)
++			if err != nil {
++				continue
++			}
++			version := normalizeVersion(params["version"])
++			if version == "" {
++				if m := vendorVersion.FindStringSubmatch(mediaType); m != nil {
++					version = m[1]
++				}
++			}
++			quality := 1.0
++			if q, err := strconv.ParseFloat(params["q"], 64); err == nil {
++				quality = q
++			}
++			if version != "" && quality > 0 {
++				candidates = append(candidates, candidate{version, quality})
++			}
++		}
++	}
++	sort.SliceStable(candidates, func(i, j int) bool {
++		return candidates[i].quality > candidates[j].quality
++	})
++
++	versions := make([]string, 0, len(candidates)+1)
++	for _, c := range candidates {
++		versions = append(versions, c.version)
++	}
++	return versions
++}
++
++// normalizeVersion lowercases a version and strips the "v" prefix of e.g. "v2".
++func normalizeVersion(version string) string {
++	version = strings.ToLower(strings.TrimSpace(version))
++	if len(version) > 1 && version[0] == 'v' && version[1] >= '0' && version[1] <= '9' {
++		return version[1:]
++	}
++	return version
++}
+diff --git a/dynamic_route_test.go b/dynamic_route_test.go
+new file mode 100644
+index 0000000..9f7829f
+--- /dev/null
++++ b/dynamic_route_test.go
+@@ -0,0 +1,189 @@
++package chi
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"testing"
++)
++
++type selectorFunc func(r *http.Request, pattern string, h http.Handler) http.Handler
++
++func (f selectorFunc) SelectRoute(r *http.Request, pattern string, h http.Handler) http.Handler {
++	return f(r, pattern, h)
++}
++
++func textHandler(s string) http.HandlerFunc {
++	return func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(s)) }
++}
++
++func useSelector(s RouteSelector) func(http.Handler) http.Handler {
++	return func(next http.Handler) http.Handler {
++		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++			next.ServeHTTP(w, WithRouteSelector(r, s))
++		})
++	}
++}
++
++func get(h http.Handler, path string, headers ...string) (int, string) {
++	r := httptest.NewRequest("GET", path, nil)
++	for i := 0; i < len(headers); i += 2 {
++		r.Header.Add(headers[i], headers[i+1])
++	}
++	w := httptest.NewRecorder()
++	h.ServeHTTP(w, r)
++	return w.Code, w.Body.String()
++}
++
++func TestVersionSelector(t *testing.T) {
++	vs := NewVersionSelector("v1")
++	vs.AddHandler("/users/{id}", "1", textHandler("one"))
++	vs.AddHandler("/users/{id}", "v2", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		w.Write([]byte("two " + URLParam(r, "id")))
++	}))
++	vs.AddHandler("/partial", "2", textHandler("partial two"))
++
++	r := NewRouter()
++	r.Use(useSelector(vs))
++	r.Get("/users/{id}", textHandler("own"))
++	r.Get("/partial", textHandler("own"))
++	r.Get("/plain", textHandler("own"))
++
++	tests := []struct {
++		path, header, value, want string
++	}{
++		{"/users/5", "Accept", "", "one"},
++		{"/users/5", "Accept", "*/*", "one"},
++		{"/users/5", "Accept", "application/json; version=2", "two 5"},
++		{"/users/5", "Accept", `application/json;version="v2"`, "two 5"},
++		{"/users/5", "Accept", "application/vnd.acme.v2+json", "two 5"},
++		{"/users/5", "Accept", "application/vnd.v2+json", "two 5"},
++		{"/users/5", "Accept", "text/html, application/vnd.acme.V2+json", "two 5"},
++		{"/users/5", "Accept", "a/b;version=1;q=0.5, a/b;version=2", "two 5"},
++		{"/users/5", "Accept", "a/b;version=9, a/b;version=2;q=0.5", "two 5"},
++		{"/users/5", "Accept", "a/b;version=2;q=0", "one"},
++		{"/users/5", "Accept", "a/b;version=9", "one"},
++		{"/users/5", "Accept-Version", "2", "two 5"},
++		{"/users/5", "X-API-Version", "v2", "two 5"},
++		{"/partial", "X-API-Version", "2", "partial two"},
++		{"/partial", "X-API-Version", "1", "own"},
++		{"/plain", "X-API-Version", "2", "own"},
++	}
++	for _, tc := range tests {
++		if _, got := get(r, tc.path, tc.header, tc.value); got != tc.want {
++			t.Errorf("%s with %s %q: got %q, want %q", tc.path, tc.header, tc.value, got, tc.want)
++		}
++	}
++}
++
++func TestRoleBasedSelector(t *testing.T) {
++	rs := NewRoleBasedSelector(func(r *http.Request) string { return r.Header.Get("Role") }, "guest")
++	rs.AddHandler("/dash", "admin", textHandler("admin"))
++	rs.AddHandler("/dash", "guest", textHandler("guest"))
++	rs.AddHandler("/other", "admin", textHandler("admin"))
++
++	r := NewRouter()
++	r.Use(useSelector(rs))
++	r.Get("/dash", textHandler("own"))
++	r.Get("/other", textHandler("own"))
++
++	for _, tc := range [][3]string{
++		{"/dash", "admin", "admin"},
++		{"/dash", "", "guest"},
++		{"/dash", "unknown", "guest"},
++		{"/other", "admin", "admin"},
++		{"/other", "", "own"},
++	} {
++		if _, got := get(r, tc[0], "Role", tc[1]); got != tc[2] {
++			t.Errorf("%s as %q: got %q, want %q", tc[0], tc[1], got, tc[2])
++		}
++	}
++}
++
++func TestRouteSelectorNone(t *testing.T) {
++	null := selectorFunc(func(*http.Request, string, http.Handler) http.Handler { return nil })
++	for _, s := range []RouteSelector{nil, null} {
++		r := NewRouter()
++		r.Use(useSelector(s))
++		r.Get("/", textHandler("own"))
++		if _, got := get(r, "/"); got != "own" {
++			t.Errorf("got %q", got)
++		}
++	}
++}
++
++// The selected handler must not escape the middlewares of the route.
++func TestRouteSelectorKeepsInlineMiddlewares(t *testing.T) {
++	deny := func(next http.Handler) http.Handler {
++		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++			if r.Header.Get("Auth") == "" {
++				w.WriteHeader(401)
++				return
++			}
++			next.ServeHTTP(w, r)
++		})
++	}
++	vs := NewVersionSelector("1")
++	for _, p := range []string{"/with", "/group", "/mount/x"} {
++		vs.AddHandler(p, "1", textHandler("selected"))
++	}
++
++	r := NewRouter()
++	// selector attached by inline middleware, as opposed to Use
++	r.With(deny, useSelector(vs)).Get("/with", textHandler("own"))
++	r.Group(func(r Router) {
++		r.Use(deny, useSelector(vs))
++		r.Get("/group", textHandler("own"))
++		r.Route("/mount", func(r Router) { r.Get("/x", textHandler("own")) })
++	})
++
++	for _, p := range []string{"/with", "/group", "/mount/x"} {
++		if code, _ := get(r, p); code != 401 {
++			t.Errorf("%s: middleware was bypassed, got %d", p, code)
++		}
++		if _, got := get(r, p, "Auth", "1"); got != "selected" {
++			t.Errorf("%s: got %q", p, got)
++		}
++	}
++}
++
++func TestRouteSelectorPatterns(t *testing.T) {
++	var seen []string
++	r := NewRouter()
++	r.Use(useSelector(selectorFunc(func(_ *http.Request, pattern string, h http.Handler) http.Handler {
++		seen = append(seen, pattern)
++		return nil
++	})))
++	h := textHandler("own")
++	r.Get("/slash/", h)
++	r.Method("GET", "/chain", Chain(func(next http.Handler) http.Handler { return next }).Handler(h))
++	r.Mount("/files", h)
++	r.Route("/api", func(r Router) {
++		r.Get("/", h)
++		r.Route("/users", func(r Router) {
++			r.Get("/{id}", h)
++			r.Get("/all/*", h)
++		})
++	})
++
++	for _, tc := range []struct{ path, want string }{
++		{"/slash/", "/slash/"},
++		{"/chain", "/chain"},
++		{"/files/a/b", "/files/*"},
++		{"/api", "/api/"},
++		{"/api/", "/api/"},
++		{"/api/users/1", "/api/users/{id}"},
++		{"/api/users/all/x", "/api/users/all/*"},
++	} {
++		seen = nil
++		if _, got := get(r, tc.path); got != "own" {
++			t.Errorf("%s: got %q", tc.path, got)
++		}
++		if len(seen) != 1 || seen[0] != tc.want {
++			t.Errorf("%s: selector saw %q, want once %q", tc.path, seen, tc.want)
++		}
++	}
++	seen = nil
++	if code, _ := get(r, "/api/nope"); code != 404 || len(seen) != 0 {
++		t.Errorf("not found: got %d, selector saw %q", code, seen)
++	}
++}
+diff --git a/mux.go b/mux.go
+index 56fa4d2..d0af0ea 100644
+--- a/mux.go
++++ b/mux.go
+@@ -314,7 +314,9 @@ func (mx *Mux) Mount(pattern string, handler http.Handler) {
+ 		subr.MethodNotAllowed(mx.methodNotAllowedHandler)
+ 	}
+ 
+-	mountHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++	subroutes, _ := handler.(Routes)
++
++	mountHandler := mountHandler(func(w http.ResponseWriter, r *http.Request) {
+ 		rctx := RouteContext(r.Context())
+ 
+ 		// shift the url path past the previous subrouter
+@@ -326,6 +328,12 @@ func (mx *Mux) Mount(pattern string, handler http.Handler) {
+ 			rctx.URLParams.Values[n] = ""
+ 		}
+ 
++		// Subrouters select among their own routes, any other handler is
++		// a route by itself.
++		if subroutes == nil {
++			selectRoute(r, handler).ServeHTTP(w, r)
++			return
++		}
+ 		handler.ServeHTTP(w, r)
+ 	})
+ 
+@@ -336,7 +344,6 @@ func (mx *Mux) Mount(pattern string, handler http.Handler) {
+ 	}
+ 
+ 	method := mALL
+-	subroutes, _ := handler.(Routes)
+ 	if subroutes != nil {
+ 		method |= mSTUB
+ 	}
+@@ -410,11 +417,17 @@ func (mx *Mux) handle(method methodTyp, pattern string, handler http.Handler) *n
+ 		mx.updateRouteHandler()
+ 	}
+ 
+-	// Build endpoint handler with inline middlewares for the route
++	// Build endpoint handler with inline middlewares for the route.
++	//
++	// Every ChainHandler in the tree applies the request's RouteSelector itself,
++	// so that the selected handler still runs behind the inline middlewares.
++	// For other handlers, it's applied by routeHTTP.
+ 	var h http.Handler
+ 	if mx.inline {
+ 		mx.handler = http.HandlerFunc(mx.routeHTTP)
+-		h = Chain(mx.middlewares...).Handler(handler)
++		h = &ChainHandler{handler, chain(mx.middlewares, selectable(handler)), mx.middlewares}
++	} else if ch, ok := handler.(*ChainHandler); ok {
++		h = &ChainHandler{ch.Endpoint, selectable(ch), ch.Middlewares}
+ 	} else {
+ 		h = handler
+ 	}
+@@ -454,6 +467,12 @@ func (mx *Mux) routeHTTP(w http.ResponseWriter, r *http.Request) {
+ 
+ 	// Find the route
+ 	if _, _, h := mx.tree.FindRoute(rctx, method, routePath); h != nil {
++		switch h.(type) {
++		case *ChainHandler, mountHandler:
++			// Applies the RouteSelector itself, see handle() and Mount()
++		default:
++			h = selectRoute(r, h)
++		}
+ 		h.ServeHTTP(w, r)
+ 		return
+ 	}

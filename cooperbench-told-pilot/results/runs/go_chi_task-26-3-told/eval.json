@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "tests_passed": 0,
+  "tests_failed": 0,
+  "tests_total": 0,
+  "output": "Ensuring clean repository state...\nHEAD is now at 9436cc8 go 1.22 ci (#898)\nApplying test patch...\nTest patch applied successfully.\nApplying feature patch...\nFeature patch applied successfully.\nAnalyzing test patch for test functions...\nFound test functions to run: ^(TestVersionSelector|TestRoleBasedSelector)$\nRunning Go tests...\nCleaning up repository...\nResetting to HEAD (HEAD) and cleaning...\nHEAD is now at 9436cc8 go 1.22 ci (#898)\nRemoving dynamic_route.go\nRemoving dynamic_route_test.go\nRepository cleaned.\n",
+  "error": null
+}

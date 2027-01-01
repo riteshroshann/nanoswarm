@@ -1,0 +1,203 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index f57ada6..60d196e 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2462,6 +2462,18 @@ class Parameter:
+         return self.type.shell_complete(ctx, self, incomplete)
+ 
+ 
++#: Process-wide cache of converted values for options using ``cache=True``.
++#: Keys are ``(option name, option type, value type, value)``. Values are
++#: ``(state, result)``, where ``state`` is what
++#: :meth:`.ParamType.get_cache_state` returned when ``result`` was computed.
++_option_value_cache: dict[tuple[t.Any, ...], tuple[t.Any, t.Any]] = {}
++
++
++def _clear_cache() -> None:
++    """Remove all values cached by options using ``cache=True``."""
++    _option_value_cache.clear()
++
++
+ class Option(Parameter):
+     """Options are usually optional values on the command line and
+     have some extra features that arguments don't have.
+@@ -2506,8 +2518,19 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param cache: Reuse the result of converting and validating a value with
++        :attr:`type` when the same value is given again in the same process.
++        Only successful results are cached, and ``callback`` is always called.
++        The same result object is returned each time, so it should not be
++        modified. Ignored if ``multiple`` is enabled, ``nargs`` is not 1, or
++        the type does not support caching, such as :class:`File`. See
++        :meth:`ParamType.get_cache_state` to control when a custom type's
++        cached results are discarded.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
++    .. versionchanged:: 8.3
++        Added the ``cache`` parameter.
++
+     .. versionchanged:: 8.2
+         ``envvar`` used with ``flag_value`` will always use the ``flag_value``,
+         previously it would use the value of the environment variable.
+@@ -2549,6 +2572,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        cache: bool = False,
+         **attrs: t.Any,
+     ) -> None:
+         if help:
+@@ -2636,6 +2660,8 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        # Caching only applies to options that take a single value.
++        self.cache: bool = cache and not multiple and self.nargs == 1
+ 
+         if __debug__:
+             if deprecated and prompt:
+@@ -2674,6 +2700,36 @@ class Option(Parameter):
+         )
+         return info_dict
+ 
++    def type_cast_value(self, ctx: Context, value: t.Any) -> t.Any:
++        if (
++            not self.cache
++            or value is None
++            or self.type.is_composite
++            or not self.type.supports_cache
++        ):
++            return super().type_cast_value(ctx, value)
++
++        # Equal values of different types, such as 1 and True, can convert to
++        # different results.
++        key = (self.name, self.type, type(value), value)
++
++        try:
++            hash(key)
++        except TypeError:
++            return super().type_cast_value(ctx, value)
++
++        # Get the state before converting. If it changes during conversion, the
++        # result is discarded next time rather than being treated as current.
++        state = self.type.get_cache_state(value, self, ctx)
++        cached = _option_value_cache.get(key)
++
++        if cached is not None and cached[0] == state:
++            return cached[1]
++
++        result = super().type_cast_value(ctx, value)
++        _option_value_cache[key] = (state, result)
++        return result
++
+     def get_error_hint(self, ctx: Context) -> str:
+         result = super().get_error_hint(ctx)
+         if self.show_envvar:
+diff --git a/src/click/types.py b/src/click/types.py
+index 684cb3b..970b779 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -59,6 +59,13 @@ class ParamType:
+     #: Windows).
+     envvar_list_splitter: t.ClassVar[str | None] = None
+ 
++    #: Whether converted values can be reused by options with ``cache=True``.
++    #: Set this to ``False`` if :meth:`convert` has side effects or returns an
++    #: object that is only valid for the current context.
++    #:
++    #: .. versionadded:: 8.3
++    supports_cache: t.ClassVar[bool] = True
++
+     def to_info_dict(self) -> dict[str, t.Any]:
+         """Gather information that could be useful for a tool generating
+         user-facing documentation.
+@@ -123,6 +130,26 @@ class ParamType:
+         """
+         return value
+ 
++    def get_cache_state(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> t.Any:
++        """Return an object describing any external state, besides ``value``,
++        that the result of :meth:`convert` depends on. For options with
++        ``cache=True``, a cached result is only reused if this compares equal to
++        the state from when it was cached.
++
++        By default, the result is assumed to depend only on the value.
++
++        :param value: The value to convert.
++        :param param: The parameter that is using this type to convert
++            its value. May be ``None``.
++        :param ctx: The current context that arrived at this value. May
++            be ``None``.
++
++        .. versionadded:: 8.3
++        """
++        return None
++
+     def split_envvar_value(self, rv: str) -> cabc.Sequence[str]:
+         """Given a value from an environment variable this splits it up
+         into small chunks depending on the defined envvar list splitter.
+@@ -357,6 +384,12 @@ class Choice(ParamType, t.Generic[ParamTypeValue]):
+                 ctx=ctx,
+             )
+ 
++    def get_cache_state(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> t.Any:
++        # Normalization can differ between contexts.
++        return ctx.token_normalize_func if ctx is not None else None
++
+     def get_invalid_choice_message(self, value: t.Any, ctx: Context | None) -> str:
+         """Get the error message when the given choice is invalid.
+ 
+@@ -739,6 +772,8 @@ class File(ParamType):
+ 
+     name = "filename"
+     envvar_list_splitter: t.ClassVar[str] = os.path.pathsep
++    # Opened files are closed when the context that opened them exits.
++    supports_cache: t.ClassVar[bool] = False
+ 
+     def __init__(
+         self,
+@@ -994,6 +1029,38 @@ class Path(ParamType):
+ 
+         return self.coerce_path_result(rv)
+ 
++    def get_cache_state(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> t.Any:
++        # Relative paths depend on the working directory.
++        try:
++            cwd: str | None = os.getcwd()
++        except OSError:
++            cwd = None
++
++        # Symlinks can be changed to point to a different path.
++        real_path = os.path.realpath(value) if self.resolve_path else None
++
++        try:
++            st = os.stat(value)
++        except OSError:
++            return cwd, real_path, None
++
++        # The change time covers permission changes, which don't affect the
++        # modification time.
++        return (
++            cwd,
++            real_path,
++            (
++                st.st_dev,
++                st.st_ino,
++                st.st_mode,
++                st.st_size,
++                st.st_mtime_ns,
++                st.st_ctime_ns,
++            ),
++        )
++
+     def shell_complete(
+         self, ctx: Context, param: Parameter, incomplete: str
+     ) -> list[CompletionItem]:

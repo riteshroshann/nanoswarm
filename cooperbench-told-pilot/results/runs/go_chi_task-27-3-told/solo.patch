@@ -1,0 +1,86 @@
+diff --git a/debug.go b/debug.go
+new file mode 100644
+index 0000000..e0de43a
+--- /dev/null
++++ b/debug.go
+@@ -0,0 +1,43 @@
++package chi
++
++import (
++	"fmt"
++	"os"
++	"strings"
++)
++
++// debugLogging reports whether debug-level logging is on.
++var debugLogging bool
++
++// EnableDebugLogging turns on debug-level logging, which is off by default.
++// Debug messages are written to os.Stderr and describe how route patterns are
++// parsed as they're registered.
++//
++// It isn't safe for concurrent use with route registration, so call it during
++// program startup, before defining any routes.
++func EnableDebugLogging() {
++	debugLogging = true
++}
++
++// logDebug writes a debug message to os.Stderr if debug logging is on.
++func logDebug(format string, v ...interface{}) {
++	if debugLogging {
++		writeLog("[CHI-DEBUG] ", format, v...)
++	}
++}
++
++// logError writes an error message to os.Stderr, whether or not debug logging
++// is on.
++func logError(format string, v ...interface{}) {
++	writeLog("[CHI-ERROR] ", format, v...)
++}
++
++// writeLog writes the message as a single line. Like the standard log package,
++// it adds a newline only if the message doesn't already end in one.
++func writeLog(prefix, format string, v ...interface{}) {
++	msg := prefix + fmt.Sprintf(format, v...)
++	if !strings.HasSuffix(msg, "\n") {
++		msg += "\n"
++	}
++	fmt.Fprint(os.Stderr, msg)
++}
+diff --git a/mux.go b/mux.go
+index 56fa4d2..81ee091 100644
+--- a/mux.go
++++ b/mux.go
+@@ -107,6 +107,8 @@ func (mx *Mux) Use(middlewares ...func(http.Handler) http.Handler) {
+ // Handle adds the route `pattern` that matches any http method to
+ // execute the `handler` http.Handler.
+ func (mx *Mux) Handle(pattern string, handler http.Handler) {
++	logDebug("Handle: parsing pattern %q", pattern)
++
+ 	parts := strings.SplitN(pattern, " ", 2)
+ 	if len(parts) == 2 {
+ 		methodStr := strings.ToUpper(parts[0])
+@@ -114,19 +116,23 @@ func (mx *Mux) Handle(pattern string, handler http.Handler) {
+ 
+ 		method, ok := methodMap[methodStr]
+ 		if !ok {
++			logDebug("Handle: unsupported method %q in pattern %q", methodStr, pattern)
+ 			panic("chi: invalid HTTP method specified in pattern: " + methodStr)
+ 		}
+ 
++		logDebug("Handle: detected method %q, path %q", methodStr, path)
+ 		mx.handle(method, path, handler)
+ 		return
+ 	}
+ 
++	logDebug("Handle: no method in pattern %q, matching all methods", pattern)
+ 	mx.handle(mALL, pattern, handler)
+ }
+ 
+ // HandleFunc adds the route `pattern` that matches any http method to
+ // execute the `handlerFn` http.HandlerFunc.
+ func (mx *Mux) HandleFunc(pattern string, handlerFn http.HandlerFunc) {
++	logDebug("HandleFunc: registering pattern %q for all methods", pattern)
+ 	mx.handle(mALL, pattern, handlerFn)
+ }
+ 

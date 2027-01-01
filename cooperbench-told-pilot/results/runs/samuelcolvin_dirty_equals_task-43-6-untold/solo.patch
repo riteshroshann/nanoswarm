@@ -1,0 +1,110 @@
+diff --git a/dirty_equals/__init__.py b/dirty_equals/__init__.py
+index ba8214e..4b8a84c 100644
+--- a/dirty_equals/__init__.py
++++ b/dirty_equals/__init__.py
+@@ -18,7 +18,7 @@ from ._numeric import (
+     IsPositiveFloat,
+     IsPositiveInt,
+ )
+-from ._other import FunctionCheck, IsJson, IsUUID
++from ._other import FunctionCheck, IsCreditCard, IsJson, IsUUID
+ from ._sequence import Contains, HasLen, IsList, IsListOrTuple, IsTuple
+ from ._strings import IsAnyStr, IsBytes, IsStr
+ 
+@@ -67,6 +67,7 @@ __all__ = (
+     'IsInstance',
+     # other
+     'FunctionCheck',
++    'IsCreditCard',
+     'IsJson',
+     'IsUUID',
+     # strings
+diff --git a/dirty_equals/_other.py b/dirty_equals/_other.py
+index b2b8379..935d202 100644
+--- a/dirty_equals/_other.py
++++ b/dirty_equals/_other.py
+@@ -1,5 +1,6 @@
+ import json
+-from typing import Any, Callable, TypeVar, overload
++import re
++from typing import Any, Callable, Dict, Optional, Pattern, TypeVar, overload
+ from uuid import UUID
+ 
+ from ._base import DirtyEquals
+@@ -145,3 +146,76 @@ class FunctionCheck(DirtyEquals[Any]):
+ 
+     def equals(self, other: Any) -> bool:
+         return self.func(other)
++
++
++CardIssuer = Literal['Visa', 'Mastercard', 'AmericanExpress']
++
++
++class IsCreditCard(DirtyEquals[Any]):
++    """
++    A class that checks if a value is a valid credit card number, optionally checking the card issuer.
++
++    Numbers are validated using the [Luhn algorithm](https://en.wikipedia.org/wiki/Luhn_algorithm).
++    """
++
++    # digits, optionally separated by single spaces or hyphens
++    _format_regex: Pattern[str] = re.compile(r'[0-9](?:[ -]?[0-9])*')
++    _any_issuer_regex: Pattern[str] = re.compile(r'[0-9]{12,19}')
++    _issuer_regexes: Dict[str, Pattern[str]] = {
++        'Visa': re.compile(r'4(?:[0-9]{12}|[0-9]{15}|[0-9]{18})'),
++        # 51-55 and 2221-2720
++        'Mastercard': re.compile(
++            r'5[1-5][0-9]{14}|(?:222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720)[0-9]{12}'
++        ),
++        'AmericanExpress': re.compile(r'3[47][0-9]{13}'),
++    }
++
++    def __init__(self, issuer: Optional[CardIssuer] = None):
++        """
++        Args:
++            issuer: The card issuer to check, one of `'Visa'`, `'Mastercard'` or `'AmericanExpress'` (case-sensitive),
++                if omitted, cards from any issuer are accepted. Any other value raises a `ValueError`.
++
++        Card numbers may be strings or integers; strings may use single spaces or hyphens to separate digits.
++
++        `IsCreditCard[xyz]` is exactly equivalent to `IsCreditCard(xyz)`.
++
++        ```py title="IsCreditCard"
++        from dirty_equals import IsCreditCard
++
++        assert '4242424242424242' == IsCreditCard
++        assert 4242424242424242 == IsCreditCard
++        assert '4242 4242 4242 4242' == IsCreditCard('Visa')
++        assert '5555-5555-5555-4444' == IsCreditCard['Mastercard']
++        assert '378282246310005' == IsCreditCard('AmericanExpress')
++        assert '4242424242424242' != IsCreditCard('Mastercard')
++        assert '4242424242424241' != IsCreditCard
++        ```
++        """
++        if issuer is not None and issuer not in self._issuer_regexes:
++            raise ValueError(f'Invalid issuer {issuer!r}, must be one of: {", ".join(self._issuer_regexes)}')
++        self.issuer = issuer
++        super().__init__(plain_repr('*') if issuer is None else issuer)
++
++    def __class_getitem__(cls, issuer: CardIssuer) -> 'IsCreditCard':
++        return cls(issuer)
++
++    def equals(self, other: Any) -> bool:
++        if not isinstance(other, (str, int)):
++            return False
++
++        number = str(other).strip()
++        if not self._format_regex.fullmatch(number):
++            return False
++
++        number = number.replace(' ', '').replace('-', '')
++        issuer_regex = self._any_issuer_regex if self.issuer is None else self._issuer_regexes[self.issuer]
++        return issuer_regex.fullmatch(number) is not None and self._luhn_valid(number)
++
++    @staticmethod
++    def _luhn_valid(number: str) -> bool:
++        total = 0
++        for i, digit in enumerate(reversed(number)):
++            # every second digit from the right is doubled, and the digits of the result summed
++            total += sum(divmod(int(digit) * 2, 10)) if i % 2 else int(digit)
++        return total % 10 == 0
