@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import data from "../data.json";
+import { CHARTS, type Chart } from "./charts";
 
 export const SITE = "https://riteshroshann.github.io/nanoswarm/";
-export const TITLE = "nanoswarm: do coding agents change in a team?";
+export const TITLE = "Nanoswarm Bench: do coding agents still fit together?";
 export const ABOUT =
-  "A benchmark of coding agents alone and in a team. Both pass their own tests. Join one half of each, and for Claude Opus 5.6 about 6% of the merges work.";
+  "Nanoswarm Bench is a benchmark of coding agents alone and in a team. Both pass their own tests. Join one half of each, and for Claude Opus 5.6 about 6% of the merges work.";
 const REPO = "https://github.com/riteshroshann/nanoswarm";
 const FILE = `${REPO}/blob/main/`;
 const DIR = `${REPO}/tree/main/`;
@@ -15,15 +16,40 @@ const File = ({ path, children }: { path: string; children?: ReactNode }) => (
   <a href={(path.endsWith("/") ? DIR : FILE) + path}>{children ?? path}</a>
 );
 const whole = (v: number | undefined) => `${Math.round(v ?? 0)}%`;
+const middles = (cells: number[][]) => cells.map(([mean]) => mean);
 const comma = (v: number) => Math.round(v).toLocaleString("en-US");
 
-function Figure(p: { chart: string; n: number; size?: "tabbed" | "four" | "three"; children: ReactNode; table?: ReactNode }) {
+function Figure(p: { chart: keyof typeof CHARTS; n: number; title: string; measure?: string; children: ReactNode; table?: ReactNode }) {
+  const { views, legend }: Chart = CHARTS[p.chart];
+  const names = Object.keys(views);
+  const first = Object.values(views)[0];
   return (
-    <figure>
-      <div data-chart={p.chart} className={`chart ${p.size ?? ""}`} />
-      <figcaption>
-        <b>Figure {p.n}.</b> {p.children}
-      </figcaption>
+    <figure data-chart={p.chart}>
+      <h3>
+        Figure {p.n}. {p.title}
+      </h3>
+      {names.length > 1 && (
+        <div className="tabs" role="group" aria-label={`Views of figure ${p.n}`}>
+          {names.map((name, i) => (
+            <button key={name} type="button" aria-pressed={i === 0}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="plot" dangerouslySetInnerHTML={{ __html: first?.(774) ?? "" }} />
+      {p.measure && <p className="measure">{p.measure}</p>}
+      {legend && (
+        <ul className="legend">
+          {legend.map((s) => (
+            <li key={s.name}>
+              <i style={{ background: s.color }} />
+              {s.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <figcaption>{p.children}</figcaption>
       {p.table && (
         <details>
           <summary>Data for figure {p.n}</summary>
@@ -78,7 +104,10 @@ const ranked = (from: "contests" | "plans") => (
 );
 
 const SECTIONS = {
-  results: "Results",
+  problem: "Problem",
+  measure: "Measure",
+  result: "Result",
+  results: "Every model",
   method: "Method",
   small: "Small programs",
   contests: "DeepMind's problems",
@@ -92,11 +121,24 @@ const SECTIONS = {
   reproduce: "Reproduce",
   cite: "Cite",
 };
+type Id = keyof typeof SECTIONS;
 
-function Section({ id, children }: { id: keyof typeof SECTIONS; children: ReactNode }) {
+// the menu on the left, and the section where each entry starts
+const MENU: [Id, string][] = [
+  ["problem", "Problem"],
+  ["result", "Results"],
+  ["method", "Experiments"],
+  ["lessons", "Lessons and limits"],
+  ["next", "Next"],
+  ["index", "Scripts and logs"],
+];
+
+function Section({ id, lead, children }: { id: Id; lead?: ReactNode; children: ReactNode }) {
   return (
     <section id={id}>
-      <h2>{SECTIONS[id]}</h2>
+      <h2>
+        {SECTIONS[id]} {lead && <span>{lead}</span>}
+      </h2>
       {children}
     </section>
   );
@@ -108,13 +150,6 @@ const Code = ({ children }: { children: string }) => (
     <button type="button" data-copy>
       Copy
     </button>
-  </div>
-);
-
-const Part = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div>
-    <dt>{name}</dt>
-    <dd>{children}</dd>
   </div>
 );
 
@@ -133,9 +168,9 @@ function Results() {
   };
   const head = (team: string) => ["Model", "both alone", team, "one of each", "gap"];
   return (
-    <Section id="results">
+    <Section id="results" lead="The score is the share of merges that pass every test.">
       <p>
-        The score is the share of merges that pass every test. The gap is the mean of the two matching pairs minus the
+        The gap is the mean of the two matching pairs minus the
         mixed pair, in points, with a 95% interval. If being told about a team changes nothing, the gap is zero.
       </p>
       <div className="scroll wide">
@@ -143,8 +178,8 @@ function Results() {
           caption="62 problems from Google DeepMind's CodeContests"
           head={head("both told")}
           rows={[
-            row("Opus 5.6", contests.opus.merge, contests.opus.gap),
-            row("Sonnet 5.6", contests.sonnet.merge, contests.sonnet.gap),
+            row("Opus 5.6", middles(contests.opus.merge), contests.opus.gap),
+            row("Sonnet 5.6", middles(contests.sonnet.merge), contests.sonnet.gap),
           ]}
         />
         <Table
@@ -176,6 +211,9 @@ function Method() {
         <li>Cut every program in two at the same place, and join first halves with second halves.</li>
         <li>Run all the tests on every merge. No model judges anything.</li>
       </ol>
+      <Figure chart="steps" n={2} title="How one merge is made">
+        There is no second engineer. Only the prompt changes.
+      </Figure>
       <p>
         The first four parts below use a single completion: one prompt, one reply, no tools. The last one uses an agent
         loop: Claude Code edits files, runs the tests, reads what comes back and tries again.
@@ -190,13 +228,12 @@ function Method() {
 
 function Small() {
   return (
-    <Section id="small">
-      <p className="lead">Each half is right. What breaks is the part nobody wrote down.</p>
+    <Section id="small" lead="Each half is right. What breaks is the part nobody wrote down.">
       <p>I wrote these 16 plans using agents, with Opus. Every one is a program of eight modules.</p>
-      <Figure chart="plans" n={2} size="tabbed" table={ranked("plans")}>
+      <Figure chart="plans" n={3} title="The same test on 16 small programs" table={ranked("plans")}>
         Merges of two halves on the 16 small programs. Opus reaches {whole(data.plans.opus.merge[0])} alone,{" "}
-        {whole(data.plans.opus.merge[1])} in a team and {whole(data.plans.opus.merge[2])} with one of each. The curves
-        are smoothed, and the data below is not.
+        {whole(data.plans.opus.merge[1])} in a team and {whole(data.plans.opus.merge[2])} with one of each. Error bars are
+        95% intervals over programs. The ranked curves are smoothed, and the data below is not.
       </Figure>
       <p>
         One example. The plan says 8.5 degrees and the test asks for tenths of a degree. Alone, Opus stores 85. In a
@@ -208,7 +245,9 @@ function Small() {
       </p>
       <Figure
         chart="contract"
-        n={3}
+        n={4}
+        title="What eight agents share, and what works"
+        measure="Share of merges, for each thing the agents share before they start"
         table={
           <Table
             head={["shared", "works", "wrong, no error", "crashes"]}
@@ -217,8 +256,7 @@ function Small() {
         }
       >
         Eight Opus agents build one program. Sharing function signatures removes most crashes and leaves the silent
-        errors. Once units and return values are written down too, every sampled merge works. Three measured points,
-        joined by a curve.
+        errors. Once units and return values are written down too, every sampled merge works.
       </Figure>
     </Section>
   );
@@ -230,8 +268,7 @@ function Contests() {
   const more = (m: readonly number[]) => `+${Math.round(100 * ((m[1] ?? 0) / (m[0] ?? 1) - 1))}%`;
   const of = (p: readonly number[]) => `${p[0]} of ${p[1]}`;
   return (
-    <Section id="contests">
-      <p className="lead">Same skill, different habits.</p>
+    <Section id="contests" lead="Same skill, different habits.">
       <p>
         These problems and their tests are not mine. The prompts differ in one paragraph: other engineers are writing
         this too, and the copies will be merged.
@@ -249,8 +286,9 @@ function Contests() {
       </div>
       <Figure
         chart="tokens"
-        size="tabbed"
-        n={4}
+        n={5}
+        title="Tokens in one program"
+        measure="How common each length is, in output tokens"
         table={
           <Table
             head={["", "runs each", "mean alone", "mean told", "beyond 1,600 alone", "beyond 1,600 told"]}
@@ -274,8 +312,9 @@ function Contests() {
       </p>
       <Figure
         chart="search"
-        n={5}
-        size="four"
+        n={6}
+        title="Programs that search the other module"
+        measure="Opus programs, out of 248 for each way of asking"
         table={
           <Table
             head={["who writes", "programs that search"]}
@@ -297,16 +336,16 @@ function Contests() {
 
 function Repos() {
   return (
-    <Section id="repos">
-      <p className="lead">The gap did not show up here. Duplicated work did.</p>
+    <Section id="repos" lead="The gap did not show up here. Duplicated work did.">
       <p>
         Six pairs of modules from public repositories of Anthropic, Google DeepMind and Meta. I predicted a gap in at
         least four of the six and found it in none.
       </p>
       <Figure
         chart="repos"
-        n={6}
-        size="three"
+        n={7}
+        title="Authors who wrote the other module again"
+        measure="Opus authors, out of 48 for each way of asking"
         table={
           <Table
             head={["", "wrote it again"]}
@@ -329,16 +368,16 @@ function Inside() {
   const { layers } = data;
   const names = Object.keys(layers) as (keyof typeof layers)[];
   return (
-    <Section id="inside">
-      <p className="lead">The test is part of your spec, even if you never meant it to be.</p>
+    <Section id="inside" lead="The test is part of your spec, even if you never meant it to be.">
       <p>
         Claude cannot be opened, so these are four small open models. One word in the test, such as cents or euros,
         pushes the model towards that unit. I followed the push through the layers.
       </p>
       <Figure
         chart="layers"
-        size="tabbed"
-        n={7}
+        n={8}
+        title="Where the effect of one word sits"
+        measure="Share of the effect that sits at each place, layer by layer"
         table={
           <Table
             head={["model", "layer", "unit word", "line of code", "before the number"]}
@@ -365,8 +404,7 @@ function Loop() {
   const moved = (c: readonly number[], f: (v: number) => string) => `${f(c[0] ?? 0)} [${f(c[1] ?? 0)}, ${f(c[2] ?? 0)}]`;
   const sign = (v: number, digits: number) => (v > 0 ? "+" : "") + v.toFixed(digits);
   return (
-    <Section id="loop">
-      <p className="lead">It talks about the teammate, then works the same.</p>
+    <Section id="loop" lead="It talks about the teammate, then works the same.">
       <p>
         Claude Code with Opus 5.6, a shell and the tests. 20 features from{" "}
         <A to="https://github.com/cooperbench/CooperBench">CooperBench</A>, one agent on each, done twice: once as it is,
@@ -374,7 +412,9 @@ function Loop() {
       </p>
       <Figure
         chart="pilot"
-        n={8}
+        n={9}
+        title="Tokens with and without the paragraph"
+        measure="Output tokens, each pair of dots is one feature"
         table={
           <Table
             head={["feature", "not told", "told"]}
@@ -382,7 +422,7 @@ function Loop() {
           />
         }
       >
-        Output tokens for each feature, with and without the paragraph. The two curves cross again and again. The
+        Output tokens for each feature, with and without the paragraph. Neither colour stays on top. The
         table gives medians, and median differences with a 95% interval.
       </Figure>
       <div className="scroll">
@@ -686,147 +726,186 @@ const Cite = () => (
   </Section>
 );
 
+function Opening() {
+  return (
+    <section className="home">
+      <h1>Nanoswarm is a benchmark for coding agents that have to work together.</h1>
+      <p>
+        Agents that pass alone can still break together. If every agent in a team passes its own tests, when does their
+        combined work pass too?
+      </p>
+      <nav aria-label="Main">
+        <Go to="#problem">Read the results</Go>
+        <Go to={`${FILE}paper/draft-v3.pdf`}>Paper</Go>
+        <Go to={REPO}>Code</Go>
+      </nav>
+    </section>
+  );
+}
+
+const Go = ({ to, children }: { to: string; children: ReactNode }) => (
+  <a href={to}>
+    {children}
+    <svg viewBox="0 0 14 10" width="14" height="10" aria-hidden="true">
+      <path d="M0 5h13M9 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  </a>
+);
+
+function Title() {
+  return (
+    <header className="title">
+      <p className="h">
+        Nanoswarm Bench <span>Evaluating whether code written by separate agents still works once it is joined</span>
+      </p>
+      <p className="by">
+        Ritesh Roshan
+        <br />
+        <time dateTime="2027-01-01">1 January 2027</time>
+      </p>
+      <div className="ink">
+        <canvas role="img" aria-label="Two mirrored halves of a brain drawn in ink, slowly moving" width="774" height="440" />
+      </div>
+      <blockquote>
+        <p>
+          “Sapiens can cooperate in extremely flexible ways with countless numbers of strangers. That’s why Sapiens rule
+          the world, whereas ants eat our leftovers and chimps are locked up in zoos and research laboratories.”
+        </p>
+        <footer>
+          Yuval Noah Harari, <cite>Sapiens</cite>
+        </footer>
+      </blockquote>
+      <p>
+        Nanoswarm Bench asks whether an agent writes different code once it is told it has a teammate. It joins halves of
+        programs that each pass their own tests, and counts how many of the joined programs still pass. It covers 62
+        problems from Google DeepMind, 16 small programs made for this project, and six pairs of modules from real
+        repositories.
+      </p>
+      <p>A separate part runs 20 features from CooperBench in an agent loop. Nothing is merged there yet.</p>
+    </header>
+  );
+}
+
+const Problem = () => (
+  <Section id="problem" lead="We test agents one at a time and then run them together.">
+    <p>If being in a team changes what an agent writes, its score alone says little about the team.</p>
+    <p>
+      A plan usually leaves some choices open: a name, a unit, what a function returns. Agents that cannot talk have to
+      make the same choices anyway. In machine learning this is called{" "}
+      <A to="https://arxiv.org/abs/2003.02979">zero-shot coordination</A>. Here the agents are language models and the
+      thing they must agree on is code.
+    </p>
+  </Section>
+);
+
+const Measure = () => (
+  <Section id="measure" lead="Give one model the same task under two prompts.">
+    <dl className="pair">
+      <div>
+        <dt>Alone (a)</dt>
+        <dd>You build the whole project by yourself.</dd>
+      </div>
+      <div>
+        <dt>Told (t)</dt>
+        <dd>Two engineers are building it, and their modules will be mixed at the end.</dd>
+      </div>
+    </dl>
+    <p>There is no second engineer. Only the prompt changes.</p>
+    <p>
+      Every program has two halves. Take programs that pass, and join the first half of one with the second half of
+      another. F(x, y) is the share of these merges that pass every test, when the first half was written under prompt x
+      and the second under prompt y.
+    </p>
+    <p className="formula">
+      <span>gap = ½ [F(a, a) + F(t, t)]</span> <span>− ½ [F(a, t) + F(t, a)]</span>
+    </p>
+    <p>If being told changes nothing, the gap is zero.</p>
+  </Section>
+);
+
+function Result() {
+  const { opus } = data.contests;
+  const [gap, low, high] = opus.gap.map(Math.round);
+  return (
+    <Section id="result" lead="Scored alone, the two look the same. Merged, they do not.">
+      <p>
+        On 62 problems from Google DeepMind, Claude Opus 5.6 passes about 95% of the time under either prompt. Of the
+        merges, {whole(opus.merge[0]?.[0])} work when both halves were written alone, {whole(opus.merge[1]?.[0])} when both
+        were told, and {whole(opus.merge[2]?.[0])} with one of each.
+      </p>
+      <Figure
+        chart="contests"
+        n={1}
+        title="Merges that work, by who wrote the halves"
+        table={ranked("contests")}
+      >
+        Merges of two halves on {opus.problems} of the 62 CodeContests problems. Three are left out because almost no
+        program passes them alone. The prompts differ in one paragraph. Error bars are 95% intervals over problems. The
+        ranked curves are smoothed over neighbouring ranks, and the data below is not.
+      </Figure>
+      <p>
+        The gap is {gap} points, with a 95% interval from {low} to {high}. Much of it is one name. Alone, Opus usually
+        calls the function that reads the input <code>read_cases</code>. Told about a teammate, it calls it{" "}
+        <code>read_input</code>. The plan never said which. Both are fine, and they do not fit together.
+      </p>
+      <h3>Where it did not hold</h3>
+      <p>I predicted a gap in at least four of six pairs of modules from real repositories. I found it in none.</p>
+      <h3>Still open</h3>
+      <p>
+        Does the gap survive when agents have tools, can talk, and can repair the merge? And if an honest teammate can
+        break the work by accident, how far does the damage go when one is <a href="#next">compromised on purpose</a>?
+      </p>
+    </Section>
+  );
+}
+
 export function Page() {
   return (
     <>
-      <a className="skip" href="#main">
+      <a className="skip" href="#problem">
         Skip to the text
       </a>
-      <header className="top">
-        <a className="mark" href="./">
+      <div className="rail">
+        <a className="mark" href="#top" aria-label="nanoswarm, back to the top">
+          <svg viewBox="4 4 24 24" width="27" height="27" aria-hidden="true">
+            <path d="M6 26V13a7 7 0 0 1 14 0v6M12 13v6a7 7 0 0 0 14 0V6" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+          </svg>
           nanoswarm
         </a>
-        <nav aria-label="Main">
-          <File path="paper/draft-v3.pdf">Paper</File>
-          <A to={REPO}>Code</A>
-          <a href="#index">Logs</a>
+        <nav aria-label="Contents">
+          {MENU.map(([id, name]) => (
+            <a key={id} href={`#${id}`}>
+              {name}
+            </a>
+          ))}
         </nav>
-      </header>
-      <main id="main">
-        <div className="hero">
-          <p className="by">
-            Ritesh Roshan, <time dateTime="2027-01-01">1 January 2027</time>
-          </p>
-          <h1>Agents that pass alone can still break together</h1>
-          <p className="dek">
-            If every agent in a team passes its own tests, when does their combined work pass too? And does an agent
-            write different code once it is told it has a teammate?
-          </p>
-          <div className="epigraph">
-            <p>
-              Yuval Noah Harari, <cite>Sapiens</cite>
-            </p>
-            <blockquote>
-              “Sapiens can cooperate in extremely flexible ways with countless numbers of strangers. That’s why Sapiens rule
-              the world, whereas ants eat our leftovers and chimps are locked up in zoos and research laboratories.”
-            </blockquote>
-          </div>
-          <dl className="problem">
-            <Part name="Why it matters">
-              <p>
-                We test agents one at a time and then run them together. If being in a team changes what an agent writes,
-                its score alone says little about the team.
-              </p>
-            </Part>
-            <Part name="Problem">
-              <p>
-                A plan usually leaves some choices open: a name, a unit, what a function returns. Agents that cannot talk
-                have to make the same choices anyway. In machine learning this is called{" "}
-                <A to="https://arxiv.org/abs/2003.02979">zero-shot coordination</A>. Here the agents are language models
-                and the thing they must agree on is code.
-              </p>
-            </Part>
-            <Part name="Measure">
-              <p>Give one model the same task under two prompts.</p>
-              <ul>
-                <li>Alone (a): you build the whole project by yourself.</li>
-                <li>Told (t): two engineers are building it, and their modules will be mixed at the end.</li>
-              </ul>
-              <p>There is no second engineer. Only the prompt changes.</p>
-              <p>
-                Every program has two halves. Take programs that pass, and join the first half of one with the second half
-                of another. F(x, y) is the share of these merges that pass every test, when the first half was written
-                under prompt x and the second under prompt y.
-              </p>
-              <p className="formula">
-                <span>gap = ½ [F(a, a) + F(t, t)]</span> <span>− ½ [F(a, t) + F(t, a)]</span>
-              </p>
-              <p>If being told changes nothing, the gap is zero.</p>
-            </Part>
-            <Part name="Result">
-              <p>
-                On 62 problems from Google DeepMind, Claude Opus 5.6 passes about 95% of the time under either prompt.
-                Scored alone, the two look the same. Merged, they do not. The share of merges that work:
-              </p>
-              <ul className="three">
-                {["both alone", "both told", "one of each"].map((name, i) => (
-                  <li key={name}>
-                    <b>{whole(data.contests.opus.merge[i])}</b>
-                    {name}
-                  </li>
-                ))}
-              </ul>
-              <p>
-                The gap is {Math.round(data.contests.opus.gap[0] ?? 0)} points, with a 95% interval from{" "}
-                {Math.round(data.contests.opus.gap[1] ?? 0)} to {Math.round(data.contests.opus.gap[2] ?? 0)}. Much of it is
-                one name. Alone, Opus usually calls the function that reads the input <code>read_cases</code>. Told about a
-                teammate, it calls it <code>read_input</code>. The plan never said which. Both are fine, and they do not
-                fit together.
-              </p>
-            </Part>
-          </dl>
-          <Figure chart="contests" n={1} size="tabbed" table={ranked("contests")}>
-            Merges of two halves on {data.contests.opus.problems} of the 62 CodeContests problems. Three are left out
-            because almost no program passes them alone. The prompts differ in one paragraph. The curves are smoothed over
-            neighbouring ranks, and the data below is not.
-          </Figure>
-          <dl className="problem">
-            <Part name="Where it did not hold">
-              <p>
-                I predicted a gap in at least four of six pairs of modules from real repositories. I found it in none.
-              </p>
-            </Part>
-            <Part name="Still open">
-              <p>
-                Does the gap survive when agents have tools, can talk, and can repair the merge? And if an honest teammate
-                can break the work by accident, how far does the damage go when one is{" "}
-                <a href="#next">compromised on purpose</a>?
-              </p>
-            </Part>
-          </dl>
-        </div>
-        <div className="body">
-          <nav className="toc" aria-label="Contents">
-            <ul>
-              {Object.entries(SECTIONS).map(([id, name]) => (
-                <li key={id}>
-                  <a href={`#${id}`}>{name}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="text">
-            <Results />
-            <Method />
-            <Small />
-            <Contests />
-            <Repos />
-            <Inside />
-            <Loop />
-            <Lessons />
-            <Limits />
-            <Next />
-            <Index />
-            <Reproduce />
-            <Cite />
-          </div>
-        </div>
+      </div>
+      <main id="top">
+        <Opening />
+        <article>
+          <Title />
+          <Problem />
+          <Measure />
+          <Result />
+          <Results />
+          <Method />
+          <Small />
+          <Contests />
+          <Repos />
+          <Inside />
+          <Loop />
+          <Lessons />
+          <Limits />
+          <Next />
+          <Index />
+          <Reproduce />
+          <Cite />
+        </article>
+        <footer className="end">
+          Engineered by <A to="https://github.com/riteshroshann">Ritesh Roshan</A>.{" "}
+          <File path="LICENSE">MIT licence</File>. Set in Hanken Grotesk, <A to="font-license.txt">open licence</A>.
+        </footer>
       </main>
-      <footer>
-        <p>
-          Engineered by <A to="https://github.com/riteshroshann">Ritesh Roshan</A>. <File path="LICENSE">MIT licence</File>.
-        </p>
-      </footer>
     </>
   );
 }

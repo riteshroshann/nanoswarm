@@ -13,6 +13,7 @@ from statistics import mean, median
 import numpy as np
 
 from outside import MODELS, distance
+from results import mean as resampled
 
 RESULTS = Path("results")
 RUNS = Path("runs")
@@ -64,7 +65,7 @@ def contests() -> dict:
         out[model] = {
             "ranked": rows,
             "curve": smoothed(rows, 7),
-            "merge": [100 * mean(v) for v in (cell["solo solo"], cell["told told"], mixed)],
+            "merge": [[100 * v for v in resampled(c)] for c in (cell["solo solo"], cell["told told"], mixed)],
             "gap": [100 * float(v) for v in distance(d["pairs"]["told"], "told")],
             "problems": len(mixed),
             "pass": arms,
